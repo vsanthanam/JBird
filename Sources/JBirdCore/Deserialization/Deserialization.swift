@@ -417,6 +417,49 @@ extension JSON {
     @TaskLocal
     private static var inputSizeLimit: size_t = defaultInputSizeLimit
 
+    enum NativeDeserialization {
+
+        static func parse(
+            _ data: Data,
+            _ options: DeserializationOptions,
+            cancellable: Bool
+        ) throws -> JSON {
+            if inputSizeLimit != 0,
+               !options.contains(.ignoreInputSizeLimit),
+               data.count > inputSizeLimit {
+                throw DeserializationError.inputSizeLimitExceeded
+            }
+            let maxDepth = options.contains(.ignoreRecursionDepthLimit) ? 0 : recursionDepthLimit
+            let json = try data.withUnsafeBytes { buffer in
+                guard let start = buffer.baseAddress?.assumingMemoryBound(to: UInt8.self) else {
+                    throw DeserializationError.invalidJSON
+                }
+                var parser = Parser(
+                    start: start,
+                    count: buffer.count,
+                    options: options,
+                    maxDepth: maxDepth,
+                    cancellable: cancellable
+                )
+                return try parser.parse()
+            }
+            if !options.contains(.fragmentsAllowed) {
+                switch json {
+                case .array, .object:
+                    return json
+                case .bool, .null, .number, .string:
+                    throw DeserializationError.illegalFragment
+                }
+            }
+            if options.contains(.omitNullValues),
+               json.isNull {
+                throw DeserializationError.illegalFragment
+            }
+            return json
+        }
+
+    }
+
     private enum SynchronousDeserialization {
 
         @inline(__always)
