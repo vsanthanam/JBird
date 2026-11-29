@@ -42,7 +42,7 @@ JBird's parser is built with the following security principles:
 JBird uses several layers of automated security analysis:
 
 - **CodeQL**: Static analysis for Swift and GitHub Actions runs on every push to `main` and on a weekly schedule via [GitHub Code Scanning](https://github.com/vsanthanam/JBird/security/code-scanning).
-- **Fuzz testing**: An [AFL++](https://aflplus.plus/) fuzzing harness with AddressSanitizer and UndefinedBehaviorSanitizer support is available in the [`Fuzzer`](https://github.com/vsanthanam/JBird/tree/main/Fuzzer) directory for testing the parser against adversarial inputs.
+- **Fuzz testing**: A [libFuzzer](https://llvm.org/docs/LibFuzzer.html) harness with AddressSanitizer enabled is available in the [`Fuzzer`](https://github.com/vsanthanam/JBird/tree/main/Fuzzer) directory for testing the parser against adversarial inputs.
 
 ## Acknowledgements
 

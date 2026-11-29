@@ -1,25 +1,34 @@
-// swift-tools-version: 6.2
+// swift-tools-version: 6.4
 
 import PackageDescription
 
 let package = Package(
     name: "Fuzzer",
-    products: [
-        .library(
-            name: "Fuzzer",
-            targets: [
-                "Fuzzer"
-            ]
+    platforms: [
+        .macOS(.v14)
+    ],
+    dependencies: [
+        .package(
+            name: "JBird",
+            path: "../"
         )
     ],
     targets: [
-        .target(
+        .executableTarget(
             name: "Fuzzer",
-            path: "../Fuzzer/",
-            sources: [
-                "fuzz_harness.c"
+            dependencies: [
+                .product(
+                    name: "JBirdCore",
+                    package: "JBird"
+                )
+            ],
+            swiftSettings: [
+                .unsafeFlags(
+                    [
+                        "-parse-as-library"
+                    ]
+                )
             ]
         )
-    ],
-    cLanguageStandard: .c11
+    ]
 )

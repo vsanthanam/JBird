@@ -46,6 +46,14 @@ run = "./.scripts/benchmark compare"
 description = "Benchmark the local checkout and every other library, regenerating Benchmarks/Results for the website"
 run = "./.scripts/benchmark record"
 
+[tasks.fuzz]
+description = "Fuzz the parser with the libFuzzer harness in Fuzzer until interrupted (usage: mise run fuzz [-- -max_total_time=<seconds>])"
+run = "./.scripts/fuzz run"
+
+[tasks."fuzz:reproduce"]
+description = "Replay inputs through the fuzzing harness (usage: mise run fuzz:reproduce -- <file>... [-minimize_crash=1])"
+run = "./.scripts/fuzz reproduce"
+
 [tasks.build-xcframework]
 description = "Build an XCFramework (usage: mise run build-xcframework <target> [--static] [--platforms p1,p2,...])"
 run = "./.scripts/build-xcframework"

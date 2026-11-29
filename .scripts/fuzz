@@ -1,0 +1,139 @@
+#!/bin/bash
+#
+# Fuzz the JSON parser with the libFuzzer harness in Fuzzer.
+#
+# The harness feeds each generated input to the parser under several sets of
+# deserialization options. It fails if the parser crashes, if AddressSanitizer
+# reports a memory error, if the option sets disagree about whether or how an
+# input parses, or if an accepted value does not survive being serialized and
+# parsed again. This script wraps the two ways the harness is used:
+#
+#   run        Build the harness and fuzz until interrupted, or until an input
+#              fails. Inputs that reach new code are kept in
+#              Fuzzer/findings/corpus, and an input that fails is written to
+#              Fuzzer/findings. Neither is checked in.
+#   reproduce  Build the harness and run it once on each given input, for
+#              replaying a failure that run wrote to Fuzzer/findings. With
+#              -minimize_crash=1 it shrinks one failing input instead, and
+#              writes the result to Fuzzer/findings.
+#
+# Usage:
+#   mise run fuzz [-- <options>]
+#   mise run fuzz:reproduce -- <file>... [<options>]
+#
+# <options> are passed to libFuzzer. The useful ones are
+# -max_total_time=<seconds>, which stops after that long, -runs=0, which replays
+# the corpus once and exits, and -max_len=<bytes>, which raises the largest input
+# generated. Run `mise run fuzz -- -help=1` for the full list.
+#
+# libFuzzer ships with the toolchains from swift.org but not with Xcode. On
+# macOS the harness is therefore built through swiftly, with the toolchain named
+# in .swift-version.
+
+set -euo pipefail
+
+scripts_dir="$(cd "$(dirname "$0")" && pwd)"
+script="$scripts_dir/$(basename "$0")"
+root_dir="$(cd "$scripts_dir/.." && pwd)"
+fuzzer_dir="$root_dir/Fuzzer"
+caller_dir="$PWD"
+build_flags=(--package-path "$fuzzer_dir" -c release --product Fuzzer --sanitize fuzzer --sanitize address)
+
+usage() {
+    sed -n '/^# Usage:/,/^#$/p' "$script" | sed 's/^# \{0,1\}//'
+}
+
+toolchain_swift() {
+    if [ "$(uname -s)" != "Darwin" ]; then
+        swift "$@"
+        return
+    fi
+    if ! command -v swiftly > /dev/null; then
+        echo "error: swiftly is required to fuzz on macOS, because Xcode's toolchain does not include libFuzzer." >&2
+        echo "Install it from https://www.swift.org/install/macos, then run 'swiftly install' in $root_dir." >&2
+        exit 1
+    fi
+    swiftly run swift "$@"
+}
+
+build() {
+    cd "$root_dir"
+    echo "🔨 Building the fuzzing harness…" >&2
+    toolchain_swift build "${build_flags[@]}" >&2
+    harness="$(toolchain_swift build "${build_flags[@]}" --show-bin-path | tail -n 1)/Fuzzer"
+    if [ ! -x "$harness" ]; then
+        echo "error: the harness was not built at $harness." >&2
+        exit 1
+    fi
+}
+
+cmd_run() {
+    case "${1:-}" in
+    -h | --help)
+        usage
+        exit 0
+        ;;
+    esac
+
+    build
+    cd "$fuzzer_dir"
+    mkdir -p findings/corpus
+    exec "$harness" findings/corpus corpus -dict=json.dict -artifact_prefix=findings/ "$@"
+}
+
+cmd_reproduce() {
+    case "${1:-}" in
+    -h | --help)
+        usage
+        exit 0
+        ;;
+    "")
+        echo "error: expected at least one input file." >&2
+        usage >&2
+        exit 1
+        ;;
+    esac
+
+    local args=()
+    local arg
+    for arg in "$@"; do
+        case "$arg" in
+        -*) ;;
+        /*)
+            if [ ! -f "$arg" ]; then
+                echo "error: no input file at $arg." >&2
+                exit 1
+            fi
+            ;;
+        *)
+            if [ ! -f "$caller_dir/$arg" ]; then
+                echo "error: no input file at $caller_dir/$arg." >&2
+                exit 1
+            fi
+            arg="$caller_dir/$arg"
+            ;;
+        esac
+        args+=("$arg")
+    done
+
+    build
+    cd "$fuzzer_dir"
+    mkdir -p findings
+    exec "$harness" -artifact_prefix=findings/ "${args[@]}"
+}
+
+command="${1:-run}"
+case "$command" in
+run | reproduce)
+    shift
+    "cmd_$command" "$@"
+    ;;
+-h | --help)
+    usage
+    ;;
+*)
+    echo "error: unknown command '$command'. Expected run or reproduce." >&2
+    usage >&2
+    exit 1
+    ;;
+esac

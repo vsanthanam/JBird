@@ -19,6 +19,11 @@ Benchmarks/.swiftpm/configuration/registries.json
 Benchmarks/.swiftpm/xcode/package.xcworkspace/contents.xcworkspacedata
 Benchmarks/Package.resolved
 
+# Fuzzer Package
+Fuzzer/.build
+Fuzzer/Package.resolved
+Fuzzer/findings/
+
 # Xcode
 *.xcodeproj/xcuserdata/
 *.xcworkspace/xcuserdata/
