@@ -52,10 +52,34 @@ let package = Package(
         )
     ],
     traits: [
-        .default(enabledTraits: ["DeclarativeAPI", "ConformanceMacros", "CodableSupport"]),
-        "DeclarativeAPI",
-        "ConformanceMacros",
-        "CodableSupport"
+        .default(
+            enabledTraits: [
+                "DeclarativeAPI",
+                "ConformanceMacros",
+                "CodableSupport"
+            ]
+        ),
+        .trait(
+            name: "DeclarativeAPI",
+            description:
+            """
+            Adds the declarative result builder API for composing JSON values, provided by the JBirdBuilders module.
+            """
+        ),
+        .trait(
+            name: "ConformanceMacros",
+            description:
+            """
+            Adds macros that generate JSONRepresentable conformances, provided by the JBirdMacros module.
+            """
+        ),
+        .trait(
+            name: "CodableSupport",
+            description:
+            """
+            Adds encoders and decoders for Codable types, provided by the JBirdCodableSupport module.
+            """
+        )
     ],
     dependencies: [
         .package(

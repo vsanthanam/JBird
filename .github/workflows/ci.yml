@@ -688,6 +688,7 @@ jobs:
       - build-tvos-xcode
       - build-watchos-xcode
       - build-macos-xcode
+      - build-maccatalyst-xcode
       - build-visionos-xcode
       - build-macos-spm
       - test-macos-spm
@@ -711,6 +712,7 @@ jobs:
             [[ "${{ needs.build-tvos-xcode.result }}" == "failure" ]] || \
             [[ "${{ needs.build-watchos-xcode.result }}" == "failure" ]] || \
             [[ "${{ needs.build-macos-xcode.result }}" == "failure" ]] || \
+            [[ "${{ needs.build-maccatalyst-xcode.result }}" == "failure" ]] || \
             [[ "${{ needs.build-visionos-xcode.result }}" == "failure" ]] || \
             [[ "${{ needs.build-macos-spm.result }}" == "failure" ]] || \
             [[ "${{ needs.test-macos-spm.result }}" == "failure" ]] || \
