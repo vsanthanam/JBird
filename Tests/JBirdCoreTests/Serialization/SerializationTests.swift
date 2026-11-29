@@ -54,7 +54,7 @@ struct SerializationTests {
     }
 
     @Test("Omit Single Null Key")
-    func omitSingleNullKey() async throws {
+    func omitSingleNullKey() throws {
         let json: JSON = ["a": nil]
         let data = try JSON.data(from: json, options: .omitNullKeys)
         let str = try #require(String(data: data, encoding: .utf8))
@@ -64,14 +64,10 @@ struct SerializationTests {
         #expect(str == expected)
         let stringified = try JSON.string(from: json, options: .omitNullKeys)
         #expect(stringified == expected)
-        let asyncData = try await JSON.serialize(json, options: .omitNullKeys)
-        #expect(asyncData == data)
-        let asyncString = try await JSON.stringify(json, options: .omitNullKeys)
-        #expect(asyncString == expected)
     }
 
     @Test("Omit Multiple Null Keys")
-    func omitNullKeys() async throws {
+    func omitNullKeys() throws {
         let json: JSON = ["a": nil, "b": 1]
         let data = try JSON.data(from: json, options: .omitNullKeys)
         let str = try #require(String(data: data, encoding: .utf8))
@@ -81,17 +77,13 @@ struct SerializationTests {
         #expect(str == expected)
         let stringified = try JSON.string(from: json, options: .omitNullKeys)
         #expect(stringified == expected)
-        let asyncData = try await JSON.serialize(json, options: .omitNullKeys)
-        #expect(asyncData == data)
-        let asyncString = try await JSON.stringify(json, options: .omitNullKeys)
-        #expect(asyncString == expected)
     }
 
     @Suite("Literal Value Serialization Tests")
     struct LiteralTests {
 
         @Test("`true` Serialization")
-        func serializeTrue() async throws {
+        func serializeTrue() throws {
             let json: JSON = true
             let data = try json.serialize()
             let str = try #require(String(data: data, encoding: .utf8))
@@ -101,14 +93,10 @@ struct SerializationTests {
             #expect(str == expected)
             let stringified = try json.stringify()
             #expect(stringified == expected)
-            let asyncData = try await JSON.serialize(json)
-            #expect(asyncData == data)
-            let asyncString = try await JSON.stringify(json)
-            #expect(asyncString == expected)
         }
 
         @Test("`false` Serialization")
-        func serializeFalse() async throws {
+        func serializeFalse() throws {
             let json: JSON = false
             let data = try json.serialize()
             let str = try #require(String(data: data, encoding: .utf8))
@@ -118,14 +106,10 @@ struct SerializationTests {
             #expect(str == expected)
             let stringified = try json.stringify()
             #expect(stringified == expected)
-            let asyncData = try await JSON.serialize(json)
-            #expect(asyncData == data)
-            let asyncString = try await JSON.stringify(json)
-            #expect(asyncString == expected)
         }
 
         @Test("`null` Serialization")
-        func serializeNull() async throws {
+        func serializeNull() throws {
             let json: JSON = nil
             let data = try json.serialize()
             let str = try #require(String(data: data, encoding: .utf8))
@@ -135,10 +119,6 @@ struct SerializationTests {
             #expect(str == expected)
             let stringified = try json.stringify()
             #expect(stringified == expected)
-            let asyncData = try await JSON.serialize(json)
-            #expect(asyncData == data)
-            let asyncString = try await JSON.stringify(json)
-            #expect(asyncString == expected)
             #expect(throws: JSON.SerializationError.illegalFragment) {
                 try JSON.data(from: json, options: [.omitNullValues, .fragmentsAllowed])
             }
@@ -153,7 +133,7 @@ struct SerializationTests {
         struct IntegerTests {
 
             @Test("Normal Integer Serialization")
-            func normal() async throws {
+            func normal() throws {
                 let json: JSON = 1_231_421
                 let data = try json.serialize()
                 let str = try #require(String(data: data, encoding: .utf8))
@@ -163,14 +143,10 @@ struct SerializationTests {
                 #expect(str == expected)
                 let stringified = try json.stringify()
                 #expect(stringified == expected)
-                let asyncData = try await JSON.serialize(json)
-                #expect(asyncData == data)
-                let asyncString = try await JSON.stringify(json)
-                #expect(asyncString == expected)
             }
 
             @Test("Negative Integer Serialization")
-            func negative() async throws {
+            func negative() throws {
                 let json: JSON = -1_231_421
                 let data = try json.serialize()
                 let str = try #require(String(data: data, encoding: .utf8))
@@ -180,10 +156,6 @@ struct SerializationTests {
                 #expect(str == expected)
                 let stringified = try json.stringify()
                 #expect(stringified == expected)
-                let asyncData = try await JSON.serialize(json)
-                #expect(asyncData == data)
-                let asyncString = try await JSON.stringify(json)
-                #expect(asyncString == expected)
             }
 
         }
@@ -192,7 +164,7 @@ struct SerializationTests {
         struct DoubleTests {
 
             @Test("Normal Double Serialization")
-            func normal() async throws {
+            func normal() throws {
                 let json: JSON = 123.12
                 let data = try json.serialize()
                 let str = try #require(String(data: data, encoding: .utf8))
@@ -202,14 +174,10 @@ struct SerializationTests {
                 #expect(str == expected)
                 let stringified = try json.stringify()
                 #expect(stringified == expected)
-                let asyncData = try await JSON.serialize(json)
-                #expect(asyncData == data)
-                let asyncString = try await JSON.stringify(json)
-                #expect(asyncString == expected)
             }
 
             @Test("Negative Double Serialization")
-            func negative() async throws {
+            func negative() throws {
                 let json: JSON = -123.12
                 let data = try json.serialize()
                 let str = try #require(String(data: data, encoding: .utf8))
@@ -219,14 +187,10 @@ struct SerializationTests {
                 #expect(str == expected)
                 let stringified = try json.stringify()
                 #expect(stringified == expected)
-                let asyncData = try await JSON.serialize(json)
-                #expect(asyncData == data)
-                let asyncString = try await JSON.stringify(json)
-                #expect(asyncString == expected)
             }
 
             @Test("Zero Double Serialization")
-            func zero() async throws {
+            func zero() throws {
                 let json: JSON = 0.0
                 let data = try json.serialize()
                 let str = try #require(String(data: data, encoding: .utf8))
@@ -236,14 +200,10 @@ struct SerializationTests {
                 #expect(str == expected)
                 let stringified = try json.stringify()
                 #expect(stringified == expected)
-                let asyncData = try await JSON.serialize(json)
-                #expect(asyncData == data)
-                let asyncString = try await JSON.stringify(json)
-                #expect(asyncString == expected)
             }
 
             @Test("Whole Double Serialization")
-            func whole() async throws {
+            func whole() throws {
                 let json: JSON = 31.0
                 let data = try json.serialize()
                 let str = try #require(String(data: data, encoding: .utf8))
@@ -253,14 +213,10 @@ struct SerializationTests {
                 #expect(str == expected)
                 let stringified = try json.stringify()
                 #expect(stringified == expected)
-                let asyncData = try await JSON.serialize(json)
-                #expect(asyncData == data)
-                let asyncString = try await JSON.stringify(json)
-                #expect(asyncString == expected)
             }
 
             @Test("Scientific Double Small Serialization")
-            func scientificSmall() async throws {
+            func scientificSmall() throws {
                 let json: JSON = 0.00000000123
                 let data = try json.serialize()
                 let str = try #require(String(data: data, encoding: .utf8))
@@ -270,14 +226,10 @@ struct SerializationTests {
                 #expect(str == expected)
                 let stringified = try json.stringify()
                 #expect(stringified == expected)
-                let asyncData = try await JSON.serialize(json)
-                #expect(asyncData == data)
-                let asyncString = try await JSON.stringify(json)
-                #expect(asyncString == expected)
             }
 
             @Test("Scientific Double Large Serialization")
-            func scientificLarge() async throws {
+            func scientificLarge() throws {
                 let json = JSON(Double(90_000_234_123_441_234_123))
                 let data = try json.serialize()
                 let str = try #require(String(data: data, encoding: .utf8))
@@ -287,37 +239,24 @@ struct SerializationTests {
                 #expect(str == expected)
                 let stringified = try json.stringify()
                 #expect(stringified == expected)
-                let asyncData = try await JSON.serialize(json)
-                #expect(asyncData == data)
-                let asyncString = try await JSON.stringify(json)
-                #expect(asyncString == expected)
             }
 
             @Suite("Non Conforming Floating Point Serialization")
             struct NonConforming {
 
                 @Test("Standard Behavior")
-                func standard() async throws {
+                func standard() throws {
                     let nan = JSON(Double.nan)
                     let inf = JSON(Double.infinity)
                     let negInf = JSON(-Double.infinity)
                     #expect(throws: JSON.SerializationError.invalidFloat) {
                         try nan.serialize()
                     }
-                    await #expect(throws: JSON.SerializationError.invalidFloat) {
-                        try await JSON.serialize(nan)
-                    }
                     #expect(throws: JSON.SerializationError.invalidFloat) {
                         try inf.serialize()
                     }
-                    await #expect(throws: JSON.SerializationError.invalidFloat) {
-                        try await JSON.serialize(inf)
-                    }
                     #expect(throws: JSON.SerializationError.invalidFloat) {
                         try negInf.serialize()
-                    }
-                    await #expect(throws: JSON.SerializationError.invalidFloat) {
-                        try await JSON.serialize(negInf)
                     }
                 }
 
@@ -463,7 +402,7 @@ struct SerializationTests {
     struct ArrayTests {
 
         @Test("Empty Array")
-        func empty() async throws {
+        func empty() throws {
             let json: JSON = []
             let data = try json.serialize()
             let str = try #require(String(data: data, encoding: .utf8))
@@ -473,10 +412,6 @@ struct SerializationTests {
             #expect(str == expected)
             let stringified = try json.stringify()
             #expect(stringified == expected)
-            let asyncData = try await JSON.serialize(json)
-            #expect(asyncData == data)
-            let asyncString = try await JSON.stringify(json)
-            #expect(asyncString == expected)
         }
 
     }
@@ -485,7 +420,7 @@ struct SerializationTests {
     struct ObjectTests {
 
         @Test("Empty Object Serialization")
-        func empty() async throws {
+        func empty() throws {
             let json: JSON = [:]
             let data = try json.serialize()
             let str = try #require(String(data: data, encoding: .utf8))
@@ -495,14 +430,10 @@ struct SerializationTests {
             #expect(str == expected)
             let stringified = try json.stringify()
             #expect(stringified == expected)
-            let asyncData = try await JSON.serialize(json)
-            #expect(asyncData == data)
-            let asyncString = try await JSON.stringify(json)
-            #expect(asyncString == expected)
         }
 
         @Test("Single Field Object Serialization")
-        func singleField() async throws {
+        func singleField() throws {
             let json: JSON = ["hello": "world"]
             let data = try json.serialize()
             let str = try #require(String(data: data, encoding: .utf8))
@@ -512,14 +443,10 @@ struct SerializationTests {
             #expect(str == expected)
             let stringified = try json.stringify()
             #expect(stringified == expected)
-            let asyncData = try await JSON.serialize(json)
-            #expect(asyncData == data)
-            let asyncString = try await JSON.stringify(json)
-            #expect(asyncString == expected)
         }
 
         @Test("Multiple Field Object Serialization")
-        func multipleFields() async throws {
+        func multipleFields() throws {
             let json: JSON = [
                 "foo": true,
                 "bar": false,
@@ -533,14 +460,10 @@ struct SerializationTests {
             #expect(str == expected)
             let stringified = try JSON.string(from: json, options: .sortedKeys)
             #expect(stringified == expected)
-            let asyncData = try await JSON.serialize(json, options: .sortedKeys)
-            #expect(asyncData == data)
-            let asyncString = try await JSON.stringify(json, options: .sortedKeys)
-            #expect(asyncString == expected)
         }
 
         @Test("Pretty Printed Object Serialization")
-        func prettyPrinted() async throws {
+        func prettyPrinted() throws {
             let json: JSON = [
                 "foo": true,
                 "bar": false,
@@ -570,14 +493,10 @@ struct SerializationTests {
             #expect(str == expected)
             let stringified = try JSON.string(from: json, options: [.sortedKeys, .prettyPrinted])
             #expect(stringified == expected)
-            let asyncData = try await JSON.serialize(json, options: [.sortedKeys, .prettyPrinted])
-            #expect(asyncData == data)
-            let asyncString = try await JSON.stringify(json, options: [.sortedKeys, .prettyPrinted])
-            #expect(asyncString == expected)
         }
 
         @Test("Object Serialization Without Null Keys")
-        func omitNullKeys() async throws {
+        func omitNullKeys() throws {
             let json: JSON = [
                 "foo": true,
                 "bar": false,
@@ -595,14 +514,10 @@ struct SerializationTests {
             #expect(str == expected)
             let stringified = try JSON.string(from: json, options: [.sortedKeys, .omitNullKeys])
             #expect(stringified == expected)
-            let asyncData = try await JSON.serialize(json, options: [.sortedKeys, .omitNullKeys])
-            #expect(asyncData == data)
-            let asyncString = try await JSON.stringify(json, options: [.sortedKeys, .omitNullKeys])
-            #expect(asyncString == expected)
         }
 
         @Test("Object Serialization Without Null Values")
-        func omitNullValues() async throws {
+        func omitNullValues() throws {
             let json: JSON = [
                 "foo": true,
                 "bar": false,
@@ -620,10 +535,6 @@ struct SerializationTests {
             #expect(str == expected)
             let stringified = try JSON.string(from: json, options: [.sortedKeys, .omitNullValues])
             #expect(stringified == expected)
-            let asyncData = try await JSON.serialize(json, options: [.sortedKeys, .omitNullValues])
-            #expect(asyncData == data)
-            let asyncString = try await JSON.stringify(json, options: [.sortedKeys, .omitNullValues])
-            #expect(asyncString == expected)
         }
 
     }
@@ -632,7 +543,7 @@ struct SerializationTests {
     struct StringTests {
 
         @Test("Normal String Serialization")
-        func normal() async throws {
+        func normal() throws {
             let json: JSON = "abcdefghijklmnopqrstuvwxyz"
             let data = try json.serialize()
             let str = try #require(String(data: data, encoding: .utf8))
@@ -640,14 +551,10 @@ struct SerializationTests {
             "abcdefghijklmnopqrstuvwxyz"
             """#
             #expect(str == expected)
-            let asyncData = try await JSON.serialize(json)
-            #expect(asyncData == data)
-            let asyncString = try await JSON.stringify(json)
-            #expect(asyncString == expected)
         }
 
         @Test("Escaped Quite Serialization")
-        func escapedQuote() async throws {
+        func escapedQuote() throws {
             let json: JSON = "\""
             let data = try json.serialize()
             let str = try #require(String(data: data, encoding: .utf8))
@@ -655,14 +562,10 @@ struct SerializationTests {
             "\""
             """#
             #expect(str == expected)
-            let asyncData = try await JSON.serialize(json)
-            #expect(asyncData == data)
-            let asyncString = try await JSON.stringify(json)
-            #expect(asyncString == expected)
         }
 
         @Test("Escaped Backslash Serialization")
-        func reverseSolidus() async throws {
+        func reverseSolidus() throws {
             let json: JSON = "\\"
             let data = try json.serialize()
             let str = try #require(String(data: data, encoding: .utf8))
@@ -670,14 +573,10 @@ struct SerializationTests {
             "\\"
             """#
             #expect(str == expected)
-            let asyncData = try await JSON.serialize(json)
-            #expect(asyncData == data)
-            let asyncString = try await JSON.stringify(json)
-            #expect(asyncString == expected)
         }
 
         @Test("Escaped Backslash Serialization")
-        func backslash() async throws {
+        func backslash() throws {
             let json: JSON = "\u{0008}"
             let data = try json.serialize()
             let str = try #require(String(data: data, encoding: .utf8))
@@ -685,14 +584,10 @@ struct SerializationTests {
             "\b"
             """#
             #expect(str == expected)
-            let asyncData = try await JSON.serialize(json)
-            #expect(asyncData == data)
-            let asyncString = try await JSON.stringify(json)
-            #expect(asyncString == expected)
         }
 
         @Test("Escaped Slash Serialization")
-        func escapedSlash() async throws {
+        func escapedSlash() throws {
             let json: JSON = "/"
             let data = try JSON.data(from: json, options: [.escapeForwardSlash, .fragmentsAllowed])
             let str = try #require(String(data: data, encoding: .utf8))
@@ -700,14 +595,10 @@ struct SerializationTests {
             "\/"
             """#
             #expect(str == expected)
-            let asyncData = try await JSON.serialize(json, options: [.escapeForwardSlash, .fragmentsAllowed])
-            #expect(asyncData == data)
-            let asyncString = try await JSON.stringify(json, options: [.escapeForwardSlash, .fragmentsAllowed])
-            #expect(asyncString == expected)
         }
 
         @Test("Regular Slash Serialization")
-        func slash() async throws {
+        func slash() throws {
             let json: JSON = "/"
             let data = try json.serialize()
             let str = try #require(String(data: data, encoding: .utf8))
@@ -715,14 +606,10 @@ struct SerializationTests {
             "/"
             """#
             #expect(str == expected)
-            let asyncData = try await JSON.serialize(json)
-            #expect(asyncData == data)
-            let asyncString = try await JSON.stringify(json)
-            #expect(asyncString == expected)
         }
 
         @Test("Escaped Tab Serialization")
-        func tab() async throws {
+        func tab() throws {
             let json: JSON = "\u{0009}"
             let data = try json.serialize()
             let str = try #require(String(data: data, encoding: .utf8))
@@ -730,14 +617,10 @@ struct SerializationTests {
             "\t"
             """#
             #expect(str == expected)
-            let asyncData = try await JSON.serialize(json)
-            #expect(asyncData == data)
-            let asyncString = try await JSON.stringify(json)
-            #expect(asyncString == expected)
         }
 
         @Test("Escaped Formfeed Serialization")
-        func formfeed() async throws {
+        func formfeed() throws {
             let json: JSON = "\u{000C}"
             let data = try json.serialize()
             let str = try #require(String(data: data, encoding: .utf8))
@@ -745,14 +628,10 @@ struct SerializationTests {
             "\f"
             """#
             #expect(str == expected)
-            let asyncData = try await JSON.serialize(json)
-            #expect(asyncData == data)
-            let asyncString = try await JSON.stringify(json)
-            #expect(asyncString == expected)
         }
 
         @Test("Escaped Newline Serialization")
-        func newLine() async throws {
+        func newLine() throws {
             let json: JSON = "\n"
             let data = try json.serialize()
             let str = try #require(String(data: data, encoding: .utf8))
@@ -760,14 +639,10 @@ struct SerializationTests {
             "\n"
             """#
             #expect(str == expected)
-            let asyncData = try await JSON.serialize(json)
-            #expect(asyncData == data)
-            let asyncString = try await JSON.stringify(json)
-            #expect(asyncString == expected)
         }
 
         @Test("Escaped Carriage Return Serialization")
-        func carriageReturn() async throws {
+        func carriageReturn() throws {
             let json: JSON = "\u{000D}"
             let data = try json.serialize()
             let str = try #require(String(data: data, encoding: .utf8))
@@ -775,14 +650,10 @@ struct SerializationTests {
             "\r"
             """#
             #expect(str == expected)
-            let asyncData = try await JSON.serialize(json)
-            #expect(asyncData == data)
-            let asyncString = try await JSON.stringify(json)
-            #expect(asyncString == expected)
         }
 
         @Test("Escaped Control Character Serialization")
-        func controlCharacter() async throws {
+        func controlCharacter() throws {
             let json: JSON = "\u{001F}"
             let data = try json.serialize()
             let str = try #require(String(data: data, encoding: .utf8))
@@ -790,14 +661,10 @@ struct SerializationTests {
             "\u001F"
             """#
             #expect(str == expected)
-            let asyncData = try await JSON.serialize(json)
-            #expect(asyncData == data)
-            let asyncString = try await JSON.stringify(json)
-            #expect(asyncString == expected)
         }
 
         @Test("Escaped Non-ASCII Character Serialization")
-        func escapedNonASCII() async throws {
+        func escapedNonASCII() throws {
             let json: JSON = "é"
             let data = try JSON.data(from: json, options: [.escapeNonASCII, .fragmentsAllowed])
             let str = try #require(String(data: data, encoding: .utf8))
@@ -805,14 +672,10 @@ struct SerializationTests {
             "\u00E9"
             """#
             #expect(str == expected)
-            let asyncData = try await JSON.serialize(json, options: [.escapeNonASCII, .fragmentsAllowed])
-            #expect(asyncData == data)
-            let asyncString = try await JSON.stringify(json, options: [.escapeNonASCII, .fragmentsAllowed])
-            #expect(asyncString == expected)
         }
 
         @Test("Regular Non-ASCII Character Serialization")
-        func nonASCII() async throws {
+        func nonASCII() throws {
             let json: JSON = "é"
             let data = try json.serialize()
             let str = try #require(String(data: data, encoding: .utf8))
@@ -820,14 +683,10 @@ struct SerializationTests {
             "é"
             """#
             #expect(str == expected)
-            let asyncData = try await JSON.serialize(json)
-            #expect(asyncData == data)
-            let asyncString = try await JSON.stringify(json)
-            #expect(asyncString == expected)
         }
 
         @Test("Escaped Basic Multilingual Plane External Character Serialization")
-        func escapedBMP() async throws {
+        func escapedBMP() throws {
             let json: JSON = "😀"
             let data = try JSON.data(from: json, options: [.escapeSpecialCharacters, .fragmentsAllowed])
             let str = try #require(String(data: data, encoding: .utf8))
@@ -835,14 +694,10 @@ struct SerializationTests {
             "\uD83D\uDE00"
             """#
             #expect(str == expected)
-            let asyncData = try await JSON.serialize(json)
-            #expect(asyncData == data)
-            let asyncString = try await JSON.stringify(json)
-            #expect(asyncString == expected)
         }
 
         @Test("Escaped Basic Multilingual Plane External Character Serialization due to ASCII")
-        func escapedBMPFromASCII() async throws {
+        func escapedBMPFromASCII() throws {
             let json: JSON = "😀"
             let data = try JSON.data(from: json, options: [.escapeNonASCII, .fragmentsAllowed])
             let str = try #require(String(data: data, encoding: .utf8))
@@ -850,14 +705,10 @@ struct SerializationTests {
             "\uD83D\uDE00"
             """#
             #expect(str == expected)
-            let asyncData = try await JSON.serialize(json)
-            #expect(asyncData == data)
-            let asyncString = try await JSON.stringify(json)
-            #expect(asyncString == expected)
         }
 
         @Test("Regular Basic Multilingual Plane External Character Serialization")
-        func bmp() async throws {
+        func bmp() throws {
             let json: JSON = "😀"
             let data = try JSON.data(from: json, options: [.fragmentsAllowed])
             let str = try #require(String(data: data, encoding: .utf8))
@@ -865,10 +716,6 @@ struct SerializationTests {
             "😀"
             """#
             #expect(str == expected)
-            let asyncData = try await JSON.serialize(json, options: [.fragmentsAllowed])
-            #expect(asyncData == data)
-            let asyncString = try await JSON.stringify(json, options: [.fragmentsAllowed])
-            #expect(asyncString == expected)
         }
     }
 

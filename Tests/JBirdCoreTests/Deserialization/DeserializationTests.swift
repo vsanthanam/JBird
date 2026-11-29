@@ -168,7 +168,7 @@ struct DeserializationTests {
         }
 
         @Test("Literal")
-        func literal() async throws {
+        func literal() throws {
             let raw = #"""
             true
             """#
@@ -176,13 +176,10 @@ struct DeserializationTests {
             #expect(throws: JSON.DeserializationError.illegalFragment) {
                 _ = try JSON.value(for: data, options: [])
             }
-            await #expect(throws: JSON.DeserializationError.illegalFragment) {
-                try await JSON.deserialize(data, options: [])
-            }
         }
 
         @Test("Number")
-        func number() async throws {
+        func number() throws {
             let raw = #"""
             123
             """#
@@ -190,22 +187,16 @@ struct DeserializationTests {
             #expect(throws: JSON.DeserializationError.illegalFragment) {
                 _ = try JSON.value(for: data, options: [])
             }
-            await #expect(throws: JSON.DeserializationError.illegalFragment) {
-                try await JSON.deserialize(data, options: [])
-            }
         }
 
         @Test("String")
-        func string() async throws {
+        func string() throws {
             let raw = #"""
             "hello"
             """#
             let data = try #require(raw.data(using: .utf8))
             #expect(throws: JSON.DeserializationError.illegalFragment) {
                 _ = try JSON.value(for: data, options: [])
-            }
-            await #expect(throws: JSON.DeserializationError.illegalFragment) {
-                try await JSON.deserialize(data, options: [])
             }
         }
 
@@ -215,7 +206,7 @@ struct DeserializationTests {
     struct LiteralTests {
 
         @Test("`true` Deserialization")
-        func deserializeTrue() async throws {
+        func deserializeTrue() throws {
             let raw = #"""
             true    
             """#
@@ -224,14 +215,10 @@ struct DeserializationTests {
             #expect(json == true)
             let fromString = try JSON(jsonString: raw)
             #expect(fromString == json)
-            let fromAsyncData = try await JSON.deserialize(data)
-            #expect(fromAsyncData == json)
-            let fromAsyncString = try await JSON.deserialize(raw)
-            #expect(fromAsyncString == json)
         }
 
         @Test("`false` Deserialization")
-        func deserializeFalse() async throws {
+        func deserializeFalse() throws {
             let raw = #"""
             false    
             """#
@@ -240,14 +227,10 @@ struct DeserializationTests {
             #expect(json == false)
             let fromString = try JSON(jsonString: raw)
             #expect(fromString == json)
-            let fromAsyncData = try await JSON.deserialize(data)
-            #expect(fromAsyncData == json)
-            let fromAsyncString = try await JSON.deserialize(raw)
-            #expect(fromAsyncString == json)
         }
 
         @Test("`null` Deserialization")
-        func deserializeNull() async throws {
+        func deserializeNull() throws {
             let raw = #"""
             null  
             """#
@@ -256,15 +239,8 @@ struct DeserializationTests {
             #expect(json == nil)
             let fromString = try JSON(jsonString: raw)
             #expect(fromString == json)
-            let fromAsyncData = try await JSON.deserialize(data)
-            #expect(fromAsyncData == json)
-            let fromAsyncString = try await JSON.deserialize(raw)
-            #expect(fromAsyncString == json)
             #expect(throws: JSON.DeserializationError.illegalFragment) {
                 try JSON.value(for: data, options: [.omitNullValues, .fragmentsAllowed])
-            }
-            await #expect(throws: JSON.DeserializationError.illegalFragment) {
-                try await JSON.deserialize(data, options: [.omitNullValues, .fragmentsAllowed])
             }
         }
 
@@ -277,7 +253,7 @@ struct DeserializationTests {
         struct IntegerTests {
 
             @Test("Normal Integer Deserialization")
-            func normal() async throws {
+            func normal() throws {
                 let raw = #"""
                 1231
                 """#
@@ -286,14 +262,10 @@ struct DeserializationTests {
                 #expect(json == 1231)
                 let fromString = try JSON(jsonString: raw)
                 #expect(fromString == json)
-                let fromAsyncData = try await JSON.deserialize(data)
-                #expect(fromAsyncData == json)
-                let fromAsyncString = try await JSON.deserialize(raw)
-                #expect(fromAsyncString == json)
             }
 
             @Test("Negative Integer Deserialization")
-            func negative() async throws {
+            func negative() throws {
                 let raw = #"""
                 -1231
                 """#
@@ -302,10 +274,6 @@ struct DeserializationTests {
                 #expect(json == -1231)
                 let fromString = try JSON(jsonString: raw)
                 #expect(fromString == json)
-                let fromAsyncData = try await JSON.deserialize(data)
-                #expect(fromAsyncData == json)
-                let fromAsyncString = try await JSON.deserialize(raw)
-                #expect(fromAsyncString == json)
             }
 
             static let trailingElements = ", 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]"
@@ -388,7 +356,7 @@ struct DeserializationTests {
         struct DoubleTests {
 
             @Test("Normal Double Deserialization")
-            func normal() async throws {
+            func normal() throws {
                 let raw = #"""
                 123.12
                 """#
@@ -397,14 +365,10 @@ struct DeserializationTests {
                 #expect(json == 123.12)
                 let fromString = try JSON(jsonString: raw)
                 #expect(fromString == json)
-                let fromAsyncData = try await JSON.deserialize(data)
-                #expect(fromAsyncData == json)
-                let fromAsyncString = try await JSON.deserialize(raw)
-                #expect(fromAsyncString == json)
             }
 
             @Test("Negative Double Deserialization")
-            func negative() async throws {
+            func negative() throws {
                 let raw = #"""
                 -123.12
                 """#
@@ -413,14 +377,10 @@ struct DeserializationTests {
                 #expect(json == -123.12)
                 let fromString = try JSON(jsonString: raw)
                 #expect(fromString == json)
-                let fromAsyncData = try await JSON.deserialize(data)
-                #expect(fromAsyncData == json)
-                let fromAsyncString = try await JSON.deserialize(raw)
-                #expect(fromAsyncString == json)
             }
 
             @Test("Scientific Notation Deserialization")
-            func exponent() async throws {
+            func exponent() throws {
                 let raw = #"""
                 1.3e4
                 """#
@@ -429,14 +389,10 @@ struct DeserializationTests {
                 #expect(json == 13000.0)
                 let fromString = try JSON(jsonString: raw)
                 #expect(fromString == json)
-                let fromAsyncData = try await JSON.deserialize(data)
-                #expect(fromAsyncData == json)
-                let fromAsyncString = try await JSON.deserialize(raw)
-                #expect(fromAsyncString == json)
             }
 
             @Test("Negative Scientific Notation Deserialization")
-            func negativeExponent() async throws {
+            func negativeExponent() throws {
                 let raw = #"""
                 1.2e-2
                 """#
@@ -445,10 +401,6 @@ struct DeserializationTests {
                 #expect(json == 0.012)
                 let fromString = try JSON(jsonString: raw)
                 #expect(fromString == json)
-                let fromAsyncData = try await JSON.deserialize(data)
-                #expect(fromAsyncData == json)
-                let fromAsyncString = try await JSON.deserialize(raw)
-                #expect(fromAsyncString == json)
             }
 
             static func doubles(_ literal: String) throws -> [Double] {
@@ -547,7 +499,7 @@ struct DeserializationTests {
     struct StringTests {
 
         @Test("Normal String Deserialization")
-        func normal() async throws {
+        func normal() throws {
             let raw = #"""
             "abcdefghijklmnopqrstuvwxyz"
             """#
@@ -556,14 +508,10 @@ struct DeserializationTests {
             #expect(json == "abcdefghijklmnopqrstuvwxyz")
             let fromString = try JSON(jsonString: raw)
             #expect(fromString == json)
-            let fromAsyncData = try await JSON.deserialize(data)
-            #expect(fromAsyncData == json)
-            let fromAsyncString = try await JSON.deserialize(raw)
-            #expect(fromAsyncString == json)
         }
 
         @Test("Escaped Quote Deserialization")
-        func escapedQuote() async throws {
+        func escapedQuote() throws {
             let raw = #"""
             "\""
             """#
@@ -572,14 +520,10 @@ struct DeserializationTests {
             #expect(json == #"""#)
             let fromString = try JSON(jsonString: raw)
             #expect(fromString == json)
-            let fromAsyncData = try await JSON.deserialize(data)
-            #expect(fromAsyncData == json)
-            let fromAsyncString = try await JSON.deserialize(raw)
-            #expect(fromAsyncString == json)
         }
 
         @Test("Escaped Backslash Deserialization")
-        func reverseSolidus() async throws {
+        func reverseSolidus() throws {
             let raw = #"""
             "\\"
             """#
@@ -588,14 +532,10 @@ struct DeserializationTests {
             #expect(json == #"\"#)
             let fromString = try JSON(jsonString: raw)
             #expect(fromString == json)
-            let fromAsyncData = try await JSON.deserialize(data)
-            #expect(fromAsyncData == json)
-            let fromAsyncString = try await JSON.deserialize(raw)
-            #expect(fromAsyncString == json)
         }
 
         @Test("Escaped Slash Deserialization")
-        func solidus() async throws {
+        func solidus() throws {
             let raw = #"""
             "\/"
             """#
@@ -604,14 +544,10 @@ struct DeserializationTests {
             #expect(json == "/")
             let fromString = try JSON(jsonString: raw)
             #expect(fromString == json)
-            let fromAsyncData = try await JSON.deserialize(data)
-            #expect(fromAsyncData == json)
-            let fromAsyncString = try await JSON.deserialize(raw)
-            #expect(fromAsyncString == json)
         }
 
         @Test("Escaped Backspace Deserialization")
-        func backspace() async throws {
+        func backspace() throws {
             let raw = #"""
             "\b"
             """#
@@ -620,14 +556,10 @@ struct DeserializationTests {
             #expect(json == "\u{0008}")
             let fromString = try JSON(jsonString: raw)
             #expect(fromString == json)
-            let fromAsyncData = try await JSON.deserialize(data)
-            #expect(fromAsyncData == json)
-            let fromAsyncString = try await JSON.deserialize(raw)
-            #expect(fromAsyncString == json)
         }
 
         @Test("Escaped Tab Deserialization")
-        func tab() async throws {
+        func tab() throws {
             let raw = #"""
             "\t"
             """#
@@ -636,14 +568,10 @@ struct DeserializationTests {
             #expect(json == "\u{0009}")
             let fromString = try JSON(jsonString: raw)
             #expect(fromString == json)
-            let fromAsyncData = try await JSON.deserialize(data)
-            #expect(fromAsyncData == json)
-            let fromAsyncString = try await JSON.deserialize(raw)
-            #expect(fromAsyncString == json)
         }
 
         @Test("Escaped Formfeed Deserialization")
-        func formfeed() async throws {
+        func formfeed() throws {
             let raw = #"""
             "\f"
             """#
@@ -652,14 +580,10 @@ struct DeserializationTests {
             #expect(json == "\u{000C}")
             let fromString = try JSON(jsonString: raw)
             #expect(fromString == json)
-            let fromAsyncData = try await JSON.deserialize(data)
-            #expect(fromAsyncData == json)
-            let fromAsyncString = try await JSON.deserialize(raw)
-            #expect(fromAsyncString == json)
         }
 
         @Test("Escaped Newline Deserialization")
-        func newLine() async throws {
+        func newLine() throws {
             let raw = #"""
             "\n"
             """#
@@ -668,14 +592,10 @@ struct DeserializationTests {
             #expect(json == "\n")
             let fromString = try JSON(jsonString: raw)
             #expect(fromString == json)
-            let fromAsyncData = try await JSON.deserialize(data)
-            #expect(fromAsyncData == json)
-            let fromAsyncString = try await JSON.deserialize(raw)
-            #expect(fromAsyncString == json)
         }
 
         @Test("Escaped Carriage Return Deserialization")
-        func carriageReturn() async throws {
+        func carriageReturn() throws {
             let raw = #"""
             "\r"
             """#
@@ -684,14 +604,10 @@ struct DeserializationTests {
             #expect(json == "\u{000D}")
             let fromString = try JSON(jsonString: raw)
             #expect(fromString == json)
-            let fromAsyncData = try await JSON.deserialize(data)
-            #expect(fromAsyncData == json)
-            let fromAsyncString = try await JSON.deserialize(raw)
-            #expect(fromAsyncString == json)
         }
 
         @Test("Escaped Unicode Scalar Deserialization")
-        func unicodeEscape() async throws {
+        func unicodeEscape() throws {
             let raw = #"""
             "\u00E9"
             """#
@@ -700,14 +616,10 @@ struct DeserializationTests {
             #expect(json == "é")
             let fromString = try JSON(jsonString: raw)
             #expect(fromString == json)
-            let fromAsyncData = try await JSON.deserialize(data)
-            #expect(fromAsyncData == json)
-            let fromAsyncString = try await JSON.deserialize(raw)
-            #expect(fromAsyncString == json)
         }
 
         @Test("Basic Multi-lingual Plane External Escaped Unicode Scalar Deserialization")
-        func bmpExternalEscape() async throws {
+        func bmpExternalEscape() throws {
             let raw = #"""
             "\uD83D\uDE97"
             """#
@@ -716,14 +628,10 @@ struct DeserializationTests {
             #expect(json == "🚗")
             let fromString = try JSON(jsonString: raw)
             #expect(fromString == json)
-            let fromAsyncData = try await JSON.deserialize(data)
-            #expect(fromAsyncData == json)
-            let fromAsyncString = try await JSON.deserialize(raw)
-            #expect(fromAsyncString == json)
         }
 
         @Test("Ascii External Deserialization")
-        func asciiExternalEscape() async throws {
+        func asciiExternalEscape() throws {
             let raw = #"""
             "café"
             """#
@@ -732,14 +640,10 @@ struct DeserializationTests {
             #expect(json == "café")
             let fromString = try JSON(jsonString: raw)
             #expect(fromString == json)
-            let fromAsyncData = try await JSON.deserialize(data)
-            #expect(fromAsyncData == json)
-            let fromAsyncString = try await JSON.deserialize(raw)
-            #expect(fromAsyncString == json)
         }
 
         @Test("Basic Multi-lingual Plane External Deserialization")
-        func specialCharaceter() async throws {
+        func specialCharaceter() throws {
             let raw = #"""
             {"key":"💨"}
             """#
@@ -748,10 +652,6 @@ struct DeserializationTests {
             #expect(json == ["key": "💨"])
             let fromString = try JSON(jsonString: raw)
             #expect(fromString == json)
-            let fromAsyncData = try await JSON.deserialize(data)
-            #expect(fromAsyncData == json)
-            let fromAsyncString = try await JSON.deserialize(raw)
-            #expect(fromAsyncString == json)
         }
 
         @Test("Empty String Deserialization")
@@ -845,7 +745,7 @@ struct DeserializationTests {
     struct ArrayTests {
 
         @Test("Empty Array Deserialization")
-        func empty() async throws {
+        func empty() throws {
             let raw = #"""
             []
             """#
@@ -854,14 +754,10 @@ struct DeserializationTests {
             #expect(json == [])
             let fromString = try JSON(jsonString: raw)
             #expect(fromString == json)
-            let fromAsyncData = try await JSON.deserialize(data)
-            #expect(fromAsyncData == json)
-            let fromAsyncString = try await JSON.deserialize(raw)
-            #expect(fromAsyncString == json)
         }
 
         @Test("Single Element Array Deserialization")
-        func single() async throws {
+        func single() throws {
             let raw = #"""
             ["a"]
             """#
@@ -870,14 +766,10 @@ struct DeserializationTests {
             #expect(json == ["a"])
             let fromString = try JSON(jsonString: raw)
             #expect(fromString == json)
-            let fromAsyncData = try await JSON.deserialize(data)
-            #expect(fromAsyncData == json)
-            let fromAsyncString = try await JSON.deserialize(raw)
-            #expect(fromAsyncString == json)
         }
 
         @Test("Multiple Element Array Deserialization")
-        func multiple() async throws {
+        func multiple() throws {
             let raw = #"""
             ["a","b","c"]
             """#
@@ -886,14 +778,10 @@ struct DeserializationTests {
             #expect(json == ["a", "b", "c"])
             let fromString = try JSON(jsonString: raw)
             #expect(fromString == json)
-            let fromAsyncData = try await JSON.deserialize(data)
-            #expect(fromAsyncData == json)
-            let fromAsyncString = try await JSON.deserialize(raw)
-            #expect(fromAsyncString == json)
         }
 
         @Test("Array With Whitespace Deserialization")
-        func withWhitespace() async throws {
+        func withWhitespace() throws {
             let raw = #"""
             [
                 "a",
@@ -906,10 +794,6 @@ struct DeserializationTests {
             #expect(json == ["a", "b", "c"])
             let fromString = try JSON(jsonString: raw)
             #expect(fromString == json)
-            let fromAsyncData = try await JSON.deserialize(data)
-            #expect(fromAsyncData == json)
-            let fromAsyncString = try await JSON.deserialize(raw)
-            #expect(fromAsyncString == json)
         }
 
         @Test("Mixed Element Array Deserialization")
@@ -958,7 +842,7 @@ struct DeserializationTests {
     struct ObjectTests {
 
         @Test("Empty Object Deserialization")
-        func empty() async throws {
+        func empty() throws {
             let raw = #"""
             {}
             """#
@@ -967,14 +851,10 @@ struct DeserializationTests {
             #expect(json == [:])
             let fromString = try JSON(jsonString: raw)
             #expect(fromString == json)
-            let fromAsyncData = try await JSON.deserialize(data)
-            #expect(fromAsyncData == json)
-            let fromAsyncString = try await JSON.deserialize(raw)
-            #expect(fromAsyncString == json)
         }
 
         @Test("Single Field Object Deserialization")
-        func single() async throws {
+        func single() throws {
             let raw = #"""
             {"foo":true}
             """#
@@ -983,14 +863,10 @@ struct DeserializationTests {
             #expect(json == ["foo": true])
             let fromString = try JSON(jsonString: raw)
             #expect(fromString == json)
-            let fromAsyncData = try await JSON.deserialize(data)
-            #expect(fromAsyncData == json)
-            let fromAsyncString = try await JSON.deserialize(raw)
-            #expect(fromAsyncString == json)
         }
 
         @Test("Multiple Field Object Deserialization")
-        func multiple() async throws {
+        func multiple() throws {
             let raw = #"""
             {"foo":true,"bar":null}
             """#
@@ -999,14 +875,10 @@ struct DeserializationTests {
             #expect(json == ["foo": true, "bar": nil])
             let fromString = try JSON(jsonString: raw)
             #expect(fromString == json)
-            let fromAsyncData = try await JSON.deserialize(data)
-            #expect(fromAsyncData == json)
-            let fromAsyncString = try await JSON.deserialize(raw)
-            #expect(fromAsyncString == json)
         }
 
         @Test("Object Omit Null Keys")
-        func omitNullKeys() async throws {
+        func omitNullKeys() throws {
             let raw = #"""
             {"foo":[1,null,2],"bar":null}
             """#
@@ -1015,14 +887,10 @@ struct DeserializationTests {
             #expect(json == ["foo": [1, nil, 2]])
             let fromString = try JSON.value(for: raw, options: .omitNullKeys)
             #expect(fromString == json)
-            let fromAsyncData = try await JSON.deserialize(data, options: .omitNullKeys)
-            #expect(fromAsyncData == json)
-            let fromAsyncString = try await JSON.deserialize(raw, options: .omitNullKeys)
-            #expect(fromAsyncString == json)
         }
 
         @Test("Object Omit Null Values")
-        func omitNullValues() async throws {
+        func omitNullValues() throws {
             let raw = #"""
             {"foo":[1,null,2],"bar":null}
             """#
@@ -1031,14 +899,10 @@ struct DeserializationTests {
             #expect(json == ["foo": [1, 2]])
             let fromString = try JSON.value(for: raw, options: .omitNullValues)
             #expect(fromString == json)
-            let fromAsyncData = try await JSON.deserialize(data, options: .omitNullValues)
-            #expect(fromAsyncData == json)
-            let fromAsyncString = try await JSON.deserialize(raw, options: .omitNullValues)
-            #expect(fromAsyncString == json)
         }
 
         @Test("Object With Whitespace Deserialization")
-        func withWhitespace() async throws {
+        func withWhitespace() throws {
             let raw = #"""
             {
                 "foo": true,
@@ -1050,10 +914,6 @@ struct DeserializationTests {
             #expect(json == ["foo": true, "bar": false])
             let fromString = try JSON(jsonString: raw)
             #expect(fromString == json)
-            let fromAsyncData = try await JSON.deserialize(data)
-            #expect(fromAsyncData == json)
-            let fromAsyncString = try await JSON.deserialize(raw)
-            #expect(fromAsyncString == json)
         }
 
         @Test("Large Object Deserialization")
@@ -1082,7 +942,7 @@ struct DeserializationTests {
     }
 
     @Test("Complex JSON Object Deserialization")
-    func complexObject() async throws {
+    func complexObject() throws {
         let raw = #"""
         {
             "foo": true,
@@ -1125,10 +985,6 @@ struct DeserializationTests {
         ])
         let fromString = try JSON(jsonString: raw)
         #expect(fromString == json)
-        let fromAsyncData = try await JSON.deserialize(data)
-        #expect(fromAsyncData == json)
-        let fromAsyncString = try await JSON.deserialize(raw)
-        #expect(fromAsyncString == json)
     }
 
     @Suite("Deserialization Errors")
@@ -1262,7 +1118,7 @@ struct DeserializationTests {
         }
 
         @Test("Invalid UTF-8 in string value", arguments: invalidUTF8Sequences)
-        func invalidUTF8Value(sequence: [UInt8]) async throws {
+        func invalidUTF8Value(sequence: [UInt8]) throws {
             let values: [[UInt8]] = [
                 sequence,
                 Array("a long ascii prefix".utf8) + sequence + Array("and suffix".utf8),
@@ -1272,9 +1128,6 @@ struct DeserializationTests {
                 let data = Self.document(value: value)
                 #expect(throws: JSON.DeserializationError.invalidUnicode) {
                     _ = try JSON(data)
-                }
-                await #expect(throws: JSON.DeserializationError.invalidUnicode) {
-                    _ = try await JSON.deserialize(data)
                 }
             }
         }
@@ -1523,12 +1376,11 @@ struct DeserializationTests {
     }
 
     @Test("Allow invalid UTF-8")
-    func allowInvalidUTF8() async throws {
+    func allowInvalidUTF8() throws {
         let raw = Data(Array(#"{""#.utf8) + [0xFF] + Array(#"": "a"#.utf8) + [0xC3] + Array(#"\n"}"#.utf8))
         let options = JSON.DeserializationOptions.default.union(.allowInvalidUTF8)
         let expected: JSON = ["\u{FFFD}": "a\u{FFFD}\n"]
         #expect(try JSON.value(for: raw, options: options) == expected)
-        #expect(try await JSON.deserialize(raw, options: options) == expected)
         #expect(throws: JSON.DeserializationError.invalidUnicode) {
             _ = try JSON.value(for: raw, options: .default)
         }
@@ -1554,14 +1406,16 @@ struct DeserializationTests {
         }
         await #expect(throws: JSON.DeserializationError.depthLimitExceeded) {
             try await JSON.withRecursionDepthLimit(2) {
-                try await JSON.deserialize(data)
+                await Task.yield()
+                return try JSON(data)
             }
         }
         _ = try JSON.withRecursionDepthLimit(2) {
             try JSON.value(for: data, options: .ignoreRecursionDepthLimit)
         }
         _ = try await JSON.withRecursionDepthLimit(2) {
-            try await JSON.deserialize(data, options: .ignoreRecursionDepthLimit)
+            await Task.yield()
+            return try JSON.value(for: data, options: .ignoreRecursionDepthLimit)
         }
     }
 
@@ -1585,14 +1439,16 @@ struct DeserializationTests {
         }
         await #expect(throws: JSON.DeserializationError.inputSizeLimitExceeded) {
             try await JSON.withInputSizeLimit(12) {
-                try await JSON.deserialize(data)
+                await Task.yield()
+                return try JSON(data)
             }
         }
         _ = try JSON.withInputSizeLimit(12) {
             try JSON.value(for: data, options: .ignoreInputSizeLimit)
         }
         _ = try await JSON.withInputSizeLimit(12) {
-            try await JSON.deserialize(data, options: .ignoreInputSizeLimit)
+            await Task.yield()
+            return try JSON.value(for: data, options: .ignoreInputSizeLimit)
         }
     }
 
@@ -1621,16 +1477,13 @@ struct DeserializationTests {
         }
 
         @Test("Duplicate Keys Not Allowed")
-        func duplicateKeysNotAllowed() async throws {
+        func duplicateKeysNotAllowed() throws {
             let raw = #"""
             {"foo": true, "foo": false}
             """#
             let data = try #require(raw.data(using: .utf8))
             #expect(throws: JSON.DeserializationError.duplicateKey) {
                 _ = try JSON.value(for: data, options: .requireUniqueKeys)
-            }
-            await #expect(throws: JSON.DeserializationError.duplicateKey) {
-                _ = try await JSON.deserialize(data, options: .requireUniqueKeys)
             }
         }
 
@@ -1680,7 +1533,7 @@ struct DeserializationTests {
     struct RepeatedShapeTests {
 
         @Test("Objects With Repeated Keys")
-        func repeatedShapes() async throws {
+        func repeatedShapes() throws {
             let raw = #"""
             [{"a":1,"b":"x"},{"a":2,"b":"y"},{"a":3,"b":"z"}]
             """#
@@ -1689,12 +1542,10 @@ struct DeserializationTests {
             #expect(json == [["a": 1, "b": "x"], ["a": 2, "b": "y"], ["a": 3, "b": "z"]])
             let fromString = try JSON(jsonString: raw)
             #expect(fromString == json)
-            let fromAsyncData = try await JSON.deserialize(data)
-            #expect(fromAsyncData == json)
         }
 
         @Test("Nested Objects With Alternating Shapes")
-        func nestedAlternatingShapes() async throws {
+        func nestedAlternatingShapes() throws {
             let raw = #"""
             [{"id":1,"user":{"name":"a","tag":"t"}},{"id":2,"user":{"name":"b","tag":"u"}},{"id":3,"user":{"name":"c","tag":"v"}}]
             """#
@@ -1705,8 +1556,6 @@ struct DeserializationTests {
                 ["id": 2, "user": ["name": "b", "tag": "u"]],
                 ["id": 3, "user": ["name": "c", "tag": "v"]]
             ])
-            let fromAsyncData = try await JSON.deserialize(data)
-            #expect(fromAsyncData == json)
         }
 
         @Test("Same Keys In Different Order")
@@ -1775,27 +1624,23 @@ struct DeserializationTests {
         }
 
         @Test("Empty Strings And Keys")
-        func emptyStringsAndKeys() async throws {
+        func emptyStringsAndKeys() throws {
             let raw = #"""
             [{"":"","a":""},{"":"x","a":""}]
             """#
             let data = try #require(raw.data(using: .utf8))
             let json = try JSON(data)
             #expect(json == [["": "", "a": ""], ["": "x", "a": ""]])
-            let fromAsyncData = try await JSON.deserialize(data)
-            #expect(fromAsyncData == json)
         }
 
         @Test("Embedded NUL Character In String")
-        func embeddedNul() async throws {
+        func embeddedNul() throws {
             let raw = #"""
             {"a\u0000b":"c\u0000d"}
             """#
             let data = try #require(raw.data(using: .utf8))
             let json = try JSON(data)
             #expect(json == ["a\u{0}b": "c\u{0}d"])
-            let fromAsyncData = try await JSON.deserialize(data)
-            #expect(fromAsyncData == json)
         }
     }
 

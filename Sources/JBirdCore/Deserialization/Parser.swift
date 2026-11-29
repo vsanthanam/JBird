@@ -34,13 +34,11 @@ extension JSON {
             _ start: UnsafePointer<UInt8>,
             _ count: Int,
             _ options: DeserializationOptions,
-            _ maxDepth: Int,
-            _ cancellable: Bool
+            _ maxDepth: Int
         ) {
             end = start + count
             cursor = start
             self.maxDepth = maxDepth
-            self.cancellable = cancellable
             allowByteOrderMark = options.contains(.allowByteOrderMark)
             requireMinified = options.contains(.requireMinified)
             requireUniqueKeys = options.contains(.requireUniqueKeys)
@@ -56,13 +54,6 @@ extension JSON {
             frames = .allocate(capacity: frameCapacity)
             slotCapacity = .initialSlotCapacity
             slots = allocate_slots(slotCapacity)
-        }
-
-        @_transparent
-        private func cancel() throws {
-            if cancellable {
-                try Task.checkCancellation()
-            }
         }
 
         consuming func parse() throws -> JSON {
@@ -86,7 +77,6 @@ extension JSON {
                     try push(.string(parseString()))
                 case .leftBrace:
                     cursor += 1
-                    try cancel()
                     skipWhitespace()
                     if cursor < end,
                        cursor.pointee == .rightBrace {
@@ -104,7 +94,6 @@ extension JSON {
                     }
                 case .leftBracket:
                     cursor += 1
-                    try cancel()
                     skipWhitespace()
                     if cursor < end,
                        cursor.pointee == .rightBracket {
@@ -181,7 +170,6 @@ extension JSON {
             guard cursor == end else {
                 throw DeserializationError.invalidJSON
             }
-            try cancel()
             valueCount = 0
             return values.move()
         }
@@ -219,7 +207,6 @@ extension JSON {
         private let end: UnsafePointer<UInt8>
         private var cursor: UnsafePointer<UInt8>
         private let maxDepth: Int
-        private let cancellable: Bool
         private let allowByteOrderMark: Bool
         private let requireMinified: Bool
         private let requireUniqueKeys: Bool

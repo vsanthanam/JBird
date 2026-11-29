@@ -39,7 +39,7 @@ extension JSON {
         from json: JSON,
         options: SerializationOptions = .default
     ) throws -> Data {
-        try SynchronousSerialization.start(
+        try Serialization.start(
             from: json,
             options: options
         )
@@ -54,8 +54,14 @@ extension JSON {
         from json: JSON,
         options: SerializationOptions = .default
     ) throws -> String {
-        let data = try data(from: json, options: options)
-        return String(decoding: data, as: UTF8.self)
+        let data = try data(
+            from: json,
+            options: options
+        )
+        return String(
+            decoding: data,
+            as: UTF8.self
+        )
     }
 
     #if hasFeature(NonisolatedNonsendingByDefault)
@@ -64,15 +70,19 @@ extension JSON {
         ///   - value: The JSON value to serialize
         ///   - options: The serialization options
         /// - Returns: The byte buffer containing a UTF-8 encoded string representing the provided JSON value
+        @available(*, deprecated, message: "Managed asynchronous serialization is no longer supported.")
         @concurrent
         public static func serialize(
             _ value: JSON,
             options: SerializationOptions = .default
         ) async throws -> Data {
-            try await AsynchronousSerialization.start(
+            try Task.checkCancellation()
+            let data = try Serialization.start(
                 from: value,
                 options: options
             )
+            try Task.checkCancellation()
+            return data
         }
     #else
         /// Create a byte buffer from a typed JSON value
@@ -80,14 +90,18 @@ extension JSON {
         ///   - value: The JSON value to serialize
         ///   - options: The serialization options
         /// - Returns: The byte buffer containing a UTF-8 encoded string representing the provided JSON value
+        @available(*, deprecated, message: "Managed asynchronous serialization is no longer supported.")
         public static func serialize(
             _ value: JSON,
             options: SerializationOptions = .default
         ) async throws -> Data {
-            try await AsynchronousSerialization.start(
+            try Task.checkCancellation()
+            let data = try Serialization.start(
                 from: value,
                 options: options
             )
+            try Task.checkCancellation()
+            return data
         }
     #endif
 
@@ -97,12 +111,19 @@ extension JSON {
         ///   - value: The JSON value to serialize
         ///   - options: The serialization options
         /// - Returns: A Swift string representing the provided JSON value
+        @available(*, deprecated, message: "Managed asynchronous serialization is no longer supported.")
         public static func stringify(
             _ value: JSON,
             options: SerializationOptions = .default
         ) async throws -> String {
-            let data = try await serialize(value, options: options)
-            return String(decoding: data, as: UTF8.self)
+            let data = try await serialize(
+                value,
+                options: options
+            )
+            return String(
+                decoding: data,
+                as: UTF8.self
+            )
         }
     #else
         /// Create a Swift string from a typed JSON value
@@ -110,18 +131,25 @@ extension JSON {
         ///   - value: The JSON value to serialize
         ///   - options: The serialization options
         /// - Returns: A Swift string representing the provided JSON value
+        @available(*, deprecated, message: "Managed asynchronous serialization is no longer supported.")
         public nonisolated(nonsending) static func stringify(
             _ value: JSON,
             options: SerializationOptions = .default
         ) async throws -> String {
-            let data = try await serialize(value, options: options)
-            return String(decoding: data, as: UTF8.self)
+            let data = try await serialize(
+                value,
+                options: options
+            )
+            return String(
+                decoding: data,
+                as: UTF8.self
+            )
         }
     #endif
 
     // MARK: - Private
 
-    private enum SynchronousSerialization {
+    private enum Serialization {
 
         static func start(
             from json: JSON,
@@ -296,366 +324,6 @@ extension JSON {
                 serializeNull(into: &bytes)
             }
         }
-
-    }
-
-    private enum AsynchronousSerialization {
-
-        #if hasFeature(NonisolatedNonsendingByDefault)
-            static func start(
-                from json: JSON,
-                options: SerializationOptions
-            ) async throws -> Data {
-                if !options.contains(.fragmentsAllowed) {
-                    switch json {
-                    case .bool, .null, .number, .string:
-                        throw SerializationError.illegalFragment
-                    case .array, .object:
-                        break
-                    }
-                }
-                if options.contains(.omitNullValues), json.isNull {
-                    throw SerializationError.illegalFragment
-                }
-                var bytes = [UInt8]()
-                if options.contains(.includeByteOrderMark) {
-                    serializeByteOrderMark(into: &bytes)
-                }
-                try await serializeValue(
-                    json: json,
-                    into: &bytes,
-                    level: options.contains(.prettyPrinted) ? 0 : nil,
-                    options: options
-                )
-                return Data(bytes)
-            }
-        #else
-            nonisolated(nonsending) static func start(
-                from json: JSON,
-                options: SerializationOptions
-            ) async throws -> Data {
-                if !options.contains(.fragmentsAllowed) {
-                    switch json {
-                    case .bool, .null, .number, .string:
-                        throw SerializationError.illegalFragment
-                    case .array, .object:
-                        break
-                    }
-                }
-                if options.contains(.omitNullValues), json.isNull {
-                    throw SerializationError.illegalFragment
-                }
-                var bytes = [UInt8]()
-                if options.contains(.includeByteOrderMark) {
-                    serializeByteOrderMark(into: &bytes)
-                }
-                try await serializeValue(
-                    json: json,
-                    into: &bytes,
-                    level: options.contains(.prettyPrinted) ? 0 : nil,
-                    options: options
-                )
-                return Data(bytes)
-            }
-        #endif
-
-        #if hasFeature(NonisolatedNonsendingByDefault)
-            private static func serializeValue(
-                json: JSON,
-                into bytes: inout [UInt8],
-                level: Int?,
-                options: SerializationOptions
-            ) async throws {
-
-                func serializeArray(
-                    _ array: Array,
-                    into bytes: inout [UInt8],
-                    level: Int?,
-                    options: SerializationOptions
-                ) async throws {
-                    serializeOpenBracket(into: &bytes)
-
-                    let realArray: Array = if options.contains(.omitNullValues) {
-                        array.compactMap { value in value.isNull ? JSON?.none : value }
-                    } else {
-                        array
-                    }
-
-                    if array.isEmpty {
-                        serializeCloseBracket(into: &bytes)
-                        return
-                    }
-
-                    if level != nil {
-                        serializeNewLine(into: &bytes)
-                    }
-
-                    let indices = realArray.indices
-                    let last = indices.last.unsafelyUnwrapped
-                    for index in indices {
-                        let value = realArray[index]
-                        if index == last {
-                            if let level {
-                                serializeIndentation(level: level + 1, into: &bytes)
-                                try await serializeValue(json: value, into: &bytes, level: level + 1, options: options)
-                                serializeNewLine(into: &bytes)
-                            } else {
-                                try await serializeValue(json: value, into: &bytes, level: level, options: options)
-                            }
-                        } else if let level {
-                            serializeIndentation(level: level + 1, into: &bytes)
-                            try await serializeValue(json: value, into: &bytes, level: level + 1, options: options)
-                            serializeComma(into: &bytes)
-                            serializeNewLine(into: &bytes)
-                        } else {
-                            try await serializeValue(json: value, into: &bytes, level: level, options: options)
-                            serializeComma(into: &bytes)
-                        }
-                    }
-
-                    if let level {
-                        serializeIndentation(level: level, into: &bytes)
-                    }
-
-                    serializeCloseBracket(into: &bytes)
-                }
-
-                func serializeObject(
-                    _ object: Object,
-                    into bytes: inout [UInt8],
-                    level: Int?,
-                    options: SerializationOptions
-                ) async throws {
-                    serializeOpenBrace(into: &bytes)
-
-                    if object.isEmpty {
-                        serializeCloseBrace(into: &bytes)
-                        return
-                    }
-
-                    if level != nil {
-                        serializeNewLine(into: &bytes)
-                    }
-
-                    let usableObject: Object = if options.contains(.omitNullKeys) || options.contains(.omitNullValues) {
-                        object.compactMapValues { value in value.isNull ? JSON?.none : value }
-                    } else {
-                        object
-                    }
-                    if usableObject.isEmpty {
-                        serializeCloseBrace(into: &bytes)
-                        return
-                    }
-                    let keys = options.contains(.sortedKeys) ? Swift.Array(usableObject.keys.sorted()) : Swift.Array(usableObject.keys)
-                    let indices = keys.indices
-                    let last = indices.last.unsafelyUnwrapped
-                    for index in indices {
-                        let key = keys[index]
-                        let value = usableObject[key].unsafelyUnwrapped
-                        if index == last {
-                            if let level {
-                                serializeIndentation(level: level + 1, into: &bytes)
-                                serializeString(key, options: options, into: &bytes)
-                                serializeSpace(into: &bytes)
-                                serializeColon(into: &bytes)
-                                serializeSpace(into: &bytes)
-                                try await serializeValue(json: value, into: &bytes, level: level + 1, options: options)
-                                serializeNewLine(into: &bytes)
-                            } else {
-                                serializeString(key, options: options, into: &bytes)
-                                serializeColon(into: &bytes)
-                                try await serializeValue(json: value, into: &bytes, level: nil, options: options)
-                            }
-                        } else if let level {
-                            serializeIndentation(level: level + 1, into: &bytes)
-                            serializeString(key, options: options, into: &bytes)
-                            serializeSpace(into: &bytes)
-                            serializeColon(into: &bytes)
-                            serializeSpace(into: &bytes)
-                            try await serializeValue(json: value, into: &bytes, level: level + 1, options: options)
-                            serializeComma(into: &bytes)
-                            serializeNewLine(into: &bytes)
-                        } else {
-                            serializeString(key, options: options, into: &bytes)
-                            serializeColon(into: &bytes)
-                            try await serializeValue(json: value, into: &bytes, level: level, options: options)
-                            serializeComma(into: &bytes)
-                        }
-                    }
-
-                    if let level {
-                        serializeIndentation(level: level, into: &bytes)
-                    }
-
-                    serializeCloseBrace(into: &bytes)
-                }
-
-                try Task.checkCancellation()
-
-                switch json {
-                case let .bool(bool):
-                    serializeBool(bool, into: &bytes)
-                case let .object(object):
-                    try await serializeObject(object, into: &bytes, level: level, options: options)
-                case let .array(array):
-                    try await serializeArray(array, into: &bytes, level: level, options: options)
-                case let .number(number):
-                    try serializeNumber(number, options: options, into: &bytes)
-                case let .string(string):
-                    serializeString(string, options: options, into: &bytes)
-                case .null:
-                    serializeNull(into: &bytes)
-                }
-            }
-        #else
-            private nonisolated(nonsending) static func serializeValue(
-                json: JSON,
-                into bytes: inout [UInt8],
-                level: Int?,
-                options: SerializationOptions
-            ) async throws {
-
-                nonisolated(nonsending) func serializeArray(
-                    _ array: Array,
-                    into bytes: inout [UInt8],
-                    level: Int?,
-                    options: SerializationOptions
-                ) async throws {
-                    serializeOpenBracket(into: &bytes)
-
-                    let realArray: Array = if options.contains(.omitNullValues) {
-                        array.compactMap { value in value.isNull ? JSON?.none : value }
-                    } else {
-                        array
-                    }
-
-                    if array.isEmpty {
-                        serializeCloseBracket(into: &bytes)
-                        return
-                    }
-
-                    if level != nil {
-                        serializeNewLine(into: &bytes)
-                    }
-
-                    let indices = realArray.indices
-                    let last = indices.last.unsafelyUnwrapped
-                    for index in indices {
-                        let value = realArray[index]
-                        if index == last {
-                            if let level {
-                                serializeIndentation(level: level + 1, into: &bytes)
-                                try await serializeValue(json: value, into: &bytes, level: level + 1, options: options)
-                                serializeNewLine(into: &bytes)
-                            } else {
-                                try await serializeValue(json: value, into: &bytes, level: level, options: options)
-                            }
-                        } else if let level {
-                            serializeIndentation(level: level + 1, into: &bytes)
-                            try await serializeValue(json: value, into: &bytes, level: level + 1, options: options)
-                            serializeComma(into: &bytes)
-                            serializeNewLine(into: &bytes)
-                        } else {
-                            try await serializeValue(json: value, into: &bytes, level: level, options: options)
-                            serializeComma(into: &bytes)
-                        }
-                    }
-
-                    if let level {
-                        serializeIndentation(level: level, into: &bytes)
-                    }
-
-                    serializeCloseBracket(into: &bytes)
-                }
-
-                nonisolated(nonsending) func serializeObject(
-                    _ object: Object,
-                    into bytes: inout [UInt8],
-                    level: Int?,
-                    options: SerializationOptions
-                ) async throws {
-                    serializeOpenBrace(into: &bytes)
-
-                    if object.isEmpty {
-                        serializeCloseBrace(into: &bytes)
-                        return
-                    }
-
-                    if level != nil {
-                        serializeNewLine(into: &bytes)
-                    }
-
-                    let usableObject: Object = if options.contains(.omitNullKeys) || options.contains(.omitNullValues) {
-                        object.compactMapValues { value in value.isNull ? JSON?.none : value }
-                    } else {
-                        object
-                    }
-                    if usableObject.isEmpty {
-                        serializeCloseBrace(into: &bytes)
-                        return
-                    }
-                    let keys = options.contains(.sortedKeys) ? Swift.Array(usableObject.keys.sorted()) : Swift.Array(usableObject.keys)
-                    let indices = keys.indices
-                    let last = indices.last.unsafelyUnwrapped
-                    for index in indices {
-                        let key = keys[index]
-                        let value = usableObject[key].unsafelyUnwrapped
-                        if index == last {
-                            if let level {
-                                serializeIndentation(level: level + 1, into: &bytes)
-                                serializeString(key, options: options, into: &bytes)
-                                serializeSpace(into: &bytes)
-                                serializeColon(into: &bytes)
-                                serializeSpace(into: &bytes)
-                                try await serializeValue(json: value, into: &bytes, level: level + 1, options: options)
-                                serializeNewLine(into: &bytes)
-                            } else {
-                                serializeString(key, options: options, into: &bytes)
-                                serializeColon(into: &bytes)
-                                try await serializeValue(json: value, into: &bytes, level: nil, options: options)
-                            }
-                        } else if let level {
-                            serializeIndentation(level: level + 1, into: &bytes)
-                            serializeString(key, options: options, into: &bytes)
-                            serializeSpace(into: &bytes)
-                            serializeColon(into: &bytes)
-                            serializeSpace(into: &bytes)
-                            try await serializeValue(json: value, into: &bytes, level: level + 1, options: options)
-                            serializeComma(into: &bytes)
-                            serializeNewLine(into: &bytes)
-                        } else {
-                            serializeString(key, options: options, into: &bytes)
-                            serializeColon(into: &bytes)
-                            try await serializeValue(json: value, into: &bytes, level: level, options: options)
-                            serializeComma(into: &bytes)
-                        }
-                    }
-
-                    if let level {
-                        serializeIndentation(level: level, into: &bytes)
-                    }
-
-                    serializeCloseBrace(into: &bytes)
-                }
-
-                try Task.checkCancellation()
-
-                switch json {
-                case let .bool(bool):
-                    serializeBool(bool, into: &bytes)
-                case let .object(object):
-                    try await serializeObject(object, into: &bytes, level: level, options: options)
-                case let .array(array):
-                    try await serializeArray(array, into: &bytes, level: level, options: options)
-                case let .number(number):
-                    try serializeNumber(number, options: options, into: &bytes)
-                case let .string(string):
-                    serializeString(string, options: options, into: &bytes)
-                case .null:
-                    serializeNull(into: &bytes)
-                }
-            }
-        #endif
 
     }
 
