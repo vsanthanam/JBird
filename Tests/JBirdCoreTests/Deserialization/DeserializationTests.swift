@@ -76,6 +76,72 @@ struct DeserializationTests {
             }
         }
 
+        @Test(
+            "Whitespace Run Of Every Length Between Tokens",
+            arguments: [" ", "\t", "\n", "\r"]
+        )
+        func runBetweenTokens(
+            character: String
+        ) throws {
+            for length in 0..<40 {
+                let run = String(repeating: character, count: length)
+                let raw = "\(run)[\(run)1\(run),\(run)2\(run)]\(run)"
+                #expect(try JSON(Data(raw.utf8)) == [1, 2], "length \(length)")
+            }
+        }
+
+        @Test("Mixed Whitespace Run Of Every Length")
+        func mixedRun() throws {
+            let cycle: [Character] = [" ", "\t", "\n", "\r"]
+            for length in 0..<40 {
+                let run = String((0..<length).map { cycle[$0 % cycle.count] })
+                let raw = "\(run){\(run)\"key\"\(run):\(run)true\(run),\(run)\"other\"\(run):\(run)[\(run)]\(run)}\(run)"
+                #expect(try JSON(Data(raw.utf8)) == ["key": true, "other": []], "length \(length)")
+            }
+        }
+
+        @Test("Whitespace Run Of Every Length Before A String")
+        func runBeforeString() throws {
+            for length in 0..<40 {
+                let run = String(repeating: " ", count: length)
+                let raw = "[\(run)\"padding-padding-padding\"]"
+                #expect(try JSON(Data(raw.utf8)) == ["padding-padding-padding"], "length \(length)")
+            }
+        }
+
+        @Test("Whitespace Run Of Every Length Inside Empty Containers")
+        func runInsideEmptyContainers() throws {
+            for length in 0..<40 {
+                let run = String(repeating: " ", count: length)
+                #expect(try JSON(Data("[\(run)]".utf8)) == [], "length \(length)")
+                #expect(try JSON(Data("{\(run)}".utf8)) == [:], "length \(length)")
+            }
+        }
+
+        @Test(
+            "Whitespace Is Rejected When Minified Input Is Required",
+            arguments: [
+                (" [1]", JSON.DeserializationError.invalidCharacter),
+                ("[1] ", .invalidJSON),
+                ("[ 1]", .invalidCharacter),
+                ("[1 ]", .expectedCommaOrBracket),
+                ("[1, 2]", .invalidCharacter),
+                ("[\n]", .invalidCharacter),
+                (#"{"a": 1}"#, .invalidCharacter),
+                (#"{"a" :1}"#, .expectedColon),
+                (#"{"a":1 }"#, .expectedCommaOrBrace),
+                (#"{"a":1, "b":2}"#, .missingObjectKey),
+            ]
+        )
+        func minifiedRejectsWhitespace(
+            raw: String,
+            error: JSON.DeserializationError
+        ) {
+            #expect(throws: error) {
+                _ = try JSON.value(for: Data(raw.utf8), options: .default.union(.requireMinified))
+            }
+        }
+
     }
 
     @Suite("Fragment Tests")
@@ -242,6 +308,80 @@ struct DeserializationTests {
                 #expect(fromAsyncString == json)
             }
 
+            static let trailingElements = ", 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]"
+
+            @Test(
+                "Integer Edge Case Deserialization",
+                arguments: [("0", 0), ("-0", 0), ("7", 7), ("123", 123), ("-456", -456)]
+            )
+            func edgeCases(raw: String, expected: Int) throws {
+                for document in [raw, "[\(raw)]", "[\(raw)" + Self.trailingElements] {
+                    let json = try JSON(Data(document.utf8))
+                    let number = try (json.isArray ? json.arrayValue[0] : json).numberValue
+                    #expect(number.isInteger, "\(document)")
+                    #expect(number.unboxed().base as? Int == expected, "\(document)")
+                }
+            }
+
+            @Test(
+                "Large Integer Deserialization",
+                arguments: [
+                    Int64(Int32.max),
+                    Int64(Int32.max) + 1,
+                    Int64(Int32.min),
+                    Int64(Int32.min) - 1,
+                    99_999_999_999_999_999,
+                    999_999_999_999_999_999,
+                    1_000_000_000_000_000_000,
+                    1_234_567_890_123_456_789,
+                    Int64.max - 1,
+                    Int64.max,
+                    -999_999_999_999_999_999,
+                    -1_000_000_000_000_000_000,
+                    -1_234_567_890_123_456_789,
+                    Int64.min + 1,
+                    Int64.min,
+                ]
+            )
+            func large(value: Int64) throws {
+                for document in ["\(value)", "[\(value)]", "[\(value)" + Self.trailingElements] {
+                    let json = try JSON(Data(document.utf8))
+                    let number = try (json.isArray ? json.arrayValue[0] : json).numberValue
+                    if let expected = Int(exactly: value) {
+                        #expect(number.isInteger, "\(document)")
+                        #expect(number.unboxed().base as? Int == expected, "\(document)")
+                    } else {
+                        #expect(number.isFloatingPoint, "\(document)")
+                        #expect(number.unboxed().base as? Double == Double(value), "\(document)")
+                    }
+                }
+            }
+
+            @Test(
+                "Integer Outside Int64 Range Deserialization",
+                arguments: [
+                    "9223372036854775808",
+                    "-9223372036854775809",
+                    "9999999999999999999",
+                    "12345678901234567890",
+                    "18446744073709551615",
+                    "18446744073709551616",
+                    "100000000000000000000",
+                    "73786976294838214656",
+                    "999999999999999999999999999999",
+                    "-999999999999999999999999999999",
+                ]
+            )
+            func outsideInt64Range(literal: String) throws {
+                let expected = try #require(Double(literal))
+                for document in [literal, "[\(literal)]", "[\(literal)" + Self.trailingElements] {
+                    let json = try JSON(Data(document.utf8))
+                    let number = try (json.isArray ? json.arrayValue[0] : json).numberValue
+                    #expect(number.isFloatingPoint, "\(document)")
+                    #expect((number.unboxed().base as? Double)?.bitPattern == expected.bitPattern, "\(document)")
+                }
+            }
+
         }
 
         @Suite("Floating Point Deserialization Tests")
@@ -309,6 +449,94 @@ struct DeserializationTests {
                 #expect(fromAsyncData == json)
                 let fromAsyncString = try await JSON.deserialize(raw)
                 #expect(fromAsyncString == json)
+            }
+
+            static func doubles(_ literal: String) throws -> [Double] {
+                try [literal, "[\(literal)]", "[\(literal), 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]"].map { document in
+                    let json = try JSON(Data(document.utf8))
+                    let number = try (json.isArray ? json.arrayValue[0] : json).numberValue
+                    #expect(number.isFloatingPoint, "\(document)")
+                    return try #require(number.unboxed().base as? Double, "\(document)")
+                }
+            }
+
+            @Test(
+                "Correctly Rounded Double Deserialization",
+                arguments: [
+                    "0.0",
+                    "-0.0",
+                    "0e5",
+                    "-0e0",
+                    "0.1",
+                    "-0.1234",
+                    "3.14159",
+                    "0.30000000000000004",
+                    "65.613616999999977",
+                    "1E5",
+                    "1e+5",
+                    "1E+5",
+                    "1.5E-3",
+                    "1e22",
+                    "1e23",
+                    "123e25",
+                    "9007199254740991e30",
+                    "7.2057594037927933e+16",
+                    "9007199254740993e0",
+                    "9007199254740995e0",
+                    "18014398509481983e0",
+                    "862772588057228450e-2",
+                    "39204084016427526e-274",
+                    "435169591471936e-339",
+                    "686e-326",
+                    "123456789012345678901234567890.123456789",
+                    "1.2345678901234567890123",
+                    "1.0000000000000000000000",
+                    "1.00000000000000011102230246251565404236316680908203125",
+                    "1.00000000000000011102230246251565404236316680908203124",
+                    "1.00000000000000011102230246251565404236316680908203126",
+                    "73786976294838214656.0",
+                    "73786976294838214657e0",
+                    "1.7976931348623157e308",
+                    "8.988465674311579e307",
+                    "2.2250738585072014e-308",
+                    "2.2250738585072011e-308",
+                    "2.2250738585072012e-308",
+                    "2.2250738585072013e-308",
+                    "4.9406564584124654e-324",
+                    "2.4703282292062328e-324",
+                ]
+            )
+            func correctlyRounded(literal: String) throws {
+                let expected = try #require(Double(literal))
+                for value in try Self.doubles(literal) {
+                    #expect(value.bitPattern == expected.bitPattern)
+                }
+            }
+
+            @Test(
+                "Overflowing Double Deserialization",
+                arguments: ["1e309", "1.8e308", "1e400", "1e999999999999", "123456789012345678901234567890e300"]
+            )
+            func overflow(literal: String) throws {
+                for value in try Self.doubles(literal) {
+                    #expect(value == .infinity)
+                }
+                for value in try Self.doubles("-" + literal) {
+                    #expect(value == -.infinity)
+                }
+            }
+
+            @Test(
+                "Underflowing Double Deserialization",
+                arguments: ["1e-342", "1e-343", "1e-400", "1e-999999999999", "0e999999999999", "1028579e-341"]
+            )
+            func underflow(literal: String) throws {
+                for value in try Self.doubles(literal) {
+                    #expect(value.bitPattern == Double.zero.bitPattern)
+                }
+                for value in try Self.doubles("-" + literal) {
+                    #expect(value.bitPattern == (-Double.zero).bitPattern)
+                }
             }
 
         }
@@ -525,6 +753,92 @@ struct DeserializationTests {
             let fromAsyncString = try await JSON.deserialize(raw)
             #expect(fromAsyncString == json)
         }
+
+        @Test("Empty String Deserialization")
+        func empty() throws {
+            #expect(try JSON(Data(#""""#.utf8)) == "")
+            #expect(try JSON(Data(#"[""]"#.utf8)) == [""])
+        }
+
+        @Test("Every Escape Sequence Deserialization")
+        func everyEscape() throws {
+            let raw = #"{"\"\\\/\b\f\n\r\t\u0041":"\"\\\/\b\f\n\r\t\u0041"}"#
+            let expected = "\"\\/\u{08}\u{0C}\n\r\tA"
+            #expect(try JSON(Data(raw.utf8)) == [expected: .string(expected)])
+        }
+
+        @Test(
+            "Escaped Unicode Scalar Of Every Encoded Length",
+            arguments: [
+                (#"\u0041"#, "A"),
+                (#"\u007F"#, "\u{7F}"),
+                (#"\u0080"#, "\u{80}"),
+                (#"\u00e9"#, "é"),
+                (#"\u07FF"#, "\u{7FF}"),
+                (#"\u0800"#, "\u{800}"),
+                (#"\u20AC"#, "€"),
+                (#"\u20ac"#, "€"),
+                (#"\uaBcD"#, "\u{ABCD}"),
+                (#"\uFFFF"#, "\u{FFFF}"),
+                (#"\uD800\uDC00"#, "\u{10000}"),
+                (#"\ud83d\ude97"#, "🚗"),
+                (#"\uDBFF\uDFFF"#, "\u{10FFFF}"),
+            ]
+        )
+        func escapedScalar(
+            escape: String,
+            expected: String
+        ) throws {
+            let raw = #"{"\#(escape)":"\#(escape)","a\#(escape)b":"a\#(escape)b"}"#
+            let json = try JSON(Data(raw.utf8))
+            #expect(json == [expected: .string(expected), "a\(expected)b": .string("a\(expected)b")])
+        }
+
+        @Test("Long String Deserialization")
+        func long() throws {
+            let plain = String(repeating: "abcdefghij", count: 1000)
+            #expect(try JSON(Data(#"["\#(plain)"]"#.utf8)) == [.string(plain)])
+            let escaped = String(repeating: #"abcdefghij\n"#, count: 1000)
+            let expected = String(repeating: "abcdefghij\n", count: 1000)
+            #expect(try JSON(Data(#"{"\#(escaped)":"\#(escaped)"}"#.utf8)) == [expected: .string(expected)])
+        }
+
+        @Test("Closing Quote At Every Lane Position")
+        func closingQuoteLanePosition() throws {
+            for length in 0..<40 {
+                let content = String(repeating: "a", count: length)
+                for raw in [#"["\#(content)","padding-padding-padding"]"#, #"["\#(content)"]"#, #""\#(content)""#] {
+                    let json = try JSON(Data(raw.utf8))
+                    let string = try (json.isArray ? json.arrayValue[0] : json).stringValue
+                    #expect(string == content, "length \(length)")
+                }
+            }
+        }
+
+        @Test("Escape At Every Lane Position")
+        func escapeLanePosition() throws {
+            for length in 0..<40 {
+                let prefix = String(repeating: "a", count: length)
+                let raw = #"["\#(prefix)\n\#(prefix)","padding-padding-padding"]"#
+                let json = try JSON(Data(raw.utf8))
+                #expect(json == [.string(prefix + "\n" + prefix), "padding-padding-padding"], "length \(length)")
+            }
+        }
+
+        @Test("Object Key Terminator At Every Lane Position")
+        func keyTerminatorLanePosition() throws {
+            for length in 0..<40 {
+                let key = String(repeating: "k", count: length)
+                for raw in [#"{"\#(key)":1,"padding-padding-padding":2}"#, #"{"\#(key)":1}"#] {
+                    let object = try JSON(Data(raw.utf8)).objectValue
+                    #expect(object[key] == 1, "length \(length)")
+                }
+                let escaped = #"{"\#(key)\t\#(key)":1,"padding-padding-padding":2}"#
+                let json = try JSON(Data(escaped.utf8))
+                #expect(json == [key + "\t" + key: 1, "padding-padding-padding": 2], "length \(length)")
+            }
+        }
+
     }
 
     @Suite("Array Deserialization Tests")
@@ -596,6 +910,46 @@ struct DeserializationTests {
             #expect(fromAsyncData == json)
             let fromAsyncString = try await JSON.deserialize(raw)
             #expect(fromAsyncString == json)
+        }
+
+        @Test("Mixed Element Array Deserialization")
+        func mixed() throws {
+            let raw = #"""
+            [null, true, false, 42, -1.5, "text", [], {}, [1, [2]], {"a": {"b": null}}]
+            """#
+            let json = try JSON(Data(raw.utf8))
+            #expect(json == [nil, true, false, 42, -1.5, "text", [], [:], [1, [2]], ["a": ["b": nil]]])
+        }
+
+        @Test("Array Of Every Length Deserialization")
+        func everyLength() throws {
+            for count in 0..<80 {
+                let raw = "[" + (0..<count).map { "\($0)" }.joined(separator: ",") + "]"
+                let json = try JSON(Data(raw.utf8))
+                #expect(json == .array((0..<count).map { .number(.init($0)) }), "count \(count)")
+            }
+        }
+
+        @Test("Large Array Deserialization")
+        func large() throws {
+            let count = 5000
+            let raw = "[" + (0..<count).map { #"[\#($0),"\#($0)"]"# }.joined(separator: ",") + "]"
+            let json = try JSON(Data(raw.utf8))
+            #expect(json == .array((0..<count).map { [.number(.init($0)), .string("\($0)")] }))
+        }
+
+        @Test("Deeply Nested Array Deserialization")
+        func deeplyNested() throws {
+            let depth = 200
+            let raw = String(repeating: "[", count: depth) + String(repeating: "]", count: depth)
+            let json = try JSON.withRecursionDepthLimit(depth) {
+                try JSON(Data(raw.utf8))
+            }
+            var expected: JSON = []
+            for _ in 1..<depth {
+                expected = [expected]
+            }
+            #expect(json == expected)
         }
 
     }
@@ -700,6 +1054,29 @@ struct DeserializationTests {
             #expect(fromAsyncData == json)
             let fromAsyncString = try await JSON.deserialize(raw)
             #expect(fromAsyncString == json)
+        }
+
+        @Test("Large Object Deserialization")
+        func large() throws {
+            let count = 1000
+            let raw = "{" + (0..<count).map { #""key_\#($0)":\#($0)"# }.joined(separator: ",") + "}"
+            let json = try JSON(Data(raw.utf8))
+            let expected = JSON.object(.init(uniqueKeysWithValues: (0..<count).map { ("key_\($0)", .number(.init($0))) }))
+            #expect(json == expected)
+        }
+
+        @Test("Deeply Nested Object Deserialization")
+        func deeplyNested() throws {
+            let depth = 200
+            let raw = String(repeating: #"{"a":1,"b":"#, count: depth) + "null" + String(repeating: "}", count: depth)
+            let json = try JSON.withRecursionDepthLimit(depth + 1) {
+                try JSON(Data(raw.utf8))
+            }
+            var expected: JSON = nil
+            for _ in 0..<depth {
+                expected = ["a": 1, "b": expected]
+            }
+            #expect(json == expected)
         }
 
     }
@@ -933,6 +1310,198 @@ struct DeserializationTests {
             }
         }
 
+        @Test(
+            "Incomplete literal",
+            arguments: ["t", "tru", "[tru]", "[trux]", "[tRue]", "f", "fals", "[fals]", "[falsy]", "[fAlse]", "n", "nul", "[nul]", "[nulx]", "[nUll]"]
+        )
+        func incompleteLiteral(raw: String) {
+            #expect(throws: JSON.DeserializationError.invalidLiteral) {
+                _ = try JSON(Data(raw.utf8))
+            }
+        }
+
+        @Test(
+            "Invalid number",
+            arguments: ["-", "[-]", "[-a]", "-01", "[01]", "1.", "[1.]", "[1.e5]", "1e", "[1e]", "1e+", "[1e+]", "[1e-]", "[1.5e]", "[1eE]"]
+        )
+        func invalidNumber(raw: String) {
+            #expect(throws: JSON.DeserializationError.invalidNumber) {
+                _ = try JSON(Data(raw.utf8))
+            }
+        }
+
+        @Test(
+            "Invalid character",
+            arguments: ["x", "[x]", "[1,x]", "[+1]", "[.5]", "[']", #"{"a":x}"#, "[True]", "[NaN]"]
+        )
+        func invalidCharacter(raw: String) {
+            #expect(throws: JSON.DeserializationError.invalidCharacter) {
+                _ = try JSON(Data(raw.utf8))
+            }
+        }
+
+        @Test(
+            "Trailing content",
+            arguments: ["[1] 2", "[1]]", "{}{}", "{} x", "true false", "1 x", "1x", "nullnull", #""a""b""#, "[],"]
+        )
+        func trailingContent(raw: String) {
+            #expect(throws: JSON.DeserializationError.invalidJSON) {
+                _ = try JSON(Data(raw.utf8))
+            }
+        }
+
+        @Test(
+            "Missing object key",
+            arguments: ["{", "{1:2}", "{,}", #"{"a":1,}"#, #"{"a":1,"#, #"{"a":1,2}"#, "{null:1}"]
+        )
+        func missingObjectKey(raw: String) {
+            #expect(throws: JSON.DeserializationError.missingObjectKey) {
+                _ = try JSON(Data(raw.utf8))
+            }
+        }
+
+        @Test(
+            "Missing colon",
+            arguments: [#"{"a" 1}"#, #"{"a"}"#, #"{"a""#, #"{"a","b"}"#, #"{"a\n" 1}"#, #"{"a\n""#, #"{"a":1,"b"}"#]
+        )
+        func missingColon(raw: String) {
+            #expect(throws: JSON.DeserializationError.expectedColon) {
+                _ = try JSON(Data(raw.utf8))
+            }
+        }
+
+        @Test(
+            "Malformed object",
+            arguments: [#"{"a":1 "b":2}"#, #"{"a":1]"#, #"{"a":1:2}"#, #"{"a":[1,2] "b":3}"#, #"[{"a":1 2}]"#]
+        )
+        func malformedObject(raw: String) {
+            #expect(throws: JSON.DeserializationError.expectedCommaOrBrace) {
+                _ = try JSON(Data(raw.utf8))
+            }
+        }
+
+        @Test(
+            "Unterminated container",
+            arguments: ["[", "[1", "[1,", "[[", #"{"a":"#, #"{"a":1"#, #"{"a":[1"#, #"[{"a":1}"#]
+        )
+        func unterminatedContainer(raw: String) {
+            #expect(throws: JSON.DeserializationError.unexpectedEndOfInput) {
+                _ = try JSON(Data(raw.utf8))
+            }
+        }
+
+        @Test(
+            "Unterminated string",
+            arguments: [
+                #"""#,
+                #"["abc"#,
+                #"["a long string that runs well beyond a single chunk of input"#,
+                #"["abc\n"#,
+                #"["abc\"#,
+                #"["a long string that runs well beyond a single chunk of input\n"#,
+                #"["a long string that runs well beyond a single chunk of input\"#,
+                #"["\u"#,
+                #"["\u12"#,
+                #"["\uD83D\u12"#,
+                #"{"abc"#,
+                #"{"a long key that runs well beyond a single chunk of the input"#,
+                #"{"abc\n"#,
+                #"{"abc\"#,
+                #"{"\u12"#,
+            ]
+        )
+        func unterminatedString(raw: String) {
+            #expect(throws: JSON.DeserializationError.unexpectedEndOfInput) {
+                _ = try JSON(Data(raw.utf8))
+            }
+        }
+
+        @Test(
+            "Invalid unicode escape",
+            arguments: [
+                #"\u12"#,
+                #"\u12G4"#,
+                #"\u 123"#,
+                #"\uD83D"#,
+                #"\uD83Dabc"#,
+                #"\uD83D\n"#,
+                #"\uD83D\u0041"#,
+                #"\uD83D\uD83D"#,
+                #"\uDBFF\uE000"#,
+                #"\uDE97"#,
+                #"\uDC00"#,
+                #"\uDFFF\uD83D"#,
+            ]
+        )
+        func invalidUnicodeEscape(escape: String) {
+            for raw in [#"["\#(escape)"]"#, #"["prefix\#(escape)suffix"]"#, #"{"\#(escape)":1}"#, #"{"a":"\#(escape)"}"#] {
+                #expect(throws: JSON.DeserializationError.invalidUnicode, "\(raw)") {
+                    _ = try JSON(Data(raw.utf8))
+                }
+            }
+        }
+
+        @Test("High surrogate at end of input")
+        func highSurrogateAtEnd() {
+            for raw in [#"["\uD83D"#, #"["\uD83D\"#, #"{"\uD83D"#] {
+                #expect(throws: JSON.DeserializationError.invalidUnicode, "\(raw)") {
+                    _ = try JSON(Data(raw.utf8))
+                }
+            }
+        }
+
+        @Test(
+            "Invalid escape",
+            arguments: [#"\x"#, #"\a"#, #"\U0041"#, #"\0"#, #"\'"#, #"\N"#, "\\\n"]
+        )
+        func invalidEscape(escape: String) {
+            for raw in [#"["\#(escape)"]"#, #"["a long ascii prefix \#(escape)"]"#, #"{"\#(escape)":1}"#] {
+                #expect(throws: JSON.DeserializationError.invalidEscape, "\(raw)") {
+                    _ = try JSON(Data(raw.utf8))
+                }
+            }
+        }
+
+        @Test("Control byte at every lane position", arguments: [UInt8(0x00), 0x01, 0x09, 0x0A, 0x0D, 0x1F])
+        func controlByteLanePosition(control: UInt8) {
+            for length in 0..<40 {
+                let prefix = Array(repeating: UInt8(ascii: "a"), count: length)
+                let value = Data(Array(#"[""#.utf8) + prefix + [control] + Array(#"","padding-padding-padding"]"#.utf8))
+                #expect(throws: JSON.DeserializationError.invalidString, "length \(length)") {
+                    _ = try JSON(value)
+                }
+                let escaped = Data(Array(#"["\n"#.utf8) + prefix + [control] + Array(#"","padding-padding-padding"]"#.utf8))
+                #expect(throws: JSON.DeserializationError.invalidString, "length \(length)") {
+                    _ = try JSON(escaped)
+                }
+                let key = Data(Array(#"{""#.utf8) + prefix + [control] + Array(#"":"padding-padding-padding"}"#.utf8))
+                #expect(throws: JSON.DeserializationError.invalidString, "length \(length)") {
+                    _ = try JSON(key)
+                }
+            }
+        }
+
+        @Test("Invalid whitespace byte at every lane position", arguments: [UInt8(0x00), 0x0B, 0x0C, 0x1F, 0x85, 0xA0])
+        func invalidWhitespaceByteLanePosition(invalid: UInt8) {
+            for length in 0..<40 {
+                let run = Array(repeating: UInt8(ascii: " "), count: length)
+                let data = Data(Array("[".utf8) + run + [invalid] + Array(repeating: UInt8(ascii: " "), count: 20) + Array("1]".utf8))
+                #expect(throws: JSON.DeserializationError.invalidCharacter, "length \(length)") {
+                    _ = try JSON(data)
+                }
+            }
+        }
+
+        @Test("Whitespace longer than one chunk then end of input")
+        func unterminatedWhitespace() {
+            for length in 0..<40 {
+                let raw = "[" + String(repeating: " ", count: length)
+                #expect(throws: JSON.DeserializationError.unexpectedEndOfInput, "length \(length)") {
+                    _ = try JSON(Data(raw.utf8))
+                }
+            }
+        }
+
     }
 
     @Test("Valid multi-byte UTF-8")
@@ -1027,6 +1596,15 @@ struct DeserializationTests {
         }
     }
 
+    @Test("Warm Limits")
+    func warmLimits() {
+        JSON.warmLimits()
+        #expect(JSON.defaultRecursionDepthLimit >= 16)
+        #expect(JSON.defaultRecursionDepthLimit <= 1024)
+        #expect(JSON.defaultInputSizeLimit >= 1024 * 1024)
+        #expect(JSON.defaultInputSizeLimit <= 50 * 1024 * 1024)
+    }
+
     @Suite("Duplicate Key Tests")
     struct DuplicateKeyTests {
 
@@ -1054,6 +1632,47 @@ struct DeserializationTests {
             await #expect(throws: JSON.DeserializationError.duplicateKey) {
                 _ = try await JSON.deserialize(data, options: .requireUniqueKeys)
             }
+        }
+
+        @Test("Unique Keys Are Accepted When Required")
+        func uniqueKeysRequired() throws {
+            let raw = #"""
+            [{"a":1,"b":2},{"c":3,"d":4,"e":5},{"a":6,"b":7},{"f":{"a":8,"g":9},"a":10}]
+            """#
+            let json = try JSON.value(for: Data(raw.utf8), options: .requireUniqueKeys)
+            #expect(json == [["a": 1, "b": 2], ["c": 3, "d": 4, "e": 5], ["a": 6, "b": 7], ["f": ["a": 8, "g": 9], "a": 10]])
+        }
+
+        @Test(
+            "Duplicate Keys In Later Objects Not Allowed",
+            arguments: [
+                #"[{"a":1,"b":2},{"c":3,"d":4,"c":5}]"#,
+                #"[{"a":1,"b":2},{"a":3,"b":4},{"a":5,"b":6,"a":7}]"#,
+                #"{"a":{"b":1,"c":2,"b":3}}"#,
+                #"{"a":1,"b":{"a":2},"a":3}"#,
+                #"{"\u0061":1,"a":2}"#,
+                #"{"a":null,"a":null}"#,
+            ]
+        )
+        func laterDuplicateKeys(raw: String) {
+            #expect(throws: JSON.DeserializationError.duplicateKey) {
+                _ = try JSON.value(for: Data(raw.utf8), options: .requireUniqueKeys)
+            }
+        }
+
+        @Test("Duplicate Key In Large Object")
+        func duplicateKeyInLargeObject() throws {
+            let count = 500
+            let members = (0..<count).map { #""key_\#($0)":\#($0)"# }
+            let unique = "{" + members.joined(separator: ",") + "}"
+            let duplicated = "{" + (members + [#""key_0":true"#]).joined(separator: ",") + "}"
+            var expected = JSON.Object(uniqueKeysWithValues: (0..<count).map { ("key_\($0)", JSON.number(.init($0))) })
+            #expect(try JSON.value(for: Data(unique.utf8), options: .requireUniqueKeys) == .object(expected))
+            #expect(throws: JSON.DeserializationError.duplicateKey) {
+                _ = try JSON.value(for: Data(duplicated.utf8), options: .requireUniqueKeys)
+            }
+            expected["key_0"] = true
+            #expect(try JSON(Data(duplicated.utf8)) == .object(expected))
         }
     }
 

@@ -1199,6 +1199,39 @@ struct JSONTests {
         #expect(json.description == "null")
     }
 
+    @Test("Scalar JSON Descriptions")
+    func scalarDescriptions() {
+        #expect(JSON.bool(true).description == "true")
+        #expect(JSON.number(12).description == "12")
+        #expect(JSON.number(1.5).description == "1.5")
+        #expect(JSON.string("foo \"bar\"").description == "foo \"bar\"")
+    }
+
+    @Test("Container JSON Descriptions")
+    func containerDescriptions() {
+        #expect(JSON.array([]).description == "[]")
+        #expect(JSON.object([:]).description == "[:]")
+        let array: JSON = [1, "two", [true, nil], [], [:]]
+        #expect(array.description == "[1, two, [true, null], [], [:]]")
+        let object: JSON = ["a \"b\"": [["c": [1.5, ["d": nil]]]]]
+        #expect(object.description == "[\"a \\\"b\\\"\": [[\"c\": [1.5, [\"d\": null]]]]]")
+    }
+
+    @Test("Deeply Nested JSON Description")
+    func deeplyNestedDescription() {
+        let depth = 50000
+        var json: JSON? = []
+        for _ in 0..<depth {
+            json = .array([json ?? []])
+        }
+        let expected = String(repeating: "[", count: depth + 1) + String(repeating: "]", count: depth + 1)
+        #expect(json?.description == expected)
+        while case let .array(elements)? = json, let first = elements.first {
+            json = nil
+            json = first
+        }
+    }
+
     @Suite("Pointer Access Tests")
     struct PointerAccess {
 

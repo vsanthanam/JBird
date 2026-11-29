@@ -83,10 +83,10 @@
 
 # Whitespace (JSON allows these between tokens)
 " "
-"\t"
-"\n"
-"\r"
-"\r\n"
+"\x09"
+"\x0a"
+"\x0d"
+"\x0d\x0a"
 
 # BOM (UTF-8 Byte Order Mark)
 "\xef\xbb\xbf"
@@ -116,3 +116,12 @@
 "tru"
 "fals"
 "\"unterminated"
+
+# Numbers - rounding and range boundaries
+"1e400"
+"1e-400"
+"18446744073709551616"
+"9007199254740993e0"
+"2.2250738585072012e-308"
+"4.9406564584124654e-324"
+"123456789012345678901234567890"

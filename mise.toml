@@ -1,5 +1,4 @@
 [tools]
-clang-format = "18.1.8"
 swiftformat = "0.64.7"
 xcbeautify = "3.2.1"
 
@@ -15,13 +14,9 @@ run = "mise fmt"
 description = "Format Swift sources with SwiftFormat"
 run = "swiftformat ."
 
-[tasks."format:c"]
-description = "Format C sources with clang-format"
-run = 'find Sources Fuzzer -type f \( -name "*.c" -o -name "*.h" \) -exec clang-format -i "{}" +'
-
 [tasks.lint]
 description = "Check formatting of all sources"
-depends = ["lint:mise", "lint:swift", "lint:c"]
+depends = ["lint:mise", "lint:swift"]
 
 [tasks."lint:mise"]
 description = "Check mise.toml formatting"
@@ -30,10 +25,6 @@ run = "mise fmt --check"
 [tasks."lint:swift"]
 description = "Check Swift formatting with SwiftFormat"
 run = "swiftformat . --lint"
-
-[tasks."lint:c"]
-description = "Check C formatting with clang-format"
-run = 'find Sources Fuzzer -type f \( -name "*.c" -o -name "*.h" \) -exec clang-format --style=file --dry-run --Werror "{}" +'
 
 [tasks."lint:docc"]
 description = "Build documentation and fail on warnings"
@@ -54,6 +45,14 @@ run = "./.scripts/benchmark compare"
 [tasks."benchmark:record"]
 description = "Benchmark the local checkout and every other library, regenerating Benchmarks/Results for the website"
 run = "./.scripts/benchmark record"
+
+[tasks.fuzz]
+description = "Fuzz the parser with the libFuzzer harness in Fuzzer until interrupted (usage: mise run fuzz [-- -max_total_time=<seconds>])"
+run = "./.scripts/fuzz run"
+
+[tasks."fuzz:reproduce"]
+description = "Replay inputs through the fuzzing harness (usage: mise run fuzz:reproduce -- <file>... [-minimize_crash=1])"
+run = "./.scripts/fuzz reproduce"
 
 [tasks.build-xcframework]
 description = "Build an XCFramework (usage: mise run build-xcframework <target> [--static] [--platforms p1,p2,...])"

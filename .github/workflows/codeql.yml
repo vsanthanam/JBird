@@ -46,8 +46,6 @@ jobs:
         include:
         - language: actions
           build-mode: none
-        - language: c-cpp
-          build-mode: manual
         - language: swift
           build-mode: manual
         # CodeQL supports the following values keywords for 'language': 'actions', 'c-cpp', 'csharp', 'go', 'java-kotlin', 'javascript-typescript', 'python', 'ruby', 'swift'
@@ -103,11 +101,6 @@ jobs:
       # can trace sandboxed SwiftPM builds on macOS 27.
       run: |
         /usr/bin/swift build -v --disable-sandbox --package-path /Users/runner/work/JBird/JBird/
-    - if: matrix.build-mode == 'manual' && matrix.language == 'c-cpp'
-      name: Build JBirdParser
-      shell: bash
-      run: |
-        cd Sources/JBirdParser && clang -Iinclude -c JBirdParser.c -o JBirdParser.o
 
     - name: Perform CodeQL Analysis
       uses: github/codeql-action/analyze@v4

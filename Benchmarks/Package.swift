@@ -46,7 +46,7 @@ case .local, .none:
 let package = Package(
     name: "Benchmarks",
     platforms: [
-        .macOS(.v13)
+        .macOS(.v14)
     ],
     dependencies: [
         .package(

@@ -101,7 +101,7 @@ Clone the repository or fetch a release archive to work directly with the source
 $ git clone https://github.com/vsanthanam/JBird.git
 ```
 
-Copy the `Sources/JBirdCore` and `Sources/JBirdParser` directories into your project to use the core runtime. Include `Sources/JBirdBuilders` if you need the declarative builders, and `Sources/JBirdMacros` plus the compiler plugin targets if you plan to compile macros yourself. As with XCFramework consumption, choose whether to import the umbrella module or the individual targets based on the features you require.
+Copy the `Sources/JBirdCore` directory into your project to use the core runtime. Include `Sources/JBirdBuilders` if you need the declarative builders, and `Sources/JBirdMacros` plus the compiler plugin targets if you plan to compile macros yourself. As with XCFramework consumption, choose whether to import the umbrella module or the individual targets based on the features you require.
 
 You can also download a specific version of the package from the [GitHub Releases](https://github.com/vsanthanam/JBird/releases) page, or from the [Swift Package Index](https://swiftpackageindex.com/vsanthanam/JBird).
 

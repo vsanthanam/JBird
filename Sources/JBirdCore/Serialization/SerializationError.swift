@@ -39,10 +39,6 @@ extension JSON {
         /// Thrown when attempting to serialize a leaf JSON fragment without options that allow it
         case illegalFragment
 
-        /// Thrown when the serialized JSON bytes cannnot be represented as a Swift string.
-        /// You should effectively never run into this error, it suggests that there is bug in the library.
-        case stringMaterialization
-
         // MARK: - CustomStringConvertible
 
         /// A human-readable description of the error.
@@ -52,8 +48,6 @@ extension JSON {
                 "Invalid floating point value"
             case .illegalFragment:
                 "Attemped to serialize a JSON fragment without required `fragmentsAllowed` option"
-            case .stringMaterialization:
-                "Couldn't convert JSON bytes into a Swift string"
             }
         }
 

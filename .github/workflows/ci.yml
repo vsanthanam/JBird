@@ -611,8 +611,6 @@ jobs:
         run: ./.scripts/xcode-select
       - name: Lint with SwiftFormat
         run: mise run lint:swift
-      - name: Lint with clang-format
-        run: mise run lint:c
 
   lint-docc:
     name: Validate Documentation
@@ -682,29 +680,6 @@ jobs:
         env:
           CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
 
-  static-analyzer:
-    name: Run Static Analyzer
-    runs-on: xcode-27
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v6
-      - name: Select Xcode Version
-        run: ./.scripts/xcode-select
-      - name: Analyze C parsing core
-        env:
-          DERIVED_DATA: ${{ runner.temp }}/analyzer-derived-data
-        run: |
-          set -eo pipefail
-          rm -rf "$DERIVED_DATA"
-          xcodebuild \
-            -project JBird.xcodeproj \
-            -scheme JBirdParser \
-            -configuration Debug \
-            -destination 'platform=macOS' \
-            -derivedDataPath "$DERIVED_DATA" \
-            clean analyze
-          rm -rf "$DERIVED_DATA"
-
   validate-pr:
     name: Validate Pull Request
     if: ${{ always() && github.event_name == 'pull_request' }}
@@ -728,7 +703,6 @@ jobs:
       - lint
       - lint-docc
       - coverage
-      - static-analyzer
     runs-on: ubuntu-latest
     steps:
       - name: Check upstream jobs
@@ -751,8 +725,7 @@ jobs:
             [[ "${{ needs.build-xcframework.result }}" == "failure" ]] || \
             [[ "${{ needs.lint.result }}" == "failure" ]] || \
             [[ "${{ needs.lint-docc.result }}" == "failure" ]] || \
-            [[ "${{ needs.coverage.result }}" == "failure" ]] || \
-            [[ "${{ needs.static-analyzer.result }}" == "failure" ]]; then
+            [[ "${{ needs.coverage.result }}" == "failure" ]]; then
             echo "❌ Required job failed."
             exit 1
           else

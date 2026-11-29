@@ -1,174 +1,77 @@
 # Fuzzing Support
 
-For complex changes, especially those involving `JBirdParser`, it is a good idea to run the library against a [software fuzzer](https://en.wikipedia.org/wiki/American_Fuzzy_Lop_(software)).
+For complex changes, especially those involving the parser, it is a good idea to run the library against a [software fuzzer](https://en.wikipedia.org/wiki/Fuzzing).
 
-To facilitate this process, the repository includes a testing harness to run the `JBirdParser` against [AFL++](https://aflplus.plus/).
+To facilitate this process, the repository includes a harness that runs the parser under [libFuzzer](https://llvm.org/docs/LibFuzzer.html) with [AddressSanitizer](https://clang.llvm.org/docs/AddressSanitizer.html) enabled.
+
+## What the Harness Checks
+
+The harness parses every generated input under several sets of deserialization options. An input fails if:
+
+- The parser crashes, or AddressSanitizer reports a memory error such as a read past the end of the input.
+- A stricter set of options accepts an input that the default options reject, or the two produce different values.
+- A value that was accepted cannot be serialized, or does not parse back to an equal value after it is serialized.
 
 ## Setup
 
-### Install AFL++
+libFuzzer ships with the toolchains from [swift.org](https://www.swift.org/install/), but not with Xcode.
 
-For macOS, we recommend using [Homebrew](https://brew.sh/):
+On macOS, install [swiftly](https://www.swift.org/install/macos/), then install the toolchain named in `.swift-version` by running `swiftly install` from the root of the repository. The harness is built with that toolchain automatically.
 
-```bash
-$ brew install afl++
-```
+On Linux, any toolchain from swift.org works, and the harness is built with whichever `swift` is on your `PATH`.
 
-You can also build from source or use `apt-get`. See the [AFL++ website](https://aflplus.plus/) for more information.
-
-### Building the Harness
-
-Compile the harness from this directory (`Fuzzer/`) with the AFL harness compiler:
-
-```bash
-$ afl-clang-fast -g -O2 -fsanitize=address,undefined \
-    -I../Sources/JBirdParser/include \
-    -o fuzz_harness \
-    fuzz_harness.c \
-    ../Sources/JBirdParser/JBirdParser.c
-```
-
-You can customize the build using the following flags:
-
-- `-g`: Include debug symbols for better crash analysis
-- `-O2`: Optimization level. You can use `-O0` for easier debugging.
-- `-fsanitize=address,undefined`: Enable `ASan` and `UBSan` for detecting memory errors.
-- `-DACCESSOR_ITERATION_LIMIT=N`: Limit how many array/object elements are accessed per parse (default: 100)
-
-Note that we do not use LLVM directly to compile the testing harness. Instead, we use `afl-clang-fast`, AFL++'s LLVM-based compiler wrapper with enhanced instrumentation. LLVM is strongly recommended, but AFL includes wrappers for other compilers such as `afl-gcc` which you can use instead of LLVM. See [the AFL++ documentation](https://aflplus.plus/docs/) for more information.
+Windows is not supported.
 
 ## Running the Fuzzer
 
-On macOS, you will most likely need to perform additional setup steps before you can run the `afl-fuzz` command:
-
-First, you will need to disable crash reporting:
+From the root of the repository, run:
 
 ```bash
-$ SL=/System/Library; PL=com.apple.ReportCrash
-$ launchctl unload -w ${SL}/LaunchAgents/${PL}.plist
-$ sudo launchctl unload -w ${SL}/LaunchDaemons/${PL}.Root.plist
+$ mise run fuzz
 ```
 
-> ⚠️ This is a persistent change that you should almost certainly undo after you finish testing. You can undo it with the following commands:
+This builds the harness and fuzzes until you interrupt it, or until an input fails. Options after `--` are passed to libFuzzer:
 
 ```bash
-$ launchctl load -w /System/Library/LaunchAgents/com.apple.ReportCrash.plist
-$ sudo launchctl load -w /System/Library/LaunchDaemons/com.apple.ReportCrash.Root.plist
+# Stop after ten minutes
+$ mise run fuzz -- -max_total_time=600
+
+# Replay the corpus once and exit
+$ mise run fuzz -- -runs=0
+
+# Generate inputs of up to 64 KB, instead of the default 4 KB
+$ mise run fuzz -- -max_len=65536
+
+# Fuzz with four processes at once
+$ mise run fuzz -- -jobs=4 -workers=4
 ```
 
-For Apple Silicon users, you will most likely need to increase shared memory limits, especially if you want to use [ASan](https://github.com/google/sanitizers/wiki/AddressSanitizer). You can set up suggested AFL++ limits using `afl-system-config`, which is also installed when you install `afl++`.
+Run `mise run fuzz -- -help=1` to see every option.
 
-```bash
-$ sudo afl-system-config
-```
-
-This change is not persistent and will undo itself when you reboot your machine.
-
-For macOS users without Apple Silicon, go sell your machine and buy something with Apple Silicon in it. You will not regret this decision.
-
-Next, create a directory to store your findings inside this directory (`/Fuzzer`).
-
-```bash
-$ mkdir -p findings
-```
-
-Finally, run the fuzzer using the harness:
-
-```bash
-$ afl-fuzz -i corpus -o findings \
-    -m none \              # No memory limit (needed for ASan)
-    -t 1000 \              # 1 second timeout per test
-    -- ./fuzz_harness
-```
-
-You can run multiple fuzzer instances for faster code coverage, at the expense of memory use:
-
-```bash
-# Terminal 1 - Main fuzzer
-$ afl-fuzz -i corpus -o findings -M main -- ./fuzz_harness
-
-# Terminal 2..N - Secondary fuzzers
-$ afl-fuzz -i corpus -o findings -S secondary1 -- ./fuzz_harness
-$ afl-fuzz -i corpus -o findings -S secondary2 -- ./fuzz_harness
-```
+The fuzzer starts from the examples in `corpus`, and uses the tokens in `json.dict` to build inputs that look like JSON. Inputs that reach new code are saved to `findings/corpus`, so later runs pick up where earlier ones stopped. The `findings` directory is not checked in.
 
 ## Understanding Results
 
-AFL++ creates several directories in `findings/` to help you understand the results of your testing:
+While it runs, libFuzzer prints a line each time an input reaches new code. The `cov` value is the number of code locations reached so far, and `exec/s` is the number of inputs tried per second.
 
-- `crashes/` - Inputs that caused crashes
-- `hangs/` - Inputs that caused timeouts
-- `queue/` - All interesting test cases discovered
+When an input fails, libFuzzer prints the reason along with a stack trace, writes the input to `findings`, and stops. The file is named for the kind of failure, for example `crash-<hash>` or `timeout-<hash>`.
 
-The AFL++ TUI also has a bunch of useful information about how many and what kinds of issues it has discovered while it is running. You should monitor this interface while testing.
+### Reproducing a Failure
 
-### Analyzing Crashes
-
-To reproduce a crash, get the identifier from the `/crashes` directory (or the AFL++ TUI)
+To run the harness on a saved input:
 
 ```bash
-$ ./fuzz_harness < findings/crashes/id:000000,sig:11,...
+$ mise run fuzz:reproduce -- Fuzzer/findings/crash-<hash>
 ```
 
-If you need `ASan` information to help you debug the crash, you can enable it before you run the same command:
+To shrink a failing input to the smallest one that still fails:
 
 ```bash
-$ ASAN_OPTIONS=symbolize=1 ./fuzz_harness < findings/crashes/id:000000,sig:11,...
+$ mise run fuzz:reproduce -- Fuzzer/findings/crash-<hash> -minimize_crash=1 -max_total_time=60
 ```
 
-To minimize a test case while preserving its behavior:
+The shrunken input is written to `findings` as `minimized-from-<hash>`.
 
-```bash
-$ afl-tmin -i findings/crashes/id:000000,sig:11,... -o minimized.json -- ./fuzz_harness
-```
+### Adding to the Corpus
 
-### Getting Coverage Analysis
-
-You can use `llvm-cov` to deterministically ensure that your fuzzing has covered the codepaths you are interested in testing.  
-
-```bash
-# Build with coverage instrumentation
-afl-clang-fast -g -O2 --coverage \
-    -I../Sources/JBirdParser/include \
-    -o fuzz_cov \
-    fuzz_harness.c \
-    ../Sources/JBirdParser/JBirdParser.c
-
-# Run corpus through instrumented binary
-for f in findings/queue/*; do
-    ./fuzz_cov < "$f"
-done
-
-# Generate coverage report
-llvm-cov gcov *.gcda
-```
-
-## Keyword Dictionaries
-
-By default, AFL++ uses random mutations (bit flips, byte swaps, etc.) which are "dumb" - they don't understand JSON syntax. The fuzzer might spend a lot of time generating invalid inputs like "tru3" or fAlse" instead of valid tokens. Depending on what you are trying to test, this default behavior might not actually be useful. To speed things up and get more targeted results, you can create a keyword dictionary for smarter, more relevant test cases that you are likely to encounter in production.
-
-First, copy the provided example dictionary:
-
-```bash
-$ cp json.dict.example json.dict
-```
-
-Then, run the fuzzer with the dictionary input:
-
-```bash
-$ afl-fuzz -i corpus -o findings -x json.dict -- ./fuzz_harness
-```
-
-You can customize `json.dict` to target specific JSON token scenarios you want to validate. This way, you can tailor your fuzzing based on what kind of issues you're trying to find (e.g. bugs, malicious payloads, etc.)
-
-## Tips for Effective Fuzzing
-
-1. **Run for extended periods** - Good fuzzing takes hours or even days, not minutes. It's not useful if it's not thorough.
-2. **Use multiple cores** - Parallel fuzzing dramatically improves coverage. Deterministic coverage reports are the only way you know you've tested everything.
-3. **Enable sanitizers** - ASan and other supported sanitizers can catch issues AFL alone might miss. See [the AFL++ documentation](https://aflplus.plus/docs/) for more information.
-
-## Reporting Issues
-
-This tool exists primarily to help contributors validate the safety of their own changes, but if you find any issues on main, feel free to file issues or submit pull requests to correct them. See the [contribution guidelines](https://github.com/vsanthanam/JBird?tab=contributing-ov-file) for more information.
-
-The exception to this is security-related issues — report those privately instead. See [the security policy](https://github.com/vsanthanam/JBird?tab=security-ov-file) for more information.
+If the fuzzer finds a bug, add the input that exposed it to `corpus` along with the fix, and add a test for it to the test suite. Keep the inputs in `corpus` small, since the fuzzer works best when it starts from short examples.

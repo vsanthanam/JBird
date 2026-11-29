@@ -88,7 +88,8 @@ extension JSON {
         /// Ignore the actively configured recursion depth limit.
         ///
         /// When this option is enabled, the deserialization will not be limited by the configured recursion depth limit.
-        /// This can be useful for deserializing deeply nested JSON structures, but may lead to excessive memory usage or a stack overflow if the JSON is too deeply nested.
+        /// This can be useful for deserializing deeply nested JSON structures, but may lead to excessive memory usage if the JSON is too deeply nested.
+        /// Deserialization itself will not overflow the stack, but comparing, hashing, serializing, or releasing a value that is nested too deeply can.
         public static let ignoreRecursionDepthLimit = DeserializationOptions(rawValue: 1 << 5)
 
         /// Ignore the actively configured input size limit
