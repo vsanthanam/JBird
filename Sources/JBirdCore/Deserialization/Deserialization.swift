@@ -549,25 +549,3 @@ extension JSON {
     }
 
 }
-
-extension String {
-
-    @inline(__always)
-    private init(
-        parserBytes bytes: UnsafePointer<CChar>,
-        count: Int
-    ) {
-        guard count > 0 else {
-            self = ""
-            return
-        }
-        self = String(unsafeUninitializedCapacity: count) { buffer in
-            UnsafeMutableRawPointer(buffer.baseAddress.unsafelyUnwrapped).copyMemory(
-                from: bytes,
-                byteCount: count
-            )
-            return count
-        }
-    }
-
-}
