@@ -31,9 +31,9 @@ When reporting, please include:
 
 ### Design Principles
 
-JBird's C11 core parser is built with the following security principles:
+JBird's parser is built with the following security principles:
 
-- **Memory safety**: Careful manual memory management to prevent buffer overflows, use-after-free, and other memory corruption vulnerabilities.
+- **Memory safety**: Careful use of unsafe pointers and manually managed buffers, with every read bounds-checked against the input, to prevent buffer overflows, use-after-free, and other memory corruption vulnerabilities.
 - **Strict RFC compliance**: The parser strictly follows [RFC 8259](https://datatracker.ietf.org/doc/html/rfc8259), rejecting any payload that does not conform. JBird prefers correctness over permissiveness and does not attempt to self-heal malformed input.
 - **Explicit error handling**: Malformed JSON is always rejected with clear, actionable error information. Errors are never silently ignored.
 
@@ -41,8 +41,7 @@ JBird's C11 core parser is built with the following security principles:
 
 JBird uses several layers of automated security analysis:
 
-- **CodeQL**: Static analysis for C/C++, Swift, and GitHub Actions runs on every push to `main` and on a weekly schedule via [GitHub Code Scanning](https://github.com/vsanthanam/JBird/security/code-scanning).
-- **Clang static analyzer**: The C parser core is analyzed on every pull request as part of CI.
+- **CodeQL**: Static analysis for Swift and GitHub Actions runs on every push to `main` and on a weekly schedule via [GitHub Code Scanning](https://github.com/vsanthanam/JBird/security/code-scanning).
 - **Fuzz testing**: An [AFL++](https://aflplus.plus/) fuzzing harness with AddressSanitizer and UndefinedBehaviorSanitizer support is available in the [`Fuzzer`](https://github.com/vsanthanam/JBird/tree/main/Fuzzer) directory for testing the parser against adversarial inputs.
 
 ## Acknowledgements

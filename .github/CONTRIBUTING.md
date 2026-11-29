@@ -6,8 +6,8 @@ Thank you for your interest in contributing to JBird! This document outlines the
 
 JBird is built on these foundational principles:
 
-1. **Performance**: JBird is a high-performance JSON library with a C11 core. Performance is a critical feature.
-2. **Swift-First API**: While the core is in C, the public APIs are designed to feel natural and idiomatic in Swift.
+1. **Performance**: JBird is a high-performance JSON library. Performance is a critical feature.
+2. **Swift-First API**: The public APIs are designed to feel natural and idiomatic in Swift.
 3. **Type Safety**: All APIs enforce proper type checking and provide clear error handling.
 4. **Complete Test Coverage**: All code must be thoroughly tested to ensure strict compliance with the JSON RFC 8259 specification.
 
@@ -66,8 +66,7 @@ JBird maintains 100% test coverage for its codebase:
 ## Code Style
 
 - Formatters are managed with [mise](https://mise.jdx.dev). Run `$ mise install` once to get the pinned tool versions.
-- Format everything with `$ mise run format`, or check without modifying files with `$ mise run lint`. Use `format:swift`, `format:c`, `lint:swift`, or `lint:c` to run a single formatter, and `$ mise run lint:docc` to build the documentation and fail on warnings. `$ mise run lint:all` runs every check.
-- Maintain C11 compliance for the parser core.
+- Format everything with `$ mise run format`, or check without modifying files with `$ mise run lint`. Use `format:swift` or `lint:swift` to run a single formatter, and `$ mise run lint:docc` to build the documentation and fail on warnings. `$ mise run lint:all` runs every check.
 - Internal facing APIs should be self-documenting, and should rarely use documentation unless it's absolutely necessary.
 - Similarly, code comments are usually not helpful. You should add them only when the decision you're making is not obvious or requires extra justification.
 
