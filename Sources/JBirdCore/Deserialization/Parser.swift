@@ -48,17 +48,17 @@ extension JSON {
             omitNullValues = options.contains(.omitNullValues)
             omitNullObjectValues = omitNullValues || options.contains(.omitNullKeys)
 
-            valueCapacity = 64
+            valueCapacity = Self.initialValueCapacity
             values = .allocate(capacity: valueCapacity)
-            keyIDCapacity = 64
+            keyIDCapacity = Self.initialKeyIDCapacity
             keyIDs = .allocate(capacity: keyIDCapacity)
-            frameCapacity = 32
+            frameCapacity = Self.initialFrameCapacity
             frames = .allocate(capacity: frameCapacity)
-            slotCapacity = 64
+            slotCapacity = Self.initialSlotCapacity
             slots = allocate_slots(slotCapacity)
         }
 
-        mutating func parse() throws -> JSON {
+        consuming func parse() throws -> JSON {
             parseByteOrderMark()
 
             whitespace()
@@ -116,29 +116,29 @@ extension JSON {
                         )
                         continue document
                     }
-                case 0x74:
+                case .lowercaseT:
                     guard end - cursor >= 4,
-                          loadWord(cursor) == 0x6575_7274 else {
+                          loadWord(cursor) == .literalTrue else {
                         throw DeserializationError.invalidLiteral
                     }
                     cursor += 4
                     push(.bool(true))
-                case 0x66:
+                case .lowercaseF:
                     guard end - cursor >= 5,
-                          loadWord(cursor + 1) == 0x6573_6C61 else {
+                          loadWord(cursor + 1) == .literalFalseSuffix else {
                         throw DeserializationError.invalidLiteral
                     }
                     cursor += 5
                     push(.bool(false))
-                case 0x6E:
+                case .lowercaseN:
                     guard end - cursor >= 4,
-                          loadWord(cursor) == 0x6C6C_756E else {
+                          loadWord(cursor) == .literalNull else {
                         throw DeserializationError.invalidLiteral
                     }
                     cursor += 4
                     pushNull()
-                case 0x2D,
-                     0x30...0x39:
+                case .minus,
+                     UInt8.digitZero...UInt8.digitNine:
                     try push(parseNumber())
                 default:
                     throw DeserializationError.invalidCharacter
@@ -219,6 +219,11 @@ extension JSON {
         private static let maxShapes = 256
         private static let shapeSlots = 512
         private static let appendedArrayLimit = 32
+        private static let initialValueCapacity = 64
+        private static let initialKeyIDCapacity = 64
+        private static let initialFrameCapacity = 32
+        private static let initialSlotCapacity = 64
+        private static let minimumScratchCapacity = 256
 
         private let end: UnsafePointer<UInt8>
         private var cursor: UnsafePointer<UInt8>
@@ -257,9 +262,9 @@ extension JSON {
         private mutating func parseByteOrderMark() {
             if allowByteOrderMark,
                end - cursor >= 3,
-               cursor[0] == 0xEF,
-               cursor[1] == 0xBB,
-               cursor[2] == 0xBF {
+               cursor[0] == UInt8.byteOrderMark.0,
+               cursor[1] == UInt8.byteOrderMark.1,
+               cursor[2] == UInt8.byteOrderMark.2 {
                 cursor += 3
             }
         }
@@ -364,7 +369,7 @@ extension JSON {
             let newCapacity = max(
                 capacity,
                 scratchCapacity * 2,
-                256
+                Self.minimumScratchCapacity
             )
             let grown = UnsafeMutablePointer<UInt8>.allocate(capacity: newCapacity)
             if let scratch {
@@ -405,10 +410,10 @@ extension JSON {
             var position = from
             let zero = SIMD16<UInt8>(repeating: 0)
             let full = SIMD16<UInt8>(repeating: 0xFF)
-            let space = SIMD16<UInt8>(repeating: 0x20)
-            let newline = SIMD16<UInt8>(repeating: 0x0A)
-            let carriageReturn = SIMD16<UInt8>(repeating: 0x0D)
-            let tab = SIMD16<UInt8>(repeating: 0x09)
+            let space = SIMD16<UInt8>(repeating: .space)
+            let newline = SIMD16<UInt8>(repeating: .newline)
+            let carriageReturn = SIMD16<UInt8>(repeating: .carriageReturn)
+            let tab = SIMD16<UInt8>(repeating: .tab)
             while end - position >= 16 {
                 let chunk = UnsafeRawPointer(position).loadUnaligned(as: SIMD16<UInt8>.self)
                 let whitespace = (chunk .== space) .| (chunk .== newline) .| (chunk .== carriageReturn) .| (chunk .== tab)
@@ -460,7 +465,7 @@ extension JSON {
             }
             while position < end {
                 let byte = position.pointee
-                if byte == .quote || byte == .backslash || byte < 0x20 {
+                if byte == .quote || byte == .backslash || byte < .space {
                     return position
                 }
                 seen |= UInt64(byte)
@@ -478,7 +483,7 @@ extension JSON {
             var seenChunks = SIMD16<UInt8>(repeating: 0)
             let quote = SIMD16<UInt8>(repeating: .quote)
             let backslash = SIMD16<UInt8>(repeating: .backslash)
-            let space = SIMD16<UInt8>(repeating: 0x20)
+            let space = SIMD16<UInt8>(repeating: .space)
             while end - position >= 16 {
                 let chunk = UnsafeRawPointer(position).loadUnaligned(as: SIMD16<UInt8>.self)
                 let stops = (chunk .== quote) .| (chunk .== backslash) .| (chunk .< space)
@@ -506,7 +511,7 @@ extension JSON {
             }
             while position < end {
                 let byte = position.pointee
-                if byte == .quote || byte == .backslash || byte < 0x20 {
+                if byte == .quote || byte == .backslash || byte < .space {
                     return position
                 }
                 seen |= UInt64(byte)
@@ -677,42 +682,42 @@ extension JSON {
                 let escape = position.pointee
                 position += 1
                 switch escape {
-                case 0x22, 0x5C, 0x2F:
+                case .quote, .backslash, .slash:
                     buffer[written] = escape
                     written += 1
-                case 0x62:
-                    buffer[written] = 0x08
+                case .lowercaseB:
+                    buffer[written] = .backspace
                     written += 1
-                case 0x66:
-                    buffer[written] = 0x0C
+                case .lowercaseF:
+                    buffer[written] = .formFeed
                     written += 1
-                case 0x6E:
-                    buffer[written] = 0x0A
+                case .lowercaseN:
+                    buffer[written] = .newline
                     written += 1
-                case 0x72:
-                    buffer[written] = 0x0D
+                case .lowercaseR:
+                    buffer[written] = .carriageReturn
                     written += 1
-                case 0x74:
-                    buffer[written] = 0x09
+                case .lowercaseT:
+                    buffer[written] = .tab
                     written += 1
-                case 0x75:
+                case .lowercaseU:
                     let first = try parseHex(&position)
                     var scalar = first
-                    if first >= 0xD800,
-                       first <= 0xDBFF {
+                    if first >= .highSurrogateStart,
+                       first <= .highSurrogateEnd {
                         guard end - position >= 2,
                               position[0] == .backslash,
-                              position[1] == 0x75 else {
+                              position[1] == .lowercaseU else {
                             throw DeserializationError.invalidUnicode
                         }
                         position += 2
                         let second = try parseHex(&position)
-                        guard second >= 0xDC00,
-                              second <= 0xDFFF else {
+                        guard second >= .lowSurrogateStart,
+                              second <= .lowSurrogateEnd else {
                             throw DeserializationError.invalidUnicode
                         }
                         scalar = 0x10000 + (((first & 0x3FF) << 10) | (second & 0x3FF))
-                    } else if first >= 0xDC00, first <= 0xDFFF {
+                    } else if first >= .lowSurrogateStart, first <= .lowSurrogateEnd {
                         throw DeserializationError.invalidUnicode
                     }
                     written += encode_scalar(scalar, into: buffer + written)
@@ -737,12 +742,12 @@ extension JSON {
                 position += 1
                 let digit: UInt32
                 switch byte {
-                case 0x30...0x39:
-                    digit = UInt32(byte &- 0x30)
-                case 0x61...0x66:
-                    digit = UInt32(byte &- 0x61) + 10
-                case 0x41...0x46:
-                    digit = UInt32(byte &- 0x41) + 10
+                case UInt8.digitZero...UInt8.digitNine:
+                    digit = UInt32(byte &- .digitZero)
+                case UInt8.lowercaseA...UInt8.lowercaseF:
+                    digit = UInt32(byte &- .lowercaseA) + 10
+                case UInt8.uppercaseA...UInt8.uppercaseF:
+                    digit = UInt32(byte &- .uppercaseA) + 10
                 default:
                     throw DeserializationError.invalidUnicode
                 }
@@ -894,9 +899,9 @@ extension JSON {
             let canUseShape = count >= 2 && !omitNullObjectValues
             var signature: UInt64 = 0
             if canUseShape {
-                signature = UInt64(truncatingIfNeeded: count) &* 0x9E37_79B9_7F4A_7C15
+                signature = UInt64(truncatingIfNeeded: count) &* .hashSeed
                 for index in 0..<count {
-                    signature = (signature ^ UInt64(ids[index])) &* 0x100_0000_01B3
+                    signature = (signature ^ UInt64(ids[index])) &* .signaturePrime
                 }
                 if let shape = shape(matching: signature, ids, count) {
                     var object = shape.template
@@ -1043,12 +1048,12 @@ extension JSON {
         private mutating func parseNumber() throws -> JSON {
             var position = cursor
             var isNegative = false
-            if position.pointee == 0x2D {
+            if position.pointee == .minus {
                 isNegative = true
                 position += 1
             }
             guard position < end,
-                  position.pointee &- 0x30 <= 9 else {
+                  position.pointee &- .digitZero <= 9 else {
                 throw DeserializationError.invalidNumber
             }
 
@@ -1058,15 +1063,15 @@ extension JSON {
             var truncated = false
             var isDouble = false
 
-            if position.pointee == 0x30 {
+            if position.pointee == .digitZero {
                 position += 1
                 if position < end,
-                   position.pointee &- 0x30 <= 9 {
+                   position.pointee &- .digitZero <= 9 {
                     throw DeserializationError.invalidNumber
                 }
             } else {
                 while position < end {
-                    let digit = position.pointee &- 0x30
+                    let digit = position.pointee &- .digitZero
                     guard digit <= 9 else {
                         break
                     }
@@ -1083,15 +1088,15 @@ extension JSON {
             }
 
             if position < end,
-               position.pointee == 0x2E {
+               position.pointee == .decimalPoint {
                 isDouble = true
                 position += 1
                 guard position < end,
-                      position.pointee &- 0x30 <= 9 else {
+                      position.pointee &- .digitZero <= 9 else {
                     throw DeserializationError.invalidNumber
                 }
                 while position < end {
-                    let digit = position.pointee &- 0x30
+                    let digit = position.pointee &- .digitZero
                     guard digit <= 9 else {
                         break
                     }
@@ -1106,22 +1111,22 @@ extension JSON {
             }
 
             if position < end,
-               position.pointee | 0x20 == 0x65 {
+               position.pointee | .lowercaseBit == .lowercaseE {
                 isDouble = true
                 position += 1
                 var exponentIsNegative = false
                 if position < end,
-                   position.pointee == 0x2B || position.pointee == 0x2D {
-                    exponentIsNegative = position.pointee == 0x2D
+                   position.pointee == .plus || position.pointee == .minus {
+                    exponentIsNegative = position.pointee == .minus
                     position += 1
                 }
                 guard position < end,
-                      position.pointee &- 0x30 <= 9 else {
+                      position.pointee &- .digitZero <= 9 else {
                     throw DeserializationError.invalidNumber
                 }
                 var explicitExponent = 0
                 while position < end {
-                    let digit = position.pointee &- 0x30
+                    let digit = position.pointee &- .digitZero
                     guard digit <= 9 else {
                         break
                     }
@@ -1182,6 +1187,42 @@ extension UInt8 {
     fileprivate static let rightBracket: UInt8 = 0x5D
     fileprivate static let comma: UInt8 = 0x2C
     fileprivate static let colon: UInt8 = 0x3A
+    fileprivate static let slash: UInt8 = 0x2F
+    fileprivate static let minus: UInt8 = 0x2D
+    fileprivate static let plus: UInt8 = 0x2B
+    fileprivate static let decimalPoint: UInt8 = 0x2E
+    fileprivate static let digitZero: UInt8 = 0x30
+    fileprivate static let digitNine: UInt8 = 0x39
+    fileprivate static let uppercaseA: UInt8 = 0x41
+    fileprivate static let uppercaseF: UInt8 = 0x46
+    fileprivate static let lowercaseA: UInt8 = 0x61
+    fileprivate static let lowercaseB: UInt8 = 0x62
+    fileprivate static let lowercaseE: UInt8 = 0x65
+    fileprivate static let lowercaseF: UInt8 = 0x66
+    fileprivate static let lowercaseN: UInt8 = 0x6E
+    fileprivate static let lowercaseR: UInt8 = 0x72
+    fileprivate static let lowercaseT: UInt8 = 0x74
+    fileprivate static let lowercaseU: UInt8 = 0x75
+    fileprivate static let lowercaseBit: UInt8 = 0x20
+    fileprivate static let space: UInt8 = 0x20
+    fileprivate static let tab: UInt8 = 0x09
+    fileprivate static let newline: UInt8 = 0x0A
+    fileprivate static let carriageReturn: UInt8 = 0x0D
+    fileprivate static let backspace: UInt8 = 0x08
+    fileprivate static let formFeed: UInt8 = 0x0C
+    fileprivate static let byteOrderMark: (UInt8, UInt8, UInt8) = (0xEF, 0xBB, 0xBF)
+
+}
+
+extension UInt32 {
+
+    fileprivate static let literalTrue: UInt32 = 0x6575_7274
+    fileprivate static let literalFalseSuffix: UInt32 = 0x6573_6C61
+    fileprivate static let literalNull: UInt32 = 0x6C6C_756E
+    fileprivate static let highSurrogateStart: UInt32 = 0xD800
+    fileprivate static let highSurrogateEnd: UInt32 = 0xDBFF
+    fileprivate static let lowSurrogateStart: UInt32 = 0xDC00
+    fileprivate static let lowSurrogateEnd: UInt32 = 0xDFFF
 
 }
 
@@ -1191,6 +1232,11 @@ extension UInt64 {
     fileprivate static let highBits: UInt64 = 0x8080_8080_8080_8080
     fileprivate static let mantissaLimit: UInt64 = 1_000_000_000_000_000_000
     fileprivate static let clingerMaxMantissa: UInt64 = 1 << 53
+    fileprivate static let whitespaceMask: UInt64 = 0x1_0000_2600
+    fileprivate static let hashSeed: UInt64 = 0x9E37_79B9_7F4A_7C15
+    fileprivate static let hashMultiplier: UInt64 = 0xFF51_AFD7_ED55_8CCD
+    fileprivate static let hashFinalizer: UInt64 = 0xC4CE_B9FE_1A85_EC53
+    fileprivate static let signaturePrime: UInt64 = 0x100_0000_01B3
 
 }
 
@@ -1198,9 +1244,9 @@ extension UInt64 {
 private func stops(
     in word: UInt64
 ) -> UInt64 {
-    let control = (word &- .ones &* 0x20) & ~word
-    let quoted = word ^ (.ones &* 0x22)
-    let escaped = word ^ (.ones &* 0x5C)
+    let control = (word &- .ones &* UInt64(UInt8.space)) & ~word
+    let quoted = word ^ (.ones &* UInt64(UInt8.quote))
+    let escaped = word ^ (.ones &* UInt64(UInt8.backslash))
     return (control | ((quoted &- .ones) & ~quoted) | ((escaped &- .ones) & ~escaped)) & .highBits
 }
 
@@ -1208,7 +1254,7 @@ private func stops(
 private func is_whitespace(
     _ byte: UInt8
 ) -> Bool {
-    byte <= 0x20 && ((0x1_0000_2600 as UInt64) >> UInt64(byte)) & 1 != 0
+    byte <= .space && (UInt64.whitespaceMask >> UInt64(byte)) & 1 != 0
 }
 
 @inline(always)
@@ -1243,11 +1289,11 @@ private func hash_key(
     _ bytes: UnsafePointer<UInt8>,
     _ count: Int
 ) -> UInt32 {
-    var hash = UInt64(truncatingIfNeeded: count) &* 0x9E37_79B9_7F4A_7C15
+    var hash = UInt64(truncatingIfNeeded: count) &* .hashSeed
     var position = UnsafeRawPointer(bytes)
     var remaining = count
     while remaining >= 8 {
-        hash = (hash ^ position.loadUnaligned(as: UInt64.self)) &* 0xFF51_AFD7_ED55_8CCD
+        hash = (hash ^ position.loadUnaligned(as: UInt64.self)) &* .hashMultiplier
         hash ^= hash >> 29
         position += 8
         remaining -= 8
@@ -1260,7 +1306,7 @@ private func hash_key(
                 as: UInt32.self
             )
         )
-        hash = (hash ^ (head | (tail << 32))) &* 0xFF51_AFD7_ED55_8CCD
+        hash = (hash ^ (head | (tail << 32))) &* .hashMultiplier
     } else if remaining > 0 {
         let head = UInt64(position.load(as: UInt8.self))
         let middle = UInt64(
@@ -1275,10 +1321,10 @@ private func hash_key(
                 as: UInt8.self
             )
         )
-        hash = (hash ^ (head | (middle << 8) | (tail << 16))) &* 0xFF51_AFD7_ED55_8CCD
+        hash = (hash ^ (head | (middle << 8) | (tail << 16))) &* .hashMultiplier
     }
     hash ^= hash >> 32
-    hash = hash &* 0xC4CE_B9FE_1A85_EC53
+    hash = hash &* .hashFinalizer
     hash ^= hash >> 32
     return UInt32(truncatingIfNeeded: hash)
 }

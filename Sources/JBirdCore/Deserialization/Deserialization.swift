@@ -434,12 +434,12 @@ extension JSON {
                 guard let start = buffer.baseAddress?.assumingMemoryBound(to: UInt8.self) else {
                     throw DeserializationError.invalidJSON
                 }
-                var parser = Parser(
-                    start: start,
-                    count: buffer.count,
-                    options: options,
-                    maxDepth: maxDepth,
-                    cancellable: cancellable
+                let parser = Parser(
+                    start,
+                    buffer.count,
+                    options,
+                    maxDepth,
+                    cancellable
                 )
                 return try parser.parse()
             }
