@@ -31,12 +31,6 @@ Benchmarks/Package.resolved
 # XCFramework Output
 /Products/
 
-# Fuzzer
-Fuzzer/findings/
-Fuzzer/fuzz_harness
-Fuzzer/fuzz_harness.dSYM/
-Fuzzer/json.dict
-
 # Benchmark Results
 Benchmarks/.benchmarkBaselines/
 Benchmarks/results.txt

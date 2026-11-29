@@ -75,9 +75,6 @@ extension JSON {
         /// Thrown when an escape sequence in a string is invalid or unrecognized.
         case invalidEscape
 
-        /// Thrown when the parser runs out of memory during deserialization.
-        case outOfMemory
-
         /// Thrown when the JSON structure exceeds the maximum allowed nesting depth.
         /// By default, the depth limit is set for you automatically based on a heuristic applied to the system profile
         ///
@@ -124,8 +121,6 @@ extension JSON {
                 "Invalid unicode sequence"
             case .invalidEscape:
                 "Invalid escape sequence"
-            case .outOfMemory:
-                "Out of memory"
             case .depthLimitExceeded:
                 "Depth limit exceeded"
             case .inputSizeLimitExceeded:

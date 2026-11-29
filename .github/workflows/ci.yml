@@ -611,8 +611,6 @@ jobs:
         run: ./.scripts/xcode-select
       - name: Lint with SwiftFormat
         run: mise run lint:swift
-      - name: Lint with clang-format
-        run: mise run lint:c
 
   lint-docc:
     name: Validate Documentation

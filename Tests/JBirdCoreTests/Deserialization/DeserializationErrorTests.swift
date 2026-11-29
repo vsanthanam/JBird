@@ -64,9 +64,6 @@ func deserializationErrorDescriptions() {
     let invalidEscape = JSON.DeserializationError.invalidEscape
     #expect(invalidEscape.description == "Invalid escape sequence")
 
-    let outOfMemory = JSON.DeserializationError.outOfMemory
-    #expect(outOfMemory.description == "Out of memory")
-
     let depthLimitExceeded = JSON.DeserializationError.depthLimitExceeded
     #expect(depthLimitExceeded.description == "Depth limit exceeded")
 
