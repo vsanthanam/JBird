@@ -24,11 +24,6 @@
 // SOFTWARE.
 
 import Foundation
-#if BUILD_XCFRAMEWORK
-    @_implementationOnly import JBirdParser
-#else
-    import JBirdParser
-#endif
 
 @available(macOS 14.0, macCatalyst 17.0, iOS 17.0, watchOS 10.0, tvOS 17.0, visionOS 2.0, *)
 extension JSON {
@@ -41,9 +36,6 @@ extension JSON {
         /// Thrown when attempting to deserialize a JSON fragment that is not a complete JSON value.
         /// You enable support for fragment parsing by using ``JSON/DeserializationOptions/fragmentsAllowed``
         case illegalFragment
-
-        /// Thrown when an unknown or unspecified deserialization error occurs.
-        case unknown
 
         /// Thrown when the JSON input ends unexpectedly before the value is complete.
         case unexpectedEndOfInput
@@ -108,8 +100,6 @@ extension JSON {
             switch self {
             case .illegalFragment:
                 "JSON fragment cannot be deserialized"
-            case .unknown:
-                "Unknown deserialization error"
             case .unexpectedEndOfInput:
                 "Unexpected end of input"
             case .invalidJSON:
@@ -145,47 +135,6 @@ extension JSON {
             }
         }
 
-        // MARK: - Private
-
-        @inline(__always)
-        init(_ result: json_error_t) {
-            switch result {
-            case JSON_UNEXPECTED_END_OF_INPUT:
-                self = .unexpectedEndOfInput
-            case JSON_INVALID_JSON:
-                self = .invalidJSON
-            case JSON_INVALID_CHARACTER:
-                self = .invalidCharacter
-            case JSON_EXPECTED_COLON:
-                self = .expectedColon
-            case JSON_EXPECTED_COMMA_OR_BRACE:
-                self = .expectedCommaOrBrace
-            case JSON_EXPECTED_COMMA_OR_BRACKET:
-                self = .expectedCommaOrBracket
-            case JSON_INVALID_LITERAL:
-                self = .invalidLiteral
-            case JSON_INVALID_NUMBER:
-                self = .invalidNumber
-            case JSON_INVALID_STRING:
-                self = .invalidString
-            case JSON_MISSING_OBJECT_KEY:
-                self = .missingObjectKey
-            case JSON_INVALID_UNICODE:
-                self = .invalidUnicode
-            case JSON_INVALID_ESCAPE:
-                self = .invalidEscape
-            case JSON_OUT_OF_MEMORY:
-                self = .outOfMemory
-            case JSON_MAX_DEPTH_EXCEEDED:
-                self = .depthLimitExceeded
-            case JSON_DUPLICATE_KEY:
-                self = .duplicateKey
-            case JSON_NO_ERROR:
-                self = .unknown
-            default:
-                self = .unknown
-            }
-        }
     }
 
 }
