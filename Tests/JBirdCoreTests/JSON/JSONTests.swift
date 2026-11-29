@@ -608,14 +608,14 @@ struct JSONTests {
 
             @available(macOS 14.0, macCatalyst 17.0, *)
             @Test("Write to disk without previous content")
-            func writeToDiskWithoutPreviousContent() async throws {
+            func writeToDiskWithoutPreviousContent() throws {
                 let json: JSON = [
                     "foo": true,
                     "bar": false,
                     "baz": nil
                 ]
 
-                try await json.write(to: testURL, options: .sortedKeys)
+                try json.write(to: testURL, options: .sortedKeys)
                 let diskContent = try String(contentsOf: testURL, encoding: .utf8)
                 let expected = #"""
                 {"bar":false,"baz":null,"foo":true}
@@ -625,7 +625,7 @@ struct JSONTests {
 
             @available(macOS 14.0, macCatalyst 17.0, *)
             @Test("Write to disk with previous content")
-            func writeToDiskWithPreviousContent() async throws {
+            func writeToDiskWithPreviousContent() throws {
                 let junk = try #require("junk".data(using: .utf8))
                 try junk.write(to: testURL)
                 let json: JSON = [
@@ -634,13 +634,13 @@ struct JSONTests {
                     "baz": nil
                 ]
 
-                await #expect(throws: JSON.OperationError.fileExists(testURL)) {
-                    try await json.write(to: testURL)
+                #expect(throws: JSON.OperationError.fileExists(testURL)) {
+                    try json.write(to: testURL)
                 }
             }
 
             @Test("Write to disk overwriting previous content")
-            func writeToDiskOverwritingPreviousContent() async throws {
+            func writeToDiskOverwritingPreviousContent() throws {
                 let junk = try #require("junk".data(using: .utf8))
                 try junk.write(to: testURL)
                 let json: JSON = [
@@ -649,12 +649,47 @@ struct JSONTests {
                     "baz": nil
                 ]
 
-                try await json.write(to: testURL, options: .sortedKeys, shouldOverwrite: true)
+                try json.write(to: testURL, options: .sortedKeys, shouldOverwrite: true)
                 let diskContent = try String(contentsOf: testURL, encoding: .utf8)
                 let expected = #"""
                 {"bar":false,"baz":null,"foo":true}
                 """#
                 #expect(diskContent == expected)
+            }
+
+            @Test("Failed overwrite preserves previous content")
+            func failedOverwritePreservesPreviousContent() throws {
+                let junk = try #require("junk".data(using: .utf8))
+                try junk.write(to: testURL)
+                let json: JSON = [
+                    "foo": .number(.infinity)
+                ]
+
+                #expect(throws: JSON.SerializationError.invalidFloat) {
+                    try json.write(to: testURL, shouldOverwrite: true)
+                }
+                #expect(try Data(contentsOf: testURL) == junk)
+            }
+
+            @Test("Overwriting a directory fails without removing it")
+            func overwritingDirectoryFails() throws {
+                let directoryURL = FileManager.default.temporaryDirectory.appending(path: "test-directory.json", directoryHint: .isDirectory)
+                let childURL = directoryURL.appending(path: "child.txt", directoryHint: .notDirectory)
+                try? FileManager.default.removeItem(at: directoryURL)
+                defer {
+                    try? FileManager.default.removeItem(at: directoryURL)
+                }
+                try FileManager.default.createDirectory(at: directoryURL, withIntermediateDirectories: true)
+                let junk = try #require("junk".data(using: .utf8))
+                try junk.write(to: childURL)
+                let json: JSON = [
+                    "foo": true
+                ]
+
+                #expect(throws: (any Error).self) {
+                    try json.write(to: directoryURL, shouldOverwrite: true)
+                }
+                #expect(try Data(contentsOf: childURL) == junk)
             }
 
         }
