@@ -258,7 +258,7 @@ extension JSON {
         private var shapes = ContiguousArray<Shape?>()
         private var shapeCount = 0
 
-        @inline(always)
+        @inline(__always)
         private mutating func parseByteOrderMark() {
             if allowByteOrderMark,
                end - cursor >= 3,
@@ -269,7 +269,7 @@ extension JSON {
             }
         }
 
-        @inline(always)
+        @inline(__always)
         private mutating func push(
             _ value: consuming JSON
         ) {
@@ -280,7 +280,7 @@ extension JSON {
             valueCount &+= 1
         }
 
-        @inline(always)
+        @inline(__always)
         private mutating func pushNull() {
             if frameCount > 0,
                frames[frameCount - 1].keyStart < 0,
@@ -303,7 +303,7 @@ extension JSON {
             valueCapacity = capacity
         }
 
-        @inline(always)
+        @inline(__always)
         private mutating func pushKeyID(
             _ id: UInt32
         ) {
@@ -327,7 +327,7 @@ extension JSON {
             keyIDCapacity = capacity
         }
 
-        @inline(always)
+        @inline(__always)
         private mutating func pushFrame(
             _ frame: Frame
         ) {
@@ -351,7 +351,7 @@ extension JSON {
             frameCapacity = capacity
         }
 
-        @inline(always)
+        @inline(__always)
         private mutating func reserveScratch(
             _ capacity: Int
         ) -> UnsafeMutablePointer<UInt8> {
@@ -386,7 +386,7 @@ extension JSON {
 
         // MARK: - Whitespace
 
-        @inline(always)
+        @inline(__always)
         private mutating func whitespace() {
             if requireMinified {
                 return
@@ -435,14 +435,14 @@ extension JSON {
             return position
         }
 
-        @inline(always)
+        @inline(__always)
         private func loadWord(
             _ position: UnsafePointer<UInt8>
         ) -> UInt32 {
             UInt32(littleEndian: UnsafeRawPointer(position).loadUnaligned(as: UInt32.self))
         }
 
-        @inline(always)
+        @inline(__always)
         private func scanPlain(
             _ from: UnsafePointer<UInt8>,
             _ seen: inout UInt64
@@ -520,7 +520,7 @@ extension JSON {
             return position
         }
 
-        @inline(always)
+        @inline(__always)
         private func str(
             _ bytes: UnsafePointer<UInt8>,
             _ count: Int,
@@ -566,7 +566,7 @@ extension JSON {
             }
         }
 
-        @inline(always)
+        @inline(__always)
         private mutating func parseString() throws -> String {
             let content = cursor
             var seen: UInt64 = 0
@@ -597,7 +597,7 @@ extension JSON {
             )
         }
 
-        @inline(always)
+        @inline(__always)
         private mutating func parseKey() throws {
             whitespace()
             guard cursor < end, cursor.pointee == .quote else {
@@ -729,7 +729,7 @@ extension JSON {
             }
         }
 
-        @inline(always)
+        @inline(__always)
         private func parseHex(
             _ position: inout UnsafePointer<UInt8>
         ) throws -> UInt32 {
@@ -758,7 +758,7 @@ extension JSON {
 
         // MARK: - Keys
 
-        @inline(always)
+        @inline(__always)
         private mutating func intern(
             _ bytes: UnsafePointer<UInt8>,
             _ count: Int,
@@ -855,7 +855,7 @@ extension JSON {
 
         // MARK: - Containers
 
-        @inline(always)
+        @inline(__always)
         private mutating func closeArray() {
             frameCount &-= 1
             let first = frames[frameCount].valueStart
@@ -976,7 +976,7 @@ extension JSON {
             }
         }
 
-        @inline(always)
+        @inline(__always)
         private func shape(
             matching signature: UInt64,
             _ ids: UnsafeMutablePointer<UInt32>,
@@ -1044,7 +1044,7 @@ extension JSON {
 
         // MARK: - Numbers
 
-        @inline(always)
+        @inline(__always)
         private mutating func parseNumber() throws -> JSON {
             var position = cursor
             var isNegative = false
@@ -1240,7 +1240,7 @@ extension UInt64 {
 
 }
 
-@inline(always)
+@inline(__always)
 private func stops(
     in word: UInt64
 ) -> UInt64 {
@@ -1250,14 +1250,14 @@ private func stops(
     return (control | ((quoted &- .ones) & ~quoted) | ((escaped &- .ones) & ~escaped)) & .highBits
 }
 
-@inline(always)
+@inline(__always)
 private func is_whitespace(
     _ byte: UInt8
 ) -> Bool {
     byte <= .space && (UInt64.whitespaceMask >> UInt64(byte)) & 1 != 0
 }
 
-@inline(always)
+@inline(__always)
 private func encode_scalar(
     _ scalar: UInt32,
     into buffer: UnsafeMutablePointer<UInt8>
@@ -1284,7 +1284,7 @@ private func encode_scalar(
     return 4
 }
 
-@inline(always)
+@inline(__always)
 private func hash_key(
     _ bytes: UnsafePointer<UInt8>,
     _ count: Int
@@ -1338,7 +1338,7 @@ private func allocate_slots(
     return memory.assumingMemoryBound(to: JSON.Parser.KeySlot.self)
 }
 
-@inline(always)
+@inline(__always)
 private func fill_values(
     _ values: inout JSON.Object.Values,
     _ indices: UnsafeBufferPointer<JSON.Object.Index>,
@@ -1350,7 +1350,7 @@ private func fill_values(
     }
 }
 
-@inline(always)
+@inline(__always)
 private func decimal_to_double(
     _ mantissa: UInt64,
     _ exponent: Int,
