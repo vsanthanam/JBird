@@ -977,73 +977,32 @@ public enum JSON: Equatable, Hashable, Sendable, ExpressibleByBooleanLiteral, Ex
     }
 
     #if canImport(Darwin)
-        #if hasFeature(NonisolatedNonsendingByDefault)
-            /// Write the JSON model to disk
-            /// - Parameters:
-            ///   - fileURL: The file URL to write to
-            ///   - options: Serialization options to use when writing the JSON model to disk
-            ///   - shouldOverwrite: Whether or not existing content should be overwritten
-            @discardableResult
-            @concurrent
-            public func write(
-                to fileURL: URL,
-                options: JSON.SerializationOptions = .default,
-                shouldOverwrite: Bool = false
-            ) async throws -> Data {
-                if FileManager.default.fileExists(atPath: fileURL.path()) {
-                    if shouldOverwrite {
-                        try FileManager.default.removeItem(at: fileURL)
-                        try Task.checkCancellation()
-                    } else {
-                        throw OperationError.fileExists(fileURL)
-                    }
-                }
-
-                let data = try await JSON.serialize(
-                    self,
-                    options: options
-                )
-                try Task.checkCancellation()
-                try data.write(
-                    to: fileURL,
-                    options: .withoutOverwriting
-                )
-                try Task.checkCancellation()
-                return data
+        /// Write the JSON model to disk
+        /// - Parameters:
+        ///   - fileURL: The file URL to write to
+        ///   - options: Serialization options to use when writing the JSON model to disk
+        ///   - shouldOverwrite: Whether or not existing content should be overwritten
+        /// - Note: Existing content is replaced atomically, so it is left untouched if the JSON model cannot be serialized or written.
+        @discardableResult
+        public func write(
+            to fileURL: URL,
+            options: JSON.SerializationOptions = .default,
+            shouldOverwrite: Bool = false
+        ) throws -> Data {
+            if !shouldOverwrite,
+               FileManager.default.fileExists(atPath: fileURL.path()) {
+                throw OperationError.fileExists(fileURL)
             }
-        #else
-            /// Write the JSON model to disk
-            /// - Parameters:
-            ///   - fileURL: The file URL to write to
-            ///   - options: Serialization options to use when writing the JSON model to disk
-            ///   - shouldOverwrite: Whether or not existing content should be overwritten
-            @discardableResult
-            public func write(
-                to fileURL: URL,
-                options: JSON.SerializationOptions = .default,
-                shouldOverwrite: Bool = false
-            ) async throws -> Data {
-                if FileManager.default.fileExists(atPath: fileURL.path()) {
-                    if shouldOverwrite {
-                        try FileManager.default.removeItem(at: fileURL)
-                        try Task.checkCancellation()
-                    } else {
-                        throw OperationError.fileExists(fileURL)
-                    }
-                }
-
-                let data = try await JSON.serialize(
-                    self,
-                    options: options
-                )
-                try data.write(
-                    to: fileURL,
-                    options: .withoutOverwriting
-                )
-                try Task.checkCancellation()
-                return data
-            }
-        #endif
+            let data = try JSON.data(
+                from: self,
+                options: options
+            )
+            try data.write(
+                to: fileURL,
+                options: shouldOverwrite ? .atomic : .withoutOverwriting
+            )
+            return data
+        }
     #else
         /// Write the JSON model to disk
         ///
@@ -1053,8 +1012,12 @@ public enum JSON: Equatable, Hashable, Sendable, ExpressibleByBooleanLiteral, Ex
             to fileURL: URL,
             options: JSON.SerializationOptions = .default,
             shouldOverwrite: Bool = false
-        ) async throws -> Data {
-            fatalError("File writing is not supported on non-Apple platforms")
+        ) throws -> Data {
+            fatalError(
+                """
+                File writing is not supported on non-Apple platforms.
+                """
+            )
         }
     #endif
 
