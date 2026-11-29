@@ -68,7 +68,7 @@ extension JSON {
         consuming func parse() throws -> JSON {
             parseByteOrderMark()
 
-            whitespace()
+            skipWhitespace()
 
             document: while true {
                 guard cursor < end else {
@@ -87,14 +87,14 @@ extension JSON {
                 case .leftBrace:
                     cursor += 1
                     try cancel()
-                    whitespace()
+                    skipWhitespace()
                     if cursor < end,
                        cursor.pointee == .rightBrace {
                         cursor += 1
                         push(.object([:]))
                     } else {
-                        pushFrame(
-                            Frame(
+                        push(
+                            frame: .init(
                                 valueStart: valueCount,
                                 keyStart: keyIDCount
                             )
@@ -105,14 +105,14 @@ extension JSON {
                 case .leftBracket:
                     cursor += 1
                     try cancel()
-                    whitespace()
+                    skipWhitespace()
                     if cursor < end,
                        cursor.pointee == .rightBracket {
                         cursor += 1
                         push(.array([]))
                     } else {
-                        pushFrame(
-                            Frame(
+                        push(
+                            frame: .init(
                                 valueStart: valueCount,
                                 keyStart: -1
                             )
@@ -121,21 +121,21 @@ extension JSON {
                     }
                 case .lowercaseT:
                     guard end - cursor >= 4,
-                          loadWord(cursor) == .literalTrue else {
+                          loadWord(at: cursor) == .literalTrue else {
                         throw DeserializationError.invalidLiteral
                     }
                     cursor += 4
                     push(.bool(true))
                 case .lowercaseF:
                     guard end - cursor >= 5,
-                          loadWord(cursor + 1) == .literalFalseSuffix else {
+                          loadWord(at: cursor + 1) == .literalFalseSuffix else {
                         throw DeserializationError.invalidLiteral
                     }
                     cursor += 5
                     push(.bool(false))
                 case .lowercaseN:
                     guard end - cursor >= 4,
-                          loadWord(cursor) == .literalNull else {
+                          loadWord(at: cursor) == .literalNull else {
                         throw DeserializationError.invalidLiteral
                     }
                     cursor += 4
@@ -148,7 +148,7 @@ extension JSON {
                 }
 
                 while frameCount > 0 {
-                    whitespace()
+                    skipWhitespace()
                     guard cursor < end else {
                         throw DeserializationError.unexpectedEndOfInput
                     }
@@ -156,7 +156,7 @@ extension JSON {
                     cursor += 1
                     if frames[frameCount - 1].keyStart < 0 {
                         if separator == .comma {
-                            whitespace()
+                            skipWhitespace()
                             continue document
                         }
                         guard separator == .rightBracket else {
@@ -177,7 +177,7 @@ extension JSON {
                 break
             }
 
-            whitespace()
+            skipWhitespace()
             guard cursor == end else {
                 throw DeserializationError.invalidJSON
             }
@@ -295,8 +295,8 @@ extension JSON {
         }
 
         @inline(__always)
-        private mutating func pushKeyID(
-            _ id: UInt32
+        private mutating func push(
+            keyID id: UInt32
         ) {
             if keyIDCount == keyIDCapacity {
                 growKeyIDs()
@@ -319,8 +319,8 @@ extension JSON {
         }
 
         @inline(__always)
-        private mutating func pushFrame(
-            _ frame: Frame
+        private mutating func push(
+            frame: Frame
         ) {
             if frameCount == frameCapacity {
                 growFrames()
@@ -344,18 +344,18 @@ extension JSON {
 
         @inline(__always)
         private mutating func reserveScratch(
-            _ capacity: Int
+            withCapacity capacity: Int
         ) -> UnsafeMutablePointer<UInt8> {
             if let scratch,
                capacity <= scratchCapacity {
                 return scratch
             }
-            return growScratch(capacity)
+            return growScratch(withCapacity: capacity)
         }
 
         @inline(never)
         private mutating func growScratch(
-            _ capacity: Int
+            withCapacity capacity: Int
         ) -> UnsafeMutablePointer<UInt8> {
             let newCapacity = max(
                 capacity,
@@ -376,7 +376,7 @@ extension JSON {
         }
 
         @inline(__always)
-        private mutating func whitespace() {
+        private mutating func skipWhitespace() {
             if requireMinified {
                 return
             }
@@ -426,15 +426,15 @@ extension JSON {
 
         @inline(__always)
         private func loadWord(
-            _ position: UnsafePointer<UInt8>
+            at position: UnsafePointer<UInt8>
         ) -> UInt32 {
             UInt32(littleEndian: UnsafeRawPointer(position).loadUnaligned(as: UInt32.self))
         }
 
         @inline(__always)
         private func scanPlain(
-            _ from: UnsafePointer<UInt8>,
-            _ seen: inout UInt64
+            from: UnsafePointer<UInt8>,
+            seen: inout UInt64
         ) -> UnsafePointer<UInt8> {
             var position = from
             if end - position >= 8 {
@@ -510,7 +510,7 @@ extension JSON {
         }
 
         @inline(__always)
-        private func str(
+        private func makeString(
             _ bytes: UnsafePointer<UInt8>,
             _ count: Int,
             _ seen: UInt64
@@ -568,26 +568,26 @@ extension JSON {
             let content = cursor
             var seen: UInt64 = 0
             let stop = scanPlain(
-                content,
-                &seen
+                from: content,
+                seen: &seen
             )
             guard stop < end else {
                 throw DeserializationError.unexpectedEndOfInput
             }
             if stop.pointee == .quote {
                 cursor = stop + 1
-                return try str(
+                return try makeString(
                     content,
                     stop - content,
                     seen
                 )
             }
             let count = try decodeEscapes(
-                content,
-                stop,
-                &seen
+                from: content,
+                firstStop: stop,
+                seen: &seen
             )
-            return try str(
+            return try makeString(
                 scratch.unsafelyUnwrapped,
                 count,
                 seen
@@ -596,23 +596,23 @@ extension JSON {
 
         @inline(__always)
         private mutating func parseKey() throws {
-            whitespace()
+            skipWhitespace()
             guard cursor < end, cursor.pointee == .quote else {
                 throw DeserializationError.missingObjectKey
             }
             let content = cursor + 1
             var seen: UInt64 = 0
             let stop = scanPlain(
-                content,
-                &seen
+                from: content,
+                seen: &seen
             )
             guard stop < end else {
                 throw DeserializationError.unexpectedEndOfInput
             }
             if stop.pointee == .quote {
                 cursor = stop + 1
-                try pushKeyID(
-                    intern(
+                try push(
+                    keyID: intern(
                         content,
                         stop - content,
                         seen,
@@ -621,12 +621,12 @@ extension JSON {
                 )
             } else {
                 let count = try decodeEscapes(
-                    content,
-                    stop,
-                    &seen
+                    from: content,
+                    firstStop: stop,
+                    seen: &seen
                 )
-                try pushKeyID(
-                    intern(
+                try push(
+                    keyID: intern(
                         scratch.unsafelyUnwrapped,
                         count,
                         seen,
@@ -634,27 +634,27 @@ extension JSON {
                     )
                 )
             }
-            whitespace()
+            skipWhitespace()
             guard cursor < end,
                   cursor.pointee == .colon else {
                 throw DeserializationError.expectedColon
             }
             cursor += 1
-            whitespace()
+            skipWhitespace()
         }
 
         @inline(never)
         private mutating func decodeEscapes(
-            _ content: UnsafePointer<UInt8>,
-            _ firstStop: UnsafePointer<UInt8>,
-            _ seen: inout UInt64
+            from content: UnsafePointer<UInt8>,
+            firstStop: UnsafePointer<UInt8>,
+            seen: inout UInt64
         ) throws -> Int {
             var written = 0
             var run = content
             var position = firstStop
             while true {
                 let length = position - run
-                let buffer = reserveScratch(written + length + 4)
+                let buffer = reserveScratch(withCapacity: written + length + 4)
                 (buffer + written).update(
                     from: run,
                     count: length
@@ -698,7 +698,7 @@ extension JSON {
                     buffer[written] = .tab
                     written += 1
                 case .lowercaseU:
-                    let first = try parseHex(&position)
+                    let first = try parseHex(at: &position)
                     var scalar = first
                     if first >= .highSurrogateStart,
                        first <= .highSurrogateEnd {
@@ -708,7 +708,7 @@ extension JSON {
                             throw DeserializationError.invalidUnicode
                         }
                         position += 2
-                        let second = try parseHex(&position)
+                        let second = try parseHex(at: &position)
                         guard second >= .lowSurrogateStart,
                               second <= .lowSurrogateEnd else {
                             throw DeserializationError.invalidUnicode
@@ -728,7 +728,7 @@ extension JSON {
 
         @inline(__always)
         private func parseHex(
-            _ position: inout UnsafePointer<UInt8>
+            at position: inout UnsafePointer<UInt8>
         ) throws -> UInt32 {
             var value: UInt32 = 0
             for _ in 0..<4 {
@@ -794,7 +794,7 @@ extension JSON {
             _ hash: UInt32,
             owned: Bool
         ) throws -> UInt32 {
-            let string = try str(
+            let string = try makeString(
                 bytes,
                 count,
                 seen
