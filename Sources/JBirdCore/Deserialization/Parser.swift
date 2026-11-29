@@ -1240,6 +1240,7 @@ extension UInt64 {
 
 }
 
+@available(macOS 14.0, macCatalyst 17.0, iOS 17.0, watchOS 10.0, tvOS 17.0, visionOS 2.0, *)
 @inline(__always)
 private func stops(
     in word: UInt64
@@ -1250,6 +1251,7 @@ private func stops(
     return (control | ((quoted &- .ones) & ~quoted) | ((escaped &- .ones) & ~escaped)) & .highBits
 }
 
+@available(macOS 14.0, macCatalyst 17.0, iOS 17.0, watchOS 10.0, tvOS 17.0, visionOS 2.0, *)
 @inline(__always)
 private func is_whitespace(
     _ byte: UInt8
@@ -1257,6 +1259,7 @@ private func is_whitespace(
     byte <= .space && (UInt64.whitespaceMask >> UInt64(byte)) & 1 != 0
 }
 
+@available(macOS 14.0, macCatalyst 17.0, iOS 17.0, watchOS 10.0, tvOS 17.0, visionOS 2.0, *)
 @inline(__always)
 private func encode_scalar(
     _ scalar: UInt32,
@@ -1284,6 +1287,7 @@ private func encode_scalar(
     return 4
 }
 
+@available(macOS 14.0, macCatalyst 17.0, iOS 17.0, watchOS 10.0, tvOS 17.0, visionOS 2.0, *)
 @inline(__always)
 private func hash_key(
     _ bytes: UnsafePointer<UInt8>,
@@ -1329,6 +1333,7 @@ private func hash_key(
     return UInt32(truncatingIfNeeded: hash)
 }
 
+@available(macOS 14.0, macCatalyst 17.0, iOS 17.0, watchOS 10.0, tvOS 17.0, visionOS 2.0, *)
 private func allocate_slots(
     _ capacity: Int
 ) -> UnsafeMutablePointer<JSON.Parser.KeySlot> {
@@ -1338,6 +1343,7 @@ private func allocate_slots(
     return memory.assumingMemoryBound(to: JSON.Parser.KeySlot.self)
 }
 
+@available(macOS 14.0, macCatalyst 17.0, iOS 17.0, watchOS 10.0, tvOS 17.0, visionOS 2.0, *)
 @inline(__always)
 private func fill_values(
     _ values: inout JSON.Object.Values,
@@ -1350,6 +1356,7 @@ private func fill_values(
     }
 }
 
+@available(macOS 14.0, macCatalyst 17.0, iOS 17.0, watchOS 10.0, tvOS 17.0, visionOS 2.0, *)
 @inline(__always)
 private func decimal_to_double(
     _ mantissa: UInt64,
@@ -1378,6 +1385,7 @@ private func decimal_to_double(
     return slow_double(mantissa, exponent, truncated, text, count)
 }
 
+@available(macOS 14.0, macCatalyst 17.0, iOS 17.0, watchOS 10.0, tvOS 17.0, visionOS 2.0, *)
 @inline(never)
 private func slow_double(
     _ mantissa: UInt64,
@@ -1413,6 +1421,7 @@ private func slow_double(
     return value
 }
 
+@available(macOS 14.0, macCatalyst 17.0, iOS 17.0, watchOS 10.0, tvOS 17.0, visionOS 2.0, *)
 private func eisel_lemire(
     _ mantissa: UInt64,
     _ exponent: Int
