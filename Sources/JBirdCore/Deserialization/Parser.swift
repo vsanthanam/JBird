@@ -48,13 +48,13 @@ extension JSON {
             omitNullValues = options.contains(.omitNullValues)
             omitNullObjectValues = omitNullValues || options.contains(.omitNullKeys)
 
-            valueCapacity = Self.initialValueCapacity
+            valueCapacity = .initialValueCapacity
             values = .allocate(capacity: valueCapacity)
-            keyIDCapacity = Self.initialKeyIDCapacity
+            keyIDCapacity = .initialKeyIDCapacity
             keyIDs = .allocate(capacity: keyIDCapacity)
-            frameCapacity = Self.initialFrameCapacity
+            frameCapacity = .initialFrameCapacity
             frames = .allocate(capacity: frameCapacity)
-            slotCapacity = Self.initialSlotCapacity
+            slotCapacity = .initialSlotCapacity
             slots = allocate_slots(slotCapacity)
         }
 
@@ -215,16 +215,6 @@ extension JSON {
 
         }
 
-        private static let exponentClamp = 100_000
-        private static let maxShapes = 256
-        private static let shapeSlots = 512
-        private static let appendedArrayLimit = 32
-        private static let initialValueCapacity = 64
-        private static let initialKeyIDCapacity = 64
-        private static let initialFrameCapacity = 32
-        private static let initialSlotCapacity = 64
-        private static let minimumScratchCapacity = 256
-
         private let end: UnsafePointer<UInt8>
         private var cursor: UnsafePointer<UInt8>
         private let maxDepth: Int
@@ -369,7 +359,7 @@ extension JSON {
             let newCapacity = max(
                 capacity,
                 scratchCapacity * 2,
-                Self.minimumScratchCapacity
+                .minimumScratchCapacity
             )
             let grown = UnsafeMutablePointer<UInt8>.allocate(capacity: newCapacity)
             if let scratch {
@@ -383,8 +373,6 @@ extension JSON {
             scratchCapacity = newCapacity
             return grown
         }
-
-        // MARK: - Whitespace
 
         @inline(__always)
         private mutating func whitespace() {
@@ -764,8 +752,6 @@ extension JSON {
             return value
         }
 
-        // MARK: - Keys
-
         @inline(__always)
         private mutating func intern(
             _ bytes: UnsafePointer<UInt8>,
@@ -861,8 +847,6 @@ extension JSON {
             slotCapacity = capacity
         }
 
-        // MARK: - Containers
-
         @inline(__always)
         private mutating func closeArray() {
             frameCount &-= 1
@@ -870,7 +854,7 @@ extension JSON {
             let count = valueCount - first
             let source = values + first
             var array: [JSON]
-            if count <= Self.appendedArrayLimit {
+            if count <= .appendedArrayLimit {
                 array = []
                 array.reserveCapacity(count)
                 for index in 0..<count {
@@ -943,7 +927,7 @@ extension JSON {
 
             if canUseShape,
                object.count == count,
-               shapeCount < Self.maxShapes {
+               shapeCount < .maxShapes {
                 cacheShape(signature, ids, count, object)
             }
             push(.object(object))
@@ -993,7 +977,7 @@ extension JSON {
             guard shapeCount > 0 else {
                 return nil
             }
-            let mask = Self.shapeSlots &- 1
+            let mask = .shapeSlots &- 1
             var index = Int(truncatingIfNeeded: signature >> 40) & mask
             while let shape = shapes[index] {
                 if shape.ids.count == count {
@@ -1050,10 +1034,10 @@ extension JSON {
             if shapes.isEmpty {
                 shapes = ContiguousArray(
                     repeating: nil,
-                    count: Self.shapeSlots
+                    count: .shapeSlots
                 )
             }
-            let mask = Self.shapeSlots &- 1
+            let mask = .shapeSlots &- 1
             var index = Int(truncatingIfNeeded: signature >> 40) & mask
             while shapes[index] != nil {
                 index = (index &+ 1) & mask
@@ -1061,8 +1045,6 @@ extension JSON {
             shapes[index] = shape
             shapeCount += 1
         }
-
-        // MARK: - Numbers
 
         @inline(__always)
         private mutating func parseNumber() throws -> JSON {
@@ -1150,7 +1132,7 @@ extension JSON {
                     guard digit <= 9 else {
                         break
                     }
-                    if explicitExponent < Self.exponentClamp {
+                    if explicitExponent < .exponentClamp {
                         explicitExponent = explicitExponent * 10 + Int(digit)
                     }
                     position += 1
@@ -1194,6 +1176,20 @@ extension JSON {
         }
 
     }
+
+}
+
+extension Int {
+
+    fileprivate static let exponentClamp = 100_000
+    fileprivate static let maxShapes = 256
+    fileprivate static let shapeSlots = 512
+    fileprivate static let appendedArrayLimit = 32
+    fileprivate static let initialValueCapacity = 64
+    fileprivate static let initialKeyIDCapacity = 64
+    fileprivate static let initialFrameCapacity = 32
+    fileprivate static let initialSlotCapacity = 64
+    fileprivate static let minimumScratchCapacity = 25
 
 }
 
