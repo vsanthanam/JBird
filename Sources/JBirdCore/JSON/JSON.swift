@@ -1353,20 +1353,50 @@ public enum JSON: Equatable, Hashable, Sendable, ExpressibleByBooleanLiteral, Ex
 
     /// A textual representation of the JSON value.
     public var description: String {
-        switch self {
-        case let .bool(bool):
-            bool.description
-        case let .number(number):
-            number.description
-        case let .array(array):
-            array.description
-        case let .object(object):
-            object.description
-        case let .string(string):
-            string.description
-        case .null:
-            "null"
+        var description = ""
+        var pending = [DescriptionItem.value(self)]
+        while let item = pending.popLast() {
+            switch item {
+            case let .text(text):
+                description += text
+            case let .value(.bool(bool)):
+                description += bool.description
+            case let .value(.number(number)):
+                description += number.description
+            case let .value(.string(string)):
+                description += string
+            case .value(.null):
+                description += "null"
+            case let .value(.array(array)):
+                description += "["
+                pending.append(.text("]"))
+                let start = pending.count
+                for element in array {
+                    if pending.count > start {
+                        pending.append(.text(", "))
+                    }
+                    pending.append(.value(element))
+                }
+                pending[start...].reverse()
+            case let .value(.object(object)):
+                guard !object.isEmpty else {
+                    description += "[:]"
+                    continue
+                }
+                description += "["
+                pending.append(.text("]"))
+                let start = pending.count
+                for (key, value) in object {
+                    if pending.count > start {
+                        pending.append(.text(", "))
+                    }
+                    pending.append(.text(key.debugDescription + ": "))
+                    pending.append(.value(value))
+                }
+                pending[start...].reverse()
+            }
         }
+        return description
     }
 
     // MARK: - Encodable
@@ -1447,6 +1477,11 @@ public enum JSON: Equatable, Hashable, Sendable, ExpressibleByBooleanLiteral, Ex
     }
 
     // MARK: - Private
+
+    private enum DescriptionItem {
+        case value(JSON)
+        case text(String)
+    }
 
     private struct Field: CodingKey {
 

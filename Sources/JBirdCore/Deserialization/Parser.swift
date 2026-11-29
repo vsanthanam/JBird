@@ -58,6 +58,13 @@ extension JSON {
             slots = allocate_slots(slotCapacity)
         }
 
+        @_transparent
+        private func cancel() throws {
+            if cancellable {
+                try Task.checkCancellation()
+            }
+        }
+
         consuming func parse() throws -> JSON {
             parseByteOrderMark()
 
@@ -79,9 +86,7 @@ extension JSON {
                     try push(.string(parseString()))
                 case .leftBrace:
                     cursor += 1
-                    if cancellable {
-                        try Task.checkCancellation()
-                    }
+                    try cancel()
                     whitespace()
                     if cursor < end,
                        cursor.pointee == .rightBrace {
@@ -99,9 +104,7 @@ extension JSON {
                     }
                 case .leftBracket:
                     cursor += 1
-                    if cancellable {
-                        try Task.checkCancellation()
-                    }
+                    try cancel()
                     whitespace()
                     if cursor < end,
                        cursor.pointee == .rightBracket {
@@ -178,9 +181,7 @@ extension JSON {
             guard cursor == end else {
                 throw DeserializationError.invalidJSON
             }
-            if cancellable {
-                try Task.checkCancellation()
-            }
+            try cancel()
             valueCount = 0
             return values.move()
         }

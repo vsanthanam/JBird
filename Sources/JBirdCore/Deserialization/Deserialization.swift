@@ -45,13 +45,16 @@ extension JSON {
 
     /// The default recursion depth limit
     ///
-    /// This is calculated based on the memory profile of the system upon the first invocation of a deserialization operation.
+    /// The limit bounds how deeply arrays and objects can be nested in a document. Deserialization itself does not recurse,
+    /// but comparing, hashing, serializing, and releasing the resulting value do, and use stack space in proportion to its depth.
+    ///
+    /// This is calculated based on the default thread stack size of the system upon the first invocation of a deserialization operation.
     /// Subsequent invocations will use the same limit to avoid recalculating it again.
     ///
     /// You can alter this behavior in two ways:
     /// - By calling ``JSON/withRecursionDepthLimit(_:operation:)-8riei`` to set a custom limit for the current task
     /// - By providing the ``JSON/DeserializationOptions/ignoreRecursionDepthLimit`` option when deserializing JSON
-    public static let defaultRecursionDepthLimit: size_t = calculateMaxDepth()
+    public static let defaultRecursionDepthLimit: Int = calculateMaxDepth()
 
     /// The default input size limit
     ///
@@ -61,7 +64,7 @@ extension JSON {
     /// You can alter this behavior in two ways:
     /// - By calling ``JSON/withInputSizeLimit(_:operation:)-2sm2h`` to set a custom limit for the current task
     /// - By providing the ``JSON/DeserializationOptions/ignoreInputSizeLimit`` option when deserializing JSON
-    public static let defaultInputSizeLimit: size_t = calculateMaxInputSize()
+    public static let defaultInputSizeLimit: Int = calculateMaxInputSize()
 
     /// Perform the provided operation with a custom recursion depth limit
     ///
@@ -79,7 +82,7 @@ extension JSON {
     ///   - operation: The operation to perform
     /// - Returns: The return value of the operation
     public static func withRecursionDepthLimit<T>(
-        _ limit: size_t,
+        _ limit: Int,
         operation: () throws -> T
     ) rethrows -> T {
         assert(
@@ -110,7 +113,7 @@ extension JSON {
             ///   - operation: The operation to perform
             /// - Returns: The return value of the operation
             public static func withRecursionDepthLimit<T>(
-                _ limit: size_t,
+                _ limit: Int,
                 operation: () async throws -> T
             ) async rethrows -> T {
                 assert(
@@ -139,7 +142,7 @@ extension JSON {
             ///   - operation: The operation to perform
             /// - Returns: The return value of the operation
             public nonisolated(nonsending) static func withRecursionDepthLimit<T>(
-                _ limit: size_t,
+                _ limit: Int,
                 operation: () async throws -> T
             ) async rethrows -> T {
                 assert(
@@ -170,7 +173,7 @@ extension JSON {
         ///   - operation: The operation to perform
         /// - Returns: The return value of the operation
         public static func withRecursionDepthLimit<T>(
-            _ limit: size_t,
+            _ limit: Int,
             isolation: isolated (any Actor)? = #isolation,
             operation: () async throws -> T
         ) async rethrows -> T {
@@ -334,7 +337,10 @@ extension JSON {
         for data: Data,
         options: DeserializationOptions = .default
     ) throws -> JSON {
-        try SynchronousDeserialization.parse(data, options)
+        try SynchronousDeserialization.deserialize(
+            data,
+            options
+        )
     }
 
     #if hasFeature(NonisolatedNonsendingByDefault)
@@ -350,7 +356,10 @@ extension JSON {
             _ data: Data,
             options: DeserializationOptions = .default
         ) async throws -> JSON {
-            try await AsynchronousDeserialization.parseAsync(data, options)
+            try await AsynchronousDeserialization.deserialize(
+                data,
+                options
+            )
         }
     #else
         /// Create a typed JSON value from a JSON string, asynchronously
@@ -364,7 +373,10 @@ extension JSON {
             _ data: Data,
             options: DeserializationOptions = .default
         ) async throws -> JSON {
-            try await AsynchronousDeserialization.parseAsync(data, options)
+            try await AsynchronousDeserialization.deserialize(
+                data,
+                options
+            )
         }
     #endif
 
@@ -407,118 +419,113 @@ extension JSON {
     #endif
 
     @TaskLocal
-    private static var recursionDepthLimit: size_t = defaultRecursionDepthLimit
+    private static var recursionDepthLimit: Int = defaultRecursionDepthLimit
 
     @TaskLocal
-    private static var inputSizeLimit: size_t = defaultInputSizeLimit
+    private static var inputSizeLimit: Int = defaultInputSizeLimit
 
     private enum AsynchronousDeserialization {
 
         #if hasFeature(NonisolatedNonsendingByDefault)
-            static func parseAsync(
+            static func deserialize(
                 _ data: Data,
                 _ options: DeserializationOptions
             ) async throws -> JSON {
-                try NativeDeserialization.parse(
+                try parse(
                     data,
                     options,
-                    cancellable: true
+                    true
                 )
             }
         #else
-            nonisolated(nonsending) static func parseAsync(
+            nonisolated(nonsending) static func deserialize(
                 _ data: Data,
                 _ options: DeserializationOptions
             ) async throws -> JSON {
-                try NativeDeserialization.parse(
+                try parse(
                     data,
                     options,
-                    cancellable: true
+                    true
                 )
             }
         #endif
 
     }
 
-    enum NativeDeserialization {
-
-        static func parse(
-            _ data: Data,
-            _ options: DeserializationOptions,
-            cancellable: Bool
-        ) throws -> JSON {
-            if inputSizeLimit != 0,
-               !options.contains(.ignoreInputSizeLimit),
-               data.count > inputSizeLimit {
-                throw DeserializationError.inputSizeLimitExceeded
-            }
-            let maxDepth = options.contains(.ignoreRecursionDepthLimit) ? 0 : recursionDepthLimit
-            let json = try data.withUnsafeBytes { buffer in
-                guard let start = buffer.baseAddress?.assumingMemoryBound(to: UInt8.self) else {
-                    throw DeserializationError.invalidJSON
-                }
-                let parser = Parser(
-                    start,
-                    buffer.count,
-                    options,
-                    maxDepth,
-                    cancellable
-                )
-                return try parser.parse()
-            }
-            if !options.contains(.fragmentsAllowed) {
-                switch json {
-                case .array, .object:
-                    return json
-                case .bool, .null, .number, .string:
-                    throw DeserializationError.illegalFragment
-                }
-            }
-            if options.contains(.omitNullValues),
-               json.isNull {
-                throw DeserializationError.illegalFragment
-            }
-            return json
-        }
-
-    }
-
     private enum SynchronousDeserialization {
 
-        @inline(__always)
-        static func parse(
+        static func deserialize(
             _ data: Data,
             _ options: DeserializationOptions
         ) throws -> JSON {
-            try NativeDeserialization.parse(
+            try parse(
                 data,
                 options,
-                cancellable: false
+                false
             )
         }
 
     }
 
+    private static func parse(
+        _ data: Data,
+        _ options: DeserializationOptions,
+        _ cancellable: Bool
+    ) throws -> JSON {
+        if inputSizeLimit != 0,
+           !options.contains(.ignoreInputSizeLimit),
+           data.count > inputSizeLimit {
+            throw DeserializationError.inputSizeLimitExceeded
+        }
+        let maxDepth = options.contains(.ignoreRecursionDepthLimit) ? 0 : recursionDepthLimit
+        let json = try data.withUnsafeBytes { buffer in
+            guard let start = buffer.baseAddress?.assumingMemoryBound(to: UInt8.self) else {
+                throw DeserializationError.invalidJSON
+            }
+            let parser = Parser(
+                start,
+                buffer.count,
+                options,
+                maxDepth,
+                cancellable
+            )
+            return try parser.parse()
+        }
+        if !options.contains(.fragmentsAllowed) {
+            switch json {
+            case .array, .object:
+                return json
+            case .bool, .null, .number, .string:
+                throw DeserializationError.illegalFragment
+            }
+        }
+        if options.contains(.omitNullValues),
+           json.isNull {
+            throw DeserializationError.illegalFragment
+        }
+        return json
+    }
+
     #if os(Windows)
         @inline(__always)
-        private static func calculateMaxDepth() -> size_t {
+        private static func calculateMaxDepth() -> Int {
             var low: ULONG_PTR = 0
             var high: ULONG_PTR = 0
             GetCurrentThreadStackLimits(&low, &high)
 
-            let stackBytes = size_t(high &- low)
+            let stackBytes = Int(high &- low)
             return min(1024, max(16, stackBytes / 512))
         }
 
     #elseif os(WASI) || arch(wasm32)
         @inline(__always)
-        private static func calculateMaxDepth() -> size_t {
+        private static func calculateMaxDepth() -> Int {
             // There is no way to do this on Web Assembly. Makes sense.
             256
         }
     #else
         @inline(__always)
-        private static func calculateMaxDepth() -> size_t {
+        private static func calculateMaxDepth() -> Int {
             // Allocated rather than created with `pthread_attr_t()`, which `MemberImportVisibility` rejects on Linux.
             let attr = UnsafeMutablePointer<pthread_attr_t>.allocate(capacity: 1)
             defer {
@@ -535,9 +542,9 @@ extension JSON {
         }
     #endif
 
-    private static func calculateMaxInputSize() -> size_t {
+    private static func calculateMaxInputSize() -> Int {
         let physicalMemory = Double(ProcessInfo.processInfo.physicalMemory)
-        let cap = size_t(physicalMemory * 0.01)
+        let cap = Int(physicalMemory * 0.01)
         return min(max(cap, 1 * 1024 * 1024), 50 * 1024 * 1024)
     }
 
