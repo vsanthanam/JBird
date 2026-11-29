@@ -467,50 +467,11 @@ extension JSON {
             _ data: Data,
             _ options: DeserializationOptions
         ) throws -> JSON {
-            if inputSizeLimit != 0, !options.contains(.ignoreInputSizeLimit), data.count > inputSizeLimit {
-                throw DeserializationError.inputSizeLimitExceeded
-            }
-
-            var jsonValue: OpaquePointer?
-            let result = data.withUnsafeBytes { buffer in
-                json_parse(
-                    buffer.baseAddress?.assumingMemoryBound(to: UInt8.self),
-                    buffer.count,
-                    &jsonValue,
-                    options.contains(.allowByteOrderMark),
-                    options.contains(.requireMinified),
-                    options.contains(.requireUniqueKeys),
-                    !options.contains(.allowInvalidUTF8),
-                    options.contains(.ignoreRecursionDepthLimit) ? 0 : recursionDepthLimit
-                )
-            }
-
-            defer {
-                json_free(jsonValue)
-            }
-
-            guard result == JSON_NO_ERROR else {
-                throw DeserializationError(result)
-            }
-
-            guard let jsonValue else {
-                throw DeserializationError.unknown
-            }
-
-            var materializer = Materializer(root: jsonValue, options: options)
-            let json = try materializer.materialize(jsonValue)
-            if !options.contains(.fragmentsAllowed) {
-                switch json {
-                case .array, .object:
-                    return json
-                case .bool, .null, .number, .string:
-                    throw DeserializationError.illegalFragment
-                }
-            }
-            if options.contains(.omitNullValues), json.isNull {
-                throw DeserializationError.illegalFragment
-            }
-            return json
+            try NativeDeserialization.parse(
+                data,
+                options,
+                cancellable: false
+            )
         }
 
     }
