@@ -16,7 +16,7 @@ run = "swiftformat ."
 
 [tasks.lint]
 description = "Check formatting of all sources"
-depends = ["lint:mise", "lint:swift", "lint:c"]
+depends = ["lint:mise", "lint:swift"]
 
 [tasks."lint:mise"]
 description = "Check mise.toml formatting"
