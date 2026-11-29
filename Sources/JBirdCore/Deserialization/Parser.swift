@@ -555,11 +555,19 @@ extension JSON {
         ) throws {
             let utf8 = string.utf8
             let matches = utf8.count == count && utf8.withContiguousStorageIfAvailable { buffer in
-                memcmp(
-                    buffer.baseAddress,
-                    bytes,
-                    count
-                ) == 0
+                #if canImport(Darwin)
+                    memcmp(
+                        buffer.baseAddress,
+                        bytes,
+                        count
+                    ) == 0
+                #else
+                    memcmp(
+                        buffer.baseAddress.unsafelyUnwrapped,
+                        bytes,
+                        count
+                    ) == 0
+                #endif
             } ?? utf8.elementsEqual(UnsafeBufferPointer(start: bytes, count: count))
             guard matches else {
                 throw DeserializationError.invalidUnicode
@@ -990,7 +998,19 @@ extension JSON {
             while let shape = shapes[index] {
                 if shape.ids.count == count {
                     let matches = shape.ids.withUnsafeBufferPointer { buffer in
-                        memcmp(buffer.baseAddress, ids, count &* 4) == 0
+                        #if canImport(Darwin)
+                            memcmp(
+                                buffer.baseAddress,
+                                ids,
+                                count &* 4
+                            ) == 0
+                        #else
+                            memcmp(
+                                buffer.baseAddress.unsafelyUnwrapped,
+                                ids,
+                                count &* 4
+                            ) == 0
+                        #endif
                     }
                     if matches {
                         return shape
