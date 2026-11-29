@@ -34,10 +34,10 @@ extension JSON {
 
     // MARK: - API
 
-    /// Precalculate the default recursion and depth limits
+    /// Precalculate the default recursion depth and input size limits
     ///
     /// Calling this method ahead of your first deserialization operation will marginally improve performance
-    /// - Note: If you have already performed on deserialization operation, or if you have already called this method once before, this method is a no-op
+    /// - Note: If you have already performed a deserialization operation, or if you have already called this method once before, this method is a no-op
     public static func warmLimits() {
         _ = defaultRecursionDepthLimit
         _ = defaultInputSizeLimit
@@ -344,11 +344,11 @@ extension JSON {
     }
 
     #if hasFeature(NonisolatedNonsendingByDefault)
-        /// Create a typed JSON value from a JSON string, asynchronously
+        /// Create a typed JSON value from a UTF-8 encoded byte buffer, asynchronously
         ///
         /// Use this method if you need to be able to cancel the deserialization after you start it. This can be useful when deserializing large payloads.
         /// - Parameters:
-        ///   - data: The JSON string
+        ///   - data: The byte buffer
         ///   - options: The deserialization options
         /// - Returns: The typed JSON value
         @concurrent
@@ -362,11 +362,11 @@ extension JSON {
             )
         }
     #else
-        /// Create a typed JSON value from a JSON string, asynchronously
+        /// Create a typed JSON value from a UTF-8 encoded byte buffer, asynchronously
         ///
         /// Use this method if you need to be able to cancel the deserialization after you start it. This can be useful when deserializing large payloads.
         /// - Parameters:
-        ///   - data: The JSON string
+        ///   - data: The byte buffer
         ///   - options: The deserialization options
         /// - Returns: The typed JSON value
         public static func deserialize(
@@ -381,11 +381,11 @@ extension JSON {
     #endif
 
     #if hasFeature(NonisolatedNonsendingByDefault)
-        /// Create a typed JSON value from a UTF-8 encoded byte buffer, asynchronously
+        /// Create a typed JSON value from a JSON string, asynchronously
         ///
         /// Use this method if you need to be able to cancel the deserialization after you start it. This can be useful when deserializing large payloads.
         /// - Parameters:
-        ///   - string: The byte buffer
+        ///   - string: The JSON string
         ///   - options: The deserialization options
         /// - Returns: The typed JSON value
         public static func deserialize(
@@ -399,11 +399,11 @@ extension JSON {
             )
         }
     #else
-        /// Create a typed JSON value from a UTF-8 encoded byte buffer, asynchronously
+        /// Create a typed JSON value from a JSON string, asynchronously
         ///
         /// Use this method if you need to be able to cancel the deserialization after you start it. This can be useful when deserializing large payloads.
         /// - Parameters:
-        ///   - string: The byte buffer
+        ///   - string: The JSON string
         ///   - options: The deserialization options
         /// - Returns: The typed JSON value
         public nonisolated(nonsending) static func deserialize(

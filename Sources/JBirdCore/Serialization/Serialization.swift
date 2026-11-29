@@ -55,10 +55,7 @@ extension JSON {
         options: SerializationOptions = .default
     ) throws -> String {
         let data = try data(from: json, options: options)
-        guard let string = String(data: data, encoding: .utf8) else {
-            throw SerializationError.stringMaterialization
-        }
-        return string
+        return String(decoding: data, as: UTF8.self)
     }
 
     #if hasFeature(NonisolatedNonsendingByDefault)
@@ -105,10 +102,7 @@ extension JSON {
             options: SerializationOptions = .default
         ) async throws -> String {
             let data = try await serialize(value, options: options)
-            guard let string = String(data: data, encoding: .utf8) else {
-                throw SerializationError.stringMaterialization
-            }
-            return string
+            return String(decoding: data, as: UTF8.self)
         }
     #else
         /// Create a Swift string from a typed JSON value
@@ -121,10 +115,7 @@ extension JSON {
             options: SerializationOptions = .default
         ) async throws -> String {
             let data = try await serialize(value, options: options)
-            guard let string = String(data: data, encoding: .utf8) else {
-                throw SerializationError.stringMaterialization
-            }
-            return string
+            return String(decoding: data, as: UTF8.self)
         }
     #endif
 

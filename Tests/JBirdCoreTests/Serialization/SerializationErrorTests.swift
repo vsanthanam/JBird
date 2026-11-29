@@ -35,7 +35,4 @@ func serializationErrorDescriptions() {
     let illegalFragment = JSON.SerializationError.illegalFragment
     #expect(illegalFragment.description == "Attemped to serialize a JSON fragment without required `fragmentsAllowed` option")
 
-    let stringMaterialization = JSON.SerializationError.stringMaterialization
-    #expect(stringMaterialization.description == "Couldn't convert JSON bytes into a Swift string")
-
 }
