@@ -4,7 +4,7 @@ A blazing fast, type-safe library for working with JSON in Swift
 
 ## Overview
 
-JBird provides a modern, Swift-first approach to JSON processing that eliminates the verbosity and type-casting chains common with Foundation's `JSONSerialization`. Built on a a heavily optimized high performance parsing engine, JBird offers both speed and safety through a comprehensive type system that represents JSON values as Swift enums.
+JBird provides a modern, Swift-first approach to JSON processing that eliminates the verbosity and type-casting chains common with Foundation's `JSONSerialization`. Built on a fast parser written entirely in Swift, JBird offers both speed and safety through a comprehensive type system that represents JSON values as Swift enums.
 
 The library is designed around the central `JSON` enum which safely represents all JSON value types: objects, arrays, strings, numbers, booleans, and null. This approach provides compile-time safety while maintaining runtime performance, making JSON manipulation both safer and more ergonomic.
 

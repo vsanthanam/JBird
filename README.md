@@ -17,7 +17,7 @@ Between the Standard Library and Foundation, Swift developers have two standard 
 - `JSONSerialization` returns values of type `Any`. You must cast and unwrap each value before it can be used.
 - `Codable` is type-safe. But your Swift types must have the same structure as the JSON document. It is difficult to read one field from a document that has no matching Swift type.
 
-JBird a complete, standardized way to work with JSON documents in Swift that solves both of these issues, and then some. It stores a JSON document as a Swift value of type `JSON`. You can read, move through, and change this value directly. The compiler checks the types at each step.
+JBird is a complete, standardized way to work with JSON documents in Swift that solves both of these issues, and then some. It stores a JSON document as a Swift value of type `JSON`. You can read, move through, and change this value directly. The compiler checks the types at each step. A fast parser written in Swift reads the document into this value.
 
 JBird can also convert a `JSON` value to and from your own Swift types. This includes an encoder and a decoder that you can use in place of `JSONEncoder` and `JSONDecoder`.
 
@@ -231,7 +231,7 @@ For additional installation instructions, see [the documentation](https://www.us
 
 ## Performance
 
-JBird is designed with performance and memory efficiency in mind, with benchmarks showing it to be one of the fastest JSON parsers available for Swift. The core parsing engine is heavily optimized, making it significantly faster than most Swift alternatives.
+JBird is designed with performance and memory efficiency in mind, with benchmarks showing it to be one of the fastest JSON parsers available for Swift. The parser works in a single pass, building the `JSON` value directly with no intermediate tree. It scans strings and whitespace with SIMD, and reuses keys and object layouts that repeat within a document.
 
 On realistic JSON documents ranging from 64KB to 5MB, in both minified and pretty-printed formats, JBird compares favorably to other popular Swift JSON parsing libraries:
 
