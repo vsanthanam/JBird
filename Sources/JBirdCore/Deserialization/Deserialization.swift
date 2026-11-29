@@ -337,7 +337,7 @@ extension JSON {
         for data: Data,
         options: DeserializationOptions = .default
     ) throws -> JSON {
-        try SynchronousDeserialization.deserialize(
+        try parse(
             data,
             options
         )
@@ -351,15 +351,19 @@ extension JSON {
         ///   - data: The byte buffer
         ///   - options: The deserialization options
         /// - Returns: The typed JSON value
+        @available(*, deprecated, message: "Managed asynchronous deserialization is no longer supported.")
         @concurrent
         public static func deserialize(
             _ data: Data,
             options: DeserializationOptions = .default
         ) async throws -> JSON {
-            try await AsynchronousDeserialization.deserialize(
+            try Task.checkCancellation()
+            let json = try parse(
                 data,
                 options
             )
+            try Task.checkCancellation()
+            return json
         }
     #else
         /// Create a typed JSON value from a UTF-8 encoded byte buffer, asynchronously
@@ -369,14 +373,18 @@ extension JSON {
         ///   - data: The byte buffer
         ///   - options: The deserialization options
         /// - Returns: The typed JSON value
+        @available(*, deprecated, message: "Managed asynchronous deserialization is no longer supported.")
         public static func deserialize(
             _ data: Data,
             options: DeserializationOptions = .default
         ) async throws -> JSON {
-            try await AsynchronousDeserialization.deserialize(
+            try Task.checkCancellation()
+            let json = try parse(
                 data,
                 options
             )
+            try Task.checkCancellation()
+            return json
         }
     #endif
 
@@ -388,6 +396,7 @@ extension JSON {
         ///   - string: The JSON string
         ///   - options: The deserialization options
         /// - Returns: The typed JSON value
+        @available(*, deprecated, message: "Managed asynchronous deserialization is no longer supported.")
         public static func deserialize(
             _ string: String,
             options: DeserializationOptions = .default
@@ -406,6 +415,7 @@ extension JSON {
         ///   - string: The JSON string
         ///   - options: The deserialization options
         /// - Returns: The typed JSON value
+        @available(*, deprecated, message: "Managed asynchronous deserialization is no longer supported.")
         public nonisolated(nonsending) static func deserialize(
             _ string: String,
             options: DeserializationOptions = .default
@@ -424,53 +434,9 @@ extension JSON {
     @TaskLocal
     private static var inputSizeLimit: Int = defaultInputSizeLimit
 
-    private enum AsynchronousDeserialization {
-
-        #if hasFeature(NonisolatedNonsendingByDefault)
-            static func deserialize(
-                _ data: Data,
-                _ options: DeserializationOptions
-            ) async throws -> JSON {
-                try parse(
-                    data,
-                    options,
-                    true
-                )
-            }
-        #else
-            nonisolated(nonsending) static func deserialize(
-                _ data: Data,
-                _ options: DeserializationOptions
-            ) async throws -> JSON {
-                try parse(
-                    data,
-                    options,
-                    true
-                )
-            }
-        #endif
-
-    }
-
-    private enum SynchronousDeserialization {
-
-        static func deserialize(
-            _ data: Data,
-            _ options: DeserializationOptions
-        ) throws -> JSON {
-            try parse(
-                data,
-                options,
-                false
-            )
-        }
-
-    }
-
     private static func parse(
         _ data: Data,
         _ options: DeserializationOptions,
-        _ cancellable: Bool
     ) throws -> JSON {
         if inputSizeLimit != 0,
            !options.contains(.ignoreInputSizeLimit),
@@ -487,7 +453,6 @@ extension JSON {
                 buffer.count,
                 options,
                 maxDepth,
-                cancellable
             )
             return try parser.parse()
         }
