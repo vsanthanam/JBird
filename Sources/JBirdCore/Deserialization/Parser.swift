@@ -31,11 +31,11 @@ extension JSON {
     struct Parser: ~Copyable {
 
         init(
-            start: UnsafePointer<UInt8>,
-            count: Int,
-            options: DeserializationOptions,
-            maxDepth: Int,
-            cancellable: Bool
+            _ start: UnsafePointer<UInt8>,
+            _ count: Int,
+            _ options: DeserializationOptions,
+            _ maxDepth: Int,
+            _ cancellable: Bool
         ) {
             end = start + count
             cursor = start
@@ -55,31 +55,13 @@ extension JSON {
             frameCapacity = 32
             frames = .allocate(capacity: frameCapacity)
             slotCapacity = 64
-            slots = Self.allocateSlots(slotCapacity)
-        }
-
-        deinit {
-            values.deinitialize(count: valueCount)
-            values.deallocate()
-            keyIDs.deallocate()
-            frames.deallocate()
-            slots.deallocate()
-            scratch?.deallocate()
-            stamps?.deallocate()
-            for bytes in ownedKeyBytes {
-                bytes.deallocate()
-            }
+            slots = allocate_slots(slotCapacity)
         }
 
         mutating func parse() throws -> JSON {
-            if allowByteOrderMark,
-               end - cursor >= 3,
-               cursor[0] == 0xEF,
-               cursor[1] == 0xBB,
-               cursor[2] == 0xBF {
-                cursor += 3
-            }
-            skipWhitespace()
+            parseByteOrderMark()
+
+            whitespace()
 
             document: while true {
                 guard cursor < end else {
@@ -92,17 +74,17 @@ extension JSON {
 
                 let byte = cursor.pointee
                 switch byte {
-                case Self.quote:
+                case .quote:
                     cursor += 1
                     try push(.string(parseString()))
-                case Self.leftBrace:
+                case .leftBrace:
                     cursor += 1
                     if cancellable {
                         try Task.checkCancellation()
                     }
-                    skipWhitespace()
+                    whitespace()
                     if cursor < end,
-                       cursor.pointee == Self.rightBrace {
+                       cursor.pointee == .rightBrace {
                         cursor += 1
                         push(.object([:]))
                     } else {
@@ -115,14 +97,14 @@ extension JSON {
                         try parseKey()
                         continue document
                     }
-                case Self.leftBracket:
+                case .leftBracket:
                     cursor += 1
                     if cancellable {
                         try Task.checkCancellation()
                     }
-                    skipWhitespace()
+                    whitespace()
                     if cursor < end,
-                       cursor.pointee == Self.rightBracket {
+                       cursor.pointee == .rightBracket {
                         cursor += 1
                         push(.array([]))
                     } else {
@@ -155,34 +137,35 @@ extension JSON {
                     }
                     cursor += 4
                     pushNull()
-                case 0x2D, 0x30...0x39:
+                case 0x2D,
+                     0x30...0x39:
                     try push(parseNumber())
                 default:
                     throw DeserializationError.invalidCharacter
                 }
 
                 while frameCount > 0 {
-                    skipWhitespace()
+                    whitespace()
                     guard cursor < end else {
                         throw DeserializationError.unexpectedEndOfInput
                     }
                     let separator = cursor.pointee
                     cursor += 1
                     if frames[frameCount - 1].keyStart < 0 {
-                        if separator == Self.comma {
-                            skipWhitespace()
+                        if separator == .comma {
+                            whitespace()
                             continue document
                         }
-                        guard separator == Self.rightBracket else {
+                        guard separator == .rightBracket else {
                             throw DeserializationError.expectedCommaOrBracket
                         }
                         closeArray()
                     } else {
-                        if separator == Self.comma {
+                        if separator == .comma {
                             try parseKey()
                             continue document
                         }
-                        guard separator == Self.rightBrace else {
+                        guard separator == .rightBrace else {
                             throw DeserializationError.expectedCommaOrBrace
                         }
                         try closeObject()
@@ -191,7 +174,7 @@ extension JSON {
                 break
             }
 
-            skipWhitespace()
+            whitespace()
             guard cursor == end else {
                 throw DeserializationError.invalidJSON
             }
@@ -207,7 +190,7 @@ extension JSON {
             var keyStart: Int
         }
 
-        private struct KeySlot {
+        fileprivate struct KeySlot {
             var bytes: UnsafePointer<UInt8>?
             var count: Int
             var hash: UInt32
@@ -232,18 +215,6 @@ extension JSON {
 
         }
 
-        private static let quote: UInt8 = 0x22
-        private static let backslash: UInt8 = 0x5C
-        private static let leftBrace: UInt8 = 0x7B
-        private static let rightBrace: UInt8 = 0x7D
-        private static let leftBracket: UInt8 = 0x5B
-        private static let rightBracket: UInt8 = 0x5D
-        private static let comma: UInt8 = 0x2C
-        private static let colon: UInt8 = 0x3A
-        private static let ones: UInt64 = 0x0101_0101_0101_0101
-        private static let highBits: UInt64 = 0x8080_8080_8080_8080
-        private static let mantissaLimit: UInt64 = 1_000_000_000_000_000_000
-        private static let clingerMaxMantissa: UInt64 = 1 << 53
         private static let exponentClamp = 100_000
         private static let maxShapes = 256
         private static let shapeSlots = 512
@@ -282,9 +253,18 @@ extension JSON {
         private var shapes = ContiguousArray<Shape?>()
         private var shapeCount = 0
 
-        // MARK: - Stacks
+        @inline(always)
+        private mutating func parseByteOrderMark() {
+            if allowByteOrderMark,
+               end - cursor >= 3,
+               cursor[0] == 0xEF,
+               cursor[1] == 0xBB,
+               cursor[2] == 0xBF {
+                cursor += 3
+            }
+        }
 
-        @inline(__always)
+        @inline(always)
         private mutating func push(
             _ value: consuming JSON
         ) {
@@ -295,7 +275,7 @@ extension JSON {
             valueCount &+= 1
         }
 
-        @inline(__always)
+        @inline(always)
         private mutating func pushNull() {
             if frameCount > 0,
                frames[frameCount - 1].keyStart < 0,
@@ -318,7 +298,7 @@ extension JSON {
             valueCapacity = capacity
         }
 
-        @inline(__always)
+        @inline(always)
         private mutating func pushKeyID(
             _ id: UInt32
         ) {
@@ -342,7 +322,7 @@ extension JSON {
             keyIDCapacity = capacity
         }
 
-        @inline(__always)
+        @inline(always)
         private mutating func pushFrame(
             _ frame: Frame
         ) {
@@ -366,7 +346,7 @@ extension JSON {
             frameCapacity = capacity
         }
 
-        @inline(__always)
+        @inline(always)
         private mutating func reserveScratch(
             _ capacity: Int
         ) -> UnsafeMutablePointer<UInt8> {
@@ -401,25 +381,18 @@ extension JSON {
 
         // MARK: - Whitespace
 
-        @inline(__always)
-        private static func isWhitespace(
-            _ byte: UInt8
-        ) -> Bool {
-            byte <= 0x20 && ((0x1_0000_2600 as UInt64) >> UInt64(byte)) & 1 != 0
-        }
-
-        @inline(__always)
-        private mutating func skipWhitespace() {
+        @inline(always)
+        private mutating func whitespace() {
             if requireMinified {
                 return
             }
             guard cursor < end,
-                  Self.isWhitespace(cursor.pointee) else {
+                  is_whitespace(cursor.pointee) else {
                 return
             }
             cursor += 1
             guard cursor < end,
-                  Self.isWhitespace(cursor.pointee) else {
+                  is_whitespace(cursor.pointee) else {
                 return
             }
             cursor = skipLongWhitespace(cursor + 1)
@@ -450,32 +423,21 @@ extension JSON {
                 }
                 position += 16
             }
-            while position < end, Self.isWhitespace(position.pointee) {
+            while position < end,
+                  is_whitespace(position.pointee) {
                 position += 1
             }
             return position
         }
 
-        @inline(__always)
+        @inline(always)
         private func loadWord(
             _ position: UnsafePointer<UInt8>
         ) -> UInt32 {
             UInt32(littleEndian: UnsafeRawPointer(position).loadUnaligned(as: UInt32.self))
         }
 
-        // MARK: - Strings
-
-        @inline(__always)
-        private static func stops(
-            in word: UInt64
-        ) -> UInt64 {
-            let control = (word &- ones &* 0x20) & ~word
-            let quoted = word ^ (ones &* 0x22)
-            let escaped = word ^ (ones &* 0x5C)
-            return (control | ((quoted &- ones) & ~quoted) | ((escaped &- ones) & ~escaped)) & highBits
-        }
-
-        @inline(__always)
+        @inline(always)
         private func scanPlain(
             _ from: UnsafePointer<UInt8>,
             _ seen: inout UInt64
@@ -483,7 +445,7 @@ extension JSON {
             var position = from
             if end - position >= 8 {
                 let word = UInt64(littleEndian: UnsafeRawPointer(position).loadUnaligned(as: UInt64.self))
-                let stops = Self.stops(in: word)
+                let stops = stops(in: word)
                 if stops != 0 {
                     let offset = stops.trailingZeroBitCount >> 3
                     seen |= word & ((1 << UInt64(offset &* 8)) &- 1)
@@ -491,11 +453,14 @@ extension JSON {
                 }
                 seen |= word
                 position += 8
-                return scanLongPlain(position, &seen)
+                return scanLongPlain(
+                    position,
+                    &seen
+                )
             }
             while position < end {
                 let byte = position.pointee
-                if byte == Self.quote || byte == Self.backslash || byte < 0x20 {
+                if byte == .quote || byte == .backslash || byte < 0x20 {
                     return position
                 }
                 seen |= UInt64(byte)
@@ -511,8 +476,8 @@ extension JSON {
         ) -> UnsafePointer<UInt8> {
             var position = from
             var seenChunks = SIMD16<UInt8>(repeating: 0)
-            let quote = SIMD16<UInt8>(repeating: Self.quote)
-            let backslash = SIMD16<UInt8>(repeating: Self.backslash)
+            let quote = SIMD16<UInt8>(repeating: .quote)
+            let backslash = SIMD16<UInt8>(repeating: .backslash)
             let space = SIMD16<UInt8>(repeating: 0x20)
             while end - position >= 16 {
                 let chunk = UnsafeRawPointer(position).loadUnaligned(as: SIMD16<UInt8>.self)
@@ -523,11 +488,14 @@ extension JSON {
                 seenChunks |= chunk
                 position += 16
             }
-            let seenLanes = unsafeBitCast(seenChunks, to: SIMD2<UInt64>.self)
+            let seenLanes = unsafeBitCast(
+                seenChunks,
+                to: SIMD2<UInt64>.self
+            )
             seen |= seenLanes[0] | seenLanes[1]
             while end - position >= 8 {
                 let word = UInt64(littleEndian: UnsafeRawPointer(position).loadUnaligned(as: UInt64.self))
-                let stops = Self.stops(in: word)
+                let stops = stops(in: word)
                 if stops != 0 {
                     let offset = stops.trailingZeroBitCount >> 3
                     seen |= word & ((1 << UInt64(offset &* 8)) &- 1)
@@ -538,7 +506,7 @@ extension JSON {
             }
             while position < end {
                 let byte = position.pointee
-                if byte == Self.quote || byte == Self.backslash || byte < 0x20 {
+                if byte == .quote || byte == .backslash || byte < 0x20 {
                     return position
                 }
                 seen |= UInt64(byte)
@@ -547,8 +515,8 @@ extension JSON {
             return position
         }
 
-        @inline(__always)
-        private func makeString(
+        @inline(always)
+        private func str(
             _ bytes: UnsafePointer<UInt8>,
             _ count: Int,
             _ seen: UInt64
@@ -563,8 +531,13 @@ extension JSON {
                 )
                 return count
             }
-            if seen & Self.highBits != 0, validateUTF8 {
-                try validate(string, bytes, count)
+            if seen & .highBits != 0,
+               validateUTF8 {
+                try validate(
+                    string,
+                    bytes,
+                    count
+                )
             }
             return string
         }
@@ -577,54 +550,95 @@ extension JSON {
         ) throws {
             let utf8 = string.utf8
             let matches = utf8.count == count && utf8.withContiguousStorageIfAvailable { buffer in
-                memcmp(buffer.baseAddress, bytes, count) == 0
+                memcmp(
+                    buffer.baseAddress,
+                    bytes,
+                    count
+                ) == 0
             } ?? utf8.elementsEqual(UnsafeBufferPointer(start: bytes, count: count))
             guard matches else {
                 throw DeserializationError.invalidUnicode
             }
         }
 
-        @inline(__always)
+        @inline(always)
         private mutating func parseString() throws -> String {
             let content = cursor
             var seen: UInt64 = 0
-            let stop = scanPlain(content, &seen)
+            let stop = scanPlain(
+                content,
+                &seen
+            )
             guard stop < end else {
                 throw DeserializationError.unexpectedEndOfInput
             }
-            if stop.pointee == Self.quote {
+            if stop.pointee == .quote {
                 cursor = stop + 1
-                return try makeString(content, stop - content, seen)
+                return try str(
+                    content,
+                    stop - content,
+                    seen
+                )
             }
-            let count = try decodeEscapes(content, stop, &seen)
-            return try makeString(scratch.unsafelyUnwrapped, count, seen)
+            let count = try decodeEscapes(
+                content,
+                stop,
+                &seen
+            )
+            return try str(
+                scratch.unsafelyUnwrapped,
+                count,
+                seen
+            )
         }
 
-        @inline(__always)
+        @inline(always)
         private mutating func parseKey() throws {
-            skipWhitespace()
-            guard cursor < end, cursor.pointee == Self.quote else {
+            whitespace()
+            guard cursor < end, cursor.pointee == .quote else {
                 throw DeserializationError.missingObjectKey
             }
             let content = cursor + 1
             var seen: UInt64 = 0
-            let stop = scanPlain(content, &seen)
+            let stop = scanPlain(
+                content,
+                &seen
+            )
             guard stop < end else {
                 throw DeserializationError.unexpectedEndOfInput
             }
-            if stop.pointee == Self.quote {
+            if stop.pointee == .quote {
                 cursor = stop + 1
-                try pushKeyID(intern(content, stop - content, seen, owned: false))
+                try pushKeyID(
+                    intern(
+                        content,
+                        stop - content,
+                        seen,
+                        owned: false
+                    )
+                )
             } else {
-                let count = try decodeEscapes(content, stop, &seen)
-                try pushKeyID(intern(scratch.unsafelyUnwrapped, count, seen, owned: true))
+                let count = try decodeEscapes(
+                    content,
+                    stop,
+                    &seen
+                )
+                try pushKeyID(
+                    intern(
+                        scratch.unsafelyUnwrapped,
+                        count,
+                        seen,
+                        owned: true
+                    )
+                )
             }
-            skipWhitespace()
-            guard cursor < end, cursor.pointee == Self.colon else {
+            whitespace()
+            guard cursor < end,
+                  cursor.pointee == .colon else {
                 throw DeserializationError.expectedColon
             }
             cursor += 1
-            skipWhitespace()
+            whitespace()
         }
 
         @inline(never)
@@ -639,18 +653,21 @@ extension JSON {
             while true {
                 let length = position - run
                 let buffer = reserveScratch(written + length + 4)
-                (buffer + written).update(from: run, count: length)
+                (buffer + written).update(
+                    from: run,
+                    count: length
+                )
                 written += length
 
                 guard position < end else {
                     throw DeserializationError.unexpectedEndOfInput
                 }
                 let byte = position.pointee
-                if byte == Self.quote {
+                if byte == .quote {
                     cursor = position + 1
                     return written
                 }
-                guard byte == Self.backslash else {
+                guard byte == .backslash else {
                     throw DeserializationError.invalidString
                 }
                 position += 1
@@ -681,20 +698,24 @@ extension JSON {
                 case 0x75:
                     let first = try parseHex(&position)
                     var scalar = first
-                    if first >= 0xD800, first <= 0xDBFF {
-                        guard end - position >= 2, position[0] == Self.backslash, position[1] == 0x75 else {
+                    if first >= 0xD800,
+                       first <= 0xDBFF {
+                        guard end - position >= 2,
+                              position[0] == .backslash,
+                              position[1] == 0x75 else {
                             throw DeserializationError.invalidUnicode
                         }
                         position += 2
                         let second = try parseHex(&position)
-                        guard second >= 0xDC00, second <= 0xDFFF else {
+                        guard second >= 0xDC00,
+                              second <= 0xDFFF else {
                             throw DeserializationError.invalidUnicode
                         }
                         scalar = 0x10000 + (((first & 0x3FF) << 10) | (second & 0x3FF))
                     } else if first >= 0xDC00, first <= 0xDFFF {
                         throw DeserializationError.invalidUnicode
                     }
-                    written += Self.encode(scalar, into: buffer + written)
+                    written += encode_scalar(scalar, into: buffer + written)
                 default:
                     throw DeserializationError.invalidEscape
                 }
@@ -703,7 +724,7 @@ extension JSON {
             }
         }
 
-        @inline(__always)
+        @inline(always)
         private func parseHex(
             _ position: inout UnsafePointer<UInt8>
         ) throws -> UInt32 {
@@ -730,73 +751,19 @@ extension JSON {
             return value
         }
 
-        @inline(__always)
-        private static func encode(
-            _ scalar: UInt32,
-            into buffer: UnsafeMutablePointer<UInt8>
-        ) -> Int {
-            if scalar <= 0x7F {
-                buffer[0] = UInt8(truncatingIfNeeded: scalar)
-                return 1
-            }
-            if scalar <= 0x7FF {
-                buffer[0] = UInt8(truncatingIfNeeded: 0xC0 | (scalar >> 6))
-                buffer[1] = UInt8(truncatingIfNeeded: 0x80 | (scalar & 0x3F))
-                return 2
-            }
-            if scalar <= 0xFFFF {
-                buffer[0] = UInt8(truncatingIfNeeded: 0xE0 | (scalar >> 12))
-                buffer[1] = UInt8(truncatingIfNeeded: 0x80 | ((scalar >> 6) & 0x3F))
-                buffer[2] = UInt8(truncatingIfNeeded: 0x80 | (scalar & 0x3F))
-                return 3
-            }
-            buffer[0] = UInt8(truncatingIfNeeded: 0xF0 | (scalar >> 18))
-            buffer[1] = UInt8(truncatingIfNeeded: 0x80 | ((scalar >> 12) & 0x3F))
-            buffer[2] = UInt8(truncatingIfNeeded: 0x80 | ((scalar >> 6) & 0x3F))
-            buffer[3] = UInt8(truncatingIfNeeded: 0x80 | (scalar & 0x3F))
-            return 4
-        }
-
         // MARK: - Keys
 
-        @inline(__always)
-        private static func hash(
-            _ bytes: UnsafePointer<UInt8>,
-            _ count: Int
-        ) -> UInt32 {
-            var hash = UInt64(truncatingIfNeeded: count) &* 0x9E37_79B9_7F4A_7C15
-            var position = UnsafeRawPointer(bytes)
-            var remaining = count
-            while remaining >= 8 {
-                hash = (hash ^ position.loadUnaligned(as: UInt64.self)) &* 0xFF51_AFD7_ED55_8CCD
-                hash ^= hash >> 29
-                position += 8
-                remaining -= 8
-            }
-            if remaining >= 4 {
-                let head = UInt64(position.loadUnaligned(as: UInt32.self))
-                let tail = UInt64(position.loadUnaligned(fromByteOffset: remaining - 4, as: UInt32.self))
-                hash = (hash ^ (head | (tail << 32))) &* 0xFF51_AFD7_ED55_8CCD
-            } else if remaining > 0 {
-                let head = UInt64(position.load(as: UInt8.self))
-                let middle = UInt64(position.load(fromByteOffset: remaining >> 1, as: UInt8.self))
-                let tail = UInt64(position.load(fromByteOffset: remaining - 1, as: UInt8.self))
-                hash = (hash ^ (head | (middle << 8) | (tail << 16))) &* 0xFF51_AFD7_ED55_8CCD
-            }
-            hash ^= hash >> 32
-            hash = hash &* 0xC4CE_B9FE_1A85_EC53
-            hash ^= hash >> 32
-            return UInt32(truncatingIfNeeded: hash)
-        }
-
-        @inline(__always)
+        @inline(always)
         private mutating func intern(
             _ bytes: UnsafePointer<UInt8>,
             _ count: Int,
             _ seen: UInt64,
             owned: Bool
         ) throws -> UInt32 {
-            let hash = Self.hash(bytes, count)
+            let hash = hash_key(
+                bytes,
+                count
+            )
             let mask = slotCapacity &- 1
             var index = Int(truncatingIfNeeded: hash) & mask
             while true {
@@ -804,12 +771,19 @@ extension JSON {
                 guard let existing = slot.bytes else {
                     break
                 }
-                if slot.hash == hash, slot.count == count, memcmp(existing, bytes, count) == 0 {
+                if slot.hash == hash, slot.count == count,
+                   memcmp(existing, bytes, count) == 0 {
                     return slot.id
                 }
                 index = (index &+ 1) & mask
             }
-            return try insertKey(bytes, count, seen, hash, owned: owned)
+            return try insertKey(
+                bytes,
+                count,
+                seen,
+                hash,
+                owned: owned
+            )
         }
 
         @inline(never)
@@ -820,11 +794,18 @@ extension JSON {
             _ hash: UInt32,
             owned: Bool
         ) throws -> UInt32 {
-            let string = try makeString(bytes, count, seen)
+            let string = try str(
+                bytes,
+                count,
+                seen
+            )
             var stored = bytes
             if owned {
                 let copy = UnsafeMutablePointer<UInt8>.allocate(capacity: max(count, 1))
-                copy.update(from: bytes, count: count)
+                copy.update(
+                    from: bytes,
+                    count: count
+                )
                 ownedKeyBytes.append(copy)
                 stored = UnsafePointer(copy)
             }
@@ -838,22 +819,18 @@ extension JSON {
             while slots[index].bytes != nil {
                 index = (index &+ 1) & mask
             }
-            slots[index] = KeySlot(bytes: stored, count: count, hash: hash, id: id)
+            slots[index] = KeySlot(
+                bytes: stored,
+                count: count,
+                hash: hash,
+                id: id
+            )
             return id
-        }
-
-        private static func allocateSlots(
-            _ capacity: Int
-        ) -> UnsafeMutablePointer<KeySlot> {
-            let size = capacity * MemoryLayout<KeySlot>.stride
-            let memory = UnsafeMutableRawPointer.allocate(byteCount: size, alignment: MemoryLayout<KeySlot>.alignment)
-            memset(memory, 0, size)
-            return memory.assumingMemoryBound(to: KeySlot.self)
         }
 
         private mutating func growSlots() {
             let capacity = slotCapacity * 2
-            let grown = Self.allocateSlots(capacity)
+            let grown = allocate_slots(capacity)
             let mask = capacity &- 1
             for index in 0..<slotCapacity {
                 let slot = slots[index]
@@ -873,7 +850,7 @@ extension JSON {
 
         // MARK: - Containers
 
-        @inline(__always)
+        @inline(always)
         private mutating func closeArray() {
             frameCount &-= 1
             let first = frames[frameCount].valueStart
@@ -902,8 +879,12 @@ extension JSON {
             let source = values + frame.valueStart
             let ids = keyIDs + frame.keyStart
 
-            if requireUniqueKeys, count > 1 {
-                try checkUnique(ids, count)
+            if requireUniqueKeys,
+               count > 1 {
+                try checkUnique(
+                    ids,
+                    count
+                )
             }
 
             frameCount &-= 1
@@ -920,7 +901,12 @@ extension JSON {
                 if let shape = shape(matching: signature, ids, count) {
                     var object = shape.template
                     shape.indices.withUnsafeBufferPointer { indices in
-                        Self.fill(&object.values, indices, source, count)
+                        fill_values(
+                            &object.values,
+                            indices,
+                            source,
+                            count
+                        )
                     }
                     push(.object(object))
                     return
@@ -942,22 +928,12 @@ extension JSON {
                 }
             }
 
-            if canUseShape, object.count == count, shapeCount < Self.maxShapes {
+            if canUseShape,
+               object.count == count,
+               shapeCount < Self.maxShapes {
                 cacheShape(signature, ids, count, object)
             }
             push(.object(object))
-        }
-
-        @inline(__always)
-        private static func fill(
-            _ values: inout Object.Values,
-            _ indices: UnsafeBufferPointer<Object.Index>,
-            _ source: UnsafeMutablePointer<JSON>,
-            _ count: Int
-        ) {
-            for index in 0..<count {
-                values[indices[index]] = (source + index).move()
-            }
         }
 
         private mutating func checkUnique(
@@ -965,11 +941,20 @@ extension JSON {
             _ count: Int
         ) throws {
             if stampCapacity < keys.count {
-                let capacity = max(keys.count, stampCapacity * 2)
+                let capacity = max(
+                    keys.count,
+                    stampCapacity * 2
+                )
                 let grown = UnsafeMutablePointer<Int>.allocate(capacity: capacity)
-                grown.initialize(repeating: 0, count: capacity)
+                grown.initialize(
+                    repeating: 0,
+                    count: capacity
+                )
                 if let stamps {
-                    grown.update(from: stamps, count: stampCapacity)
+                    grown.update(
+                        from: stamps,
+                        count: stampCapacity
+                    )
                     stamps.deallocate()
                 }
                 stamps = grown
@@ -986,7 +971,7 @@ extension JSON {
             }
         }
 
-        @inline(__always)
+        @inline(always)
         private func shape(
             matching signature: UInt64,
             _ ids: UnsafeMutablePointer<UInt32>,
@@ -1028,12 +1013,20 @@ extension JSON {
                 indices.append(template.index(forKey: keys[Int(ids[index])]).unsafelyUnwrapped)
             }
             let shape = Shape(
-                ids: [UInt32](UnsafeBufferPointer(start: ids, count: count)),
+                ids: [UInt32](
+                    UnsafeBufferPointer(
+                        start: ids,
+                        count: count
+                    )
+                ),
                 template: template,
                 indices: indices
             )
             if shapes.isEmpty {
-                shapes = ContiguousArray(repeating: nil, count: Self.shapeSlots)
+                shapes = ContiguousArray(
+                    repeating: nil,
+                    count: Self.shapeSlots
+                )
             }
             let mask = Self.shapeSlots &- 1
             var index = Int(truncatingIfNeeded: signature >> 40) & mask
@@ -1046,7 +1039,7 @@ extension JSON {
 
         // MARK: - Numbers
 
-        @inline(__always)
+        @inline(always)
         private mutating func parseNumber() throws -> JSON {
             var position = cursor
             var isNegative = false
@@ -1054,7 +1047,8 @@ extension JSON {
                 isNegative = true
                 position += 1
             }
-            guard position < end, position.pointee &- 0x30 <= 9 else {
+            guard position < end,
+                  position.pointee &- 0x30 <= 9 else {
                 throw DeserializationError.invalidNumber
             }
 
@@ -1066,7 +1060,8 @@ extension JSON {
 
             if position.pointee == 0x30 {
                 position += 1
-                if position < end, position.pointee &- 0x30 <= 9 {
+                if position < end,
+                   position.pointee &- 0x30 <= 9 {
                     throw DeserializationError.invalidNumber
                 }
             } else {
@@ -1075,7 +1070,7 @@ extension JSON {
                     guard digit <= 9 else {
                         break
                     }
-                    if mantissa < Self.mantissaLimit {
+                    if mantissa < .mantissaLimit {
                         mantissa = mantissa &* 10 &+ UInt64(digit)
                     } else {
                         exponent += 1
@@ -1087,10 +1082,12 @@ extension JSON {
                 }
             }
 
-            if position < end, position.pointee == 0x2E {
+            if position < end,
+               position.pointee == 0x2E {
                 isDouble = true
                 position += 1
-                guard position < end, position.pointee &- 0x30 <= 9 else {
+                guard position < end,
+                      position.pointee &- 0x30 <= 9 else {
                     throw DeserializationError.invalidNumber
                 }
                 while position < end {
@@ -1098,7 +1095,7 @@ extension JSON {
                     guard digit <= 9 else {
                         break
                     }
-                    if mantissa < Self.mantissaLimit {
+                    if mantissa < .mantissaLimit {
                         mantissa = mantissa &* 10 &+ UInt64(digit)
                         exponent -= 1
                     } else if digit != 0 {
@@ -1108,15 +1105,18 @@ extension JSON {
                 }
             }
 
-            if position < end, position.pointee | 0x20 == 0x65 {
+            if position < end,
+               position.pointee | 0x20 == 0x65 {
                 isDouble = true
                 position += 1
                 var exponentIsNegative = false
-                if position < end, position.pointee == 0x2B || position.pointee == 0x2D {
+                if position < end,
+                   position.pointee == 0x2B || position.pointee == 0x2D {
                     exponentIsNegative = position.pointee == 0x2D
                     position += 1
                 }
-                guard position < end, position.pointee &- 0x30 <= 9 else {
+                guard position < end,
+                      position.pointee &- 0x30 <= 9 else {
                     throw DeserializationError.invalidNumber
                 }
                 var explicitExponent = 0
@@ -1145,110 +1145,280 @@ extension JSON {
                 }
             }
 
-            let value = Self.double(mantissa, exponent, truncated, digits, position - digits)
+            let value = decimal_to_double(
+                mantissa,
+                exponent,
+                truncated,
+                digits,
+                position - digits
+            )
             return .number(Number(.double(isNegative ? -value : value)))
         }
 
-        @inline(__always)
-        private static func double(
-            _ mantissa: UInt64,
-            _ exponent: Int,
-            _ truncated: Bool,
-            _ text: UnsafePointer<UInt8>,
-            _ count: Int
-        ) -> Double {
-            if mantissa == 0 {
-                return 0
+        deinit {
+            values.deinitialize(count: valueCount)
+            values.deallocate()
+            keyIDs.deallocate()
+            frames.deallocate()
+            slots.deallocate()
+            scratch?.deallocate()
+            stamps?.deallocate()
+            for bytes in ownedKeyBytes {
+                bytes.deallocate()
             }
-            if !truncated, mantissa <= clingerMaxMantissa {
-                if exponent >= -22, exponent <= 22 {
-                    let value = Double(mantissa)
-                    return exponent < 0 ? value / ParserTables.powersOfTen[-exponent] : value * ParserTables.powersOfTen[exponent]
-                }
-                if exponent > 22, exponent <= 22 + 19 {
-                    let scale = ParserTables.integerPowersOfTen[exponent - 22]
-                    if mantissa <= clingerMaxMantissa / scale {
-                        return Double(mantissa * scale) * ParserTables.powersOfTen[22]
-                    }
-                }
-            }
-            return slowDouble(mantissa, exponent, truncated, text, count)
-        }
-
-        @inline(never)
-        private static func slowDouble(
-            _ mantissa: UInt64,
-            _ exponent: Int,
-            _ truncated: Bool,
-            _ text: UnsafePointer<UInt8>,
-            _ count: Int
-        ) -> Double {
-            if exponent < ParserTables.smallestPowerOfTen {
-                return 0
-            }
-            if exponent > ParserTables.largestPowerOfTen {
-                return .infinity
-            }
-            let value = eiselLemire(mantissa, exponent)
-            if truncated, value != eiselLemire(mantissa + 1, exponent) {
-                let string = String(decoding: UnsafeBufferPointer(start: text, count: count), as: UTF8.self)
-                return Double(string) ?? value
-            }
-            return value
-        }
-
-        private static func eiselLemire(
-            _ mantissa: UInt64,
-            _ exponent: Int
-        ) -> Double {
-            let leadingZeros = mantissa.leadingZeroBitCount
-            let normalized = mantissa << UInt64(leadingZeros)
-            let index = (exponent - ParserTables.smallestPowerOfTen) * 2
-            var (high, low) = normalized.multipliedFullWidth(by: ParserTables.powersOfFive[index])
-
-            if high & 0x1FF == 0x1FF {
-                let second = normalized.multipliedFullWidth(by: ParserTables.powersOfFive[index + 1])
-                low = low &+ second.high
-                if second.high > low {
-                    high &+= 1
-                }
-            }
-
-            let upperBit = high >> 63
-            let shift = upperBit + 9
-            var binaryMantissa = high >> shift
-            var power = ((217_706 * exponent) >> 16) + 63 + Int(upperBit) - leadingZeros + 1023
-
-            if power <= 0 {
-                if -power + 1 >= 64 {
-                    return 0
-                }
-                binaryMantissa >>= UInt64(-power + 1)
-                binaryMantissa += binaryMantissa & 1
-                binaryMantissa >>= 1
-                power = binaryMantissa < (1 << 52) ? 0 : 1
-                return Double(bitPattern: binaryMantissa | (UInt64(power) << 52))
-            }
-
-            if low <= 1, exponent >= -4, exponent <= 23, binaryMantissa & 3 == 1, (binaryMantissa << shift) == high {
-                binaryMantissa &= ~1
-            }
-
-            binaryMantissa += binaryMantissa & 1
-            binaryMantissa >>= 1
-
-            if binaryMantissa >= (2 << 52) {
-                binaryMantissa = 1 << 52
-                power += 1
-            }
-            binaryMantissa &= ~(1 << 52)
-
-            if power >= 2047 {
-                return .infinity
-            }
-            return Double(bitPattern: binaryMantissa | (UInt64(power) << 52))
         }
 
     }
 
+}
+
+extension UInt8 {
+
+    fileprivate static let quote: UInt8 = 0x22
+    fileprivate static let backslash: UInt8 = 0x5C
+    fileprivate static let leftBrace: UInt8 = 0x7B
+    fileprivate static let rightBrace: UInt8 = 0x7D
+    fileprivate static let leftBracket: UInt8 = 0x5B
+    fileprivate static let rightBracket: UInt8 = 0x5D
+    fileprivate static let comma: UInt8 = 0x2C
+    fileprivate static let colon: UInt8 = 0x3A
+
+}
+
+extension UInt64 {
+
+    fileprivate static let ones: UInt64 = 0x0101_0101_0101_0101
+    fileprivate static let highBits: UInt64 = 0x8080_8080_8080_8080
+    fileprivate static let mantissaLimit: UInt64 = 1_000_000_000_000_000_000
+    fileprivate static let clingerMaxMantissa: UInt64 = 1 << 53
+
+}
+
+@inline(always)
+private func stops(
+    in word: UInt64
+) -> UInt64 {
+    let control = (word &- .ones &* 0x20) & ~word
+    let quoted = word ^ (.ones &* 0x22)
+    let escaped = word ^ (.ones &* 0x5C)
+    return (control | ((quoted &- .ones) & ~quoted) | ((escaped &- .ones) & ~escaped)) & .highBits
+}
+
+@inline(always)
+private func is_whitespace(
+    _ byte: UInt8
+) -> Bool {
+    byte <= 0x20 && ((0x1_0000_2600 as UInt64) >> UInt64(byte)) & 1 != 0
+}
+
+@inline(always)
+private func encode_scalar(
+    _ scalar: UInt32,
+    into buffer: UnsafeMutablePointer<UInt8>
+) -> Int {
+    if scalar <= 0x7F {
+        buffer[0] = UInt8(truncatingIfNeeded: scalar)
+        return 1
+    }
+    if scalar <= 0x7FF {
+        buffer[0] = UInt8(truncatingIfNeeded: 0xC0 | (scalar >> 6))
+        buffer[1] = UInt8(truncatingIfNeeded: 0x80 | (scalar & 0x3F))
+        return 2
+    }
+    if scalar <= 0xFFFF {
+        buffer[0] = UInt8(truncatingIfNeeded: 0xE0 | (scalar >> 12))
+        buffer[1] = UInt8(truncatingIfNeeded: 0x80 | ((scalar >> 6) & 0x3F))
+        buffer[2] = UInt8(truncatingIfNeeded: 0x80 | (scalar & 0x3F))
+        return 3
+    }
+    buffer[0] = UInt8(truncatingIfNeeded: 0xF0 | (scalar >> 18))
+    buffer[1] = UInt8(truncatingIfNeeded: 0x80 | ((scalar >> 12) & 0x3F))
+    buffer[2] = UInt8(truncatingIfNeeded: 0x80 | ((scalar >> 6) & 0x3F))
+    buffer[3] = UInt8(truncatingIfNeeded: 0x80 | (scalar & 0x3F))
+    return 4
+}
+
+@inline(always)
+private func hash_key(
+    _ bytes: UnsafePointer<UInt8>,
+    _ count: Int
+) -> UInt32 {
+    var hash = UInt64(truncatingIfNeeded: count) &* 0x9E37_79B9_7F4A_7C15
+    var position = UnsafeRawPointer(bytes)
+    var remaining = count
+    while remaining >= 8 {
+        hash = (hash ^ position.loadUnaligned(as: UInt64.self)) &* 0xFF51_AFD7_ED55_8CCD
+        hash ^= hash >> 29
+        position += 8
+        remaining -= 8
+    }
+    if remaining >= 4 {
+        let head = UInt64(position.loadUnaligned(as: UInt32.self))
+        let tail = UInt64(
+            position.loadUnaligned(
+                fromByteOffset: remaining - 4,
+                as: UInt32.self
+            )
+        )
+        hash = (hash ^ (head | (tail << 32))) &* 0xFF51_AFD7_ED55_8CCD
+    } else if remaining > 0 {
+        let head = UInt64(position.load(as: UInt8.self))
+        let middle = UInt64(
+            position.load(
+                fromByteOffset: remaining >> 1,
+                as: UInt8.self
+            )
+        )
+        let tail = UInt64(
+            position.load(
+                fromByteOffset: remaining - 1,
+                as: UInt8.self
+            )
+        )
+        hash = (hash ^ (head | (middle << 8) | (tail << 16))) &* 0xFF51_AFD7_ED55_8CCD
+    }
+    hash ^= hash >> 32
+    hash = hash &* 0xC4CE_B9FE_1A85_EC53
+    hash ^= hash >> 32
+    return UInt32(truncatingIfNeeded: hash)
+}
+
+private func allocate_slots(
+    _ capacity: Int
+) -> UnsafeMutablePointer<JSON.Parser.KeySlot> {
+    let size = capacity * MemoryLayout<JSON.Parser.KeySlot>.stride
+    let memory = UnsafeMutableRawPointer.allocate(byteCount: size, alignment: MemoryLayout<JSON.Parser.KeySlot>.alignment)
+    memset(memory, 0, size)
+    return memory.assumingMemoryBound(to: JSON.Parser.KeySlot.self)
+}
+
+@inline(always)
+private func fill_values(
+    _ values: inout JSON.Object.Values,
+    _ indices: UnsafeBufferPointer<JSON.Object.Index>,
+    _ source: UnsafeMutablePointer<JSON>,
+    _ count: Int
+) {
+    for index in 0..<count {
+        values[indices[index]] = (source + index).move()
+    }
+}
+
+@inline(always)
+private func decimal_to_double(
+    _ mantissa: UInt64,
+    _ exponent: Int,
+    _ truncated: Bool,
+    _ text: UnsafePointer<UInt8>,
+    _ count: Int
+) -> Double {
+    if mantissa == 0 {
+        return 0
+    }
+    if !truncated,
+       mantissa <= .clingerMaxMantissa {
+        if exponent >= -22, exponent <= 22 {
+            let value = Double(mantissa)
+            return exponent < 0 ? value / ParserTables.powersOfTen[-exponent] : value * ParserTables.powersOfTen[exponent]
+        }
+        if exponent > 22,
+           exponent <= 22 + 19 {
+            let scale = ParserTables.integerPowersOfTen[exponent - 22]
+            if mantissa <= .clingerMaxMantissa / scale {
+                return Double(mantissa * scale) * ParserTables.powersOfTen[22]
+            }
+        }
+    }
+    return slow_double(mantissa, exponent, truncated, text, count)
+}
+
+@inline(never)
+private func slow_double(
+    _ mantissa: UInt64,
+    _ exponent: Int,
+    _ truncated: Bool,
+    _ text: UnsafePointer<UInt8>,
+    _ count: Int
+) -> Double {
+    if exponent < ParserTables.smallestPowerOfTen {
+        return 0
+    }
+    if exponent > ParserTables.largestPowerOfTen {
+        return .infinity
+    }
+    let value = eisel_lemire(
+        mantissa,
+        exponent
+    )
+    if truncated,
+       value != eisel_lemire(
+           mantissa + 1,
+           exponent
+       ) {
+        let string = String(
+            decoding: UnsafeBufferPointer(
+                start: text,
+                count: count
+            ),
+            as: UTF8.self
+        )
+        return Double(string) ?? value
+    }
+    return value
+}
+
+private func eisel_lemire(
+    _ mantissa: UInt64,
+    _ exponent: Int
+) -> Double {
+    let leadingZeros = mantissa.leadingZeroBitCount
+    let normalized = mantissa << UInt64(leadingZeros)
+    let index = (exponent - ParserTables.smallestPowerOfTen) * 2
+    var (high, low) = normalized.multipliedFullWidth(by: ParserTables.powersOfFive[index])
+
+    if high & 0x1FF == 0x1FF {
+        let second = normalized.multipliedFullWidth(by: ParserTables.powersOfFive[index + 1])
+        low = low &+ second.high
+        if second.high > low {
+            high &+= 1
+        }
+    }
+
+    let upperBit = high >> 63
+    let shift = upperBit + 9
+    var binaryMantissa = high >> shift
+    var power = ((217_706 * exponent) >> 16) + 63 + Int(upperBit) - leadingZeros + 1023
+
+    if power <= 0 {
+        if -power + 1 >= 64 {
+            return 0
+        }
+        binaryMantissa >>= UInt64(-power + 1)
+        binaryMantissa += binaryMantissa & 1
+        binaryMantissa >>= 1
+        power = binaryMantissa < (1 << 52) ? 0 : 1
+        return Double(bitPattern: binaryMantissa | (UInt64(power) << 52))
+    }
+
+    if low <= 1,
+       exponent >= -4,
+       exponent <= 23,
+       binaryMantissa & 3 == 1,
+       (binaryMantissa << shift) == high {
+        binaryMantissa &= ~1
+    }
+
+    binaryMantissa += binaryMantissa & 1
+    binaryMantissa >>= 1
+
+    if binaryMantissa >= (2 << 52) {
+        binaryMantissa = 1 << 52
+        power += 1
+    }
+    binaryMantissa &= ~(1 << 52)
+
+    if power >= 2047 {
+        return .infinity
+    }
+    return Double(bitPattern: binaryMantissa | (UInt64(power) << 52))
 }
