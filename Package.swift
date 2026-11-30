@@ -9,6 +9,18 @@ let swiftSettings: [SwiftSetting] = [
     .enableUpcomingFeature("MemberImportVisibility")
 ]
 
+#if canImport(Darwin)
+    let exclude: [String] = []
+    let resources: [Resource] = [
+        .process("PrivacyInfo.xcprivacy")
+    ]
+#else
+    let exclude: [String] = [
+        "PrivacyInfo.xcprivacy"
+    ]
+    let resources: [Resource] = []
+#endif
+
 let package = Package(
     name: "JBird",
     platforms: [
@@ -115,9 +127,8 @@ let package = Package(
                     )
                 )
             ],
-            resources: [
-                .process("PrivacyInfo.xcprivacy")
-            ],
+            exclude: exclude,
+            resources: resources,
             swiftSettings: swiftSettings
         ),
         .testTarget(
@@ -129,9 +140,8 @@ let package = Package(
         ),
         .target(
             name: "JBirdCore",
-            resources: [
-                .process("PrivacyInfo.xcprivacy")
-            ],
+            exclude: exclude,
+            resources: resources,
             swiftSettings: swiftSettings
         ),
         .testTarget(
@@ -146,9 +156,8 @@ let package = Package(
             dependencies: [
                 "JBirdCore"
             ],
-            resources: [
-                .process("PrivacyInfo.xcprivacy")
-            ],
+            exclude: exclude,
+            resources: resources,
             swiftSettings: swiftSettings
         ),
         .testTarget(
@@ -166,9 +175,8 @@ let package = Package(
                 "JBirdCore",
                 "JBirdBuilders"
             ],
-            resources: [
-                .process("PrivacyInfo.xcprivacy")
-            ],
+            exclude: exclude,
+            resources: resources,
             swiftSettings: swiftSettings
         ),
         .testTarget(
@@ -218,9 +226,8 @@ let package = Package(
             dependencies: [
                 "JBirdCore"
             ],
-            resources: [
-                .process("PrivacyInfo.xcprivacy")
-            ],
+            exclude: exclude,
+            resources: resources,
             swiftSettings: swiftSettings
         ),
         .testTarget(

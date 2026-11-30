@@ -575,7 +575,7 @@ jobs:
         # one flat directory alongside the Swift runtime and the NDK's libc++.
         run: |
           mkdir stage
-          cp -R .build/debug/*-test-runner .build/debug/*.so .build/debug/*.bundle .build/android-runtime/*.so stage/
+          cp -R .build/debug/*-test-runner .build/debug/*.so .build/android-runtime/*.so stage/
           cp "$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/x86_64-linux-android/libc++_shared.so" stage/
           adb push stage "$REMOTE_DIR"
           adb shell "chmod +x $REMOTE_DIR/*-test-runner"
