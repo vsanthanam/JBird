@@ -507,10 +507,15 @@ extension JSON {
         }
     #endif
 
-    private static func calculateMaxInputSize() -> Int {
-        let physicalMemory = Double(ProcessInfo.processInfo.physicalMemory)
-        let cap = Int(physicalMemory * 0.01)
+    static func inputSizeLimit(
+        forPhysicalMemory physicalMemory: UInt64
+    ) -> Int {
+        let cap = Int(clamping: physicalMemory / 100)
         return min(max(cap, 1 * 1024 * 1024), 50 * 1024 * 1024)
+    }
+
+    private static func calculateMaxInputSize() -> Int {
+        inputSizeLimit(forPhysicalMemory: ProcessInfo.processInfo.physicalMemory)
     }
 
 }
