@@ -21,6 +21,7 @@ import sys
 NAMES = {
     "foundation": "Foundation",
     "freddy": "Freddy",
+    "ikigajson": "IkigaJSON",
     "jbird": "JBird",
     "swiftyjson": "SwiftyJSON",
 }

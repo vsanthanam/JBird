@@ -62,7 +62,7 @@ The ``/JBirdCore/JSON`` type also features many collection-like APIs, such as ``
 
 #### Blazing Fast Performance
 
-JBird's parser is written in Swift and optimized for speed. It significantly outpaces Foundation's JSONSerialization, particularly with large JSON payloads. Benchmarks show JBird consistently outperforming other popular Swift JSON libraries like SwiftyJSON and Freddy as well, making it the ideal choice for performance-critical applications.
+JBird's parser is written in Swift and optimized for speed. It significantly outpaces Foundation's JSONSerialization, particularly with large JSON payloads. Benchmarks show JBird consistently outperforming other popular Swift JSON libraries like SwiftyJSON, Freddy, and IkigaJSON as well, making it the ideal choice for performance-critical applications.
 
 #### Modern Swift Features
 
