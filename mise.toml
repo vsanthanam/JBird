@@ -35,7 +35,7 @@ description = "Check formatting of all sources and build documentation, failing 
 depends = ["lint:*"]
 
 [tasks.benchmark]
-description = "Run the benchmark suite with the local checkout (usage: mise run benchmark [--library jbird|foundation|freddy|swiftyjson] [--filter <regex>])"
+description = "Run the benchmark suite with the local checkout (usage: mise run benchmark [--library jbird|foundation|freddy|swiftyjson|ikigajson] [--filter <regex>])"
 run = "./.scripts/benchmark run"
 
 [tasks."benchmark:compare"]
