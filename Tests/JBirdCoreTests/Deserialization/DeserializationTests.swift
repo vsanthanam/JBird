@@ -24,7 +24,7 @@
 // SOFTWARE.
 
 import Foundation
-import JBirdCore
+@testable import JBirdCore
 import Testing
 
 @Suite("Deserialization Tests")
@@ -1459,6 +1459,23 @@ struct DeserializationTests {
         #expect(JSON.defaultRecursionDepthLimit <= 1024)
         #expect(JSON.defaultInputSizeLimit >= 1024 * 1024)
         #expect(JSON.defaultInputSizeLimit <= 50 * 1024 * 1024)
+    }
+
+    @Test(
+        "Input size limit for physical memory",
+        arguments: [
+            (0, 1_048_576),
+            (67_108_864, 1_048_576),
+            (104_857_600, 1_048_576),
+            (1_073_741_824, 10_737_418),
+            (5_242_880_000, 52_428_800),
+            (17_179_869_184, 52_428_800),
+            (274_877_906_944, 52_428_800),
+            (UInt64.max, 52_428_800)
+        ] as [(UInt64, Int)]
+    )
+    func inputSizeLimitForPhysicalMemory(physicalMemory: UInt64, expected: Int) {
+        #expect(JSON.inputSizeLimit(forPhysicalMemory: physicalMemory) == expected)
     }
 
     @Suite("Duplicate Key Tests")
