@@ -54,6 +54,48 @@ struct NumberTests {
 
     }
 
+    @Test(
+        "Integer Is Not Equal To Unrepresentable Double",
+        arguments: [
+            0,
+            1,
+            -1,
+            Int.max,
+            Int.min
+        ],
+        [
+            0.5,
+            -0.5,
+            9_223_372_036_854_775_808.0,
+            -9_223_372_036_854_777_856.0,
+            1e300,
+            -1e300,
+            Double.greatestFiniteMagnitude,
+            Double.infinity,
+            -Double.infinity,
+            Double.nan
+        ]
+    )
+    func integerIsNotEqualToUnrepresentableDouble(integer: Int, double: Double) {
+        #expect(JSON.Number(integer) != JSON.Number(double))
+        #expect(JSON.Number(double) != JSON.Number(integer))
+    }
+
+    @Test("Integer Boundary Equivalence")
+    func integerBoundaryEquivalence() {
+        #expect(JSON.Number(Int.min) == JSON.Number(Double(Int.min)))
+        #expect(JSON.Number(Double(Int.min)) == JSON.Number(Int.min))
+        #expect(JSON.Number(0) == JSON.Number(-0.0))
+        #expect(JSON.Number(-0.0) == JSON.Number(0))
+    }
+
+    @Test("Documents With Out Of Range Numbers Compare Without Trapping")
+    func documentsWithOutOfRangeNumbersCompare() throws {
+        let small = try JSON.value(for: Data("[1]".utf8))
+        #expect(try small != JSON.value(for: Data("[1e300]".utf8)))
+        #expect(try JSON.value(for: Data("[9223372036854775808]".utf8)) != small)
+    }
+
     @Test("Literal Expressions")
     func literalExpressions() {
         let int: JSON.Number = 42
