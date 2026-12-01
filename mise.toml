@@ -1,12 +1,18 @@
 [tools]
 swiftformat = "0.64.7"
 xcbeautify = "3.2.1"
-ruff = "0.17.6"
 shfmt = "3.14.1"
 shellcheck = "0.11.0"
 actionlint = "1.7.12"
 node = "24.23.0"
 cspell = "10.6.0"
+uv = "0.13.11"
+"pipx:bump-my-version" = "1.8.4"
+"pipx:ruff" = "0.17.6"
+
+[tasks.bump]
+description = "Bump the release version"
+run = "bump-my-version bump"
 
 [tasks.format]
 description = "Format all sources"
@@ -31,6 +37,10 @@ run = "shfmt -i 4 -w .scripts"
 description = "Format Swift sources with SwiftFormat"
 run = "swiftformat ."
 
+[tasks."format:version"]
+description = "Update version strings to match .bumpversion.toml"
+run = 'bump-my-version replace --allow-dirty --new-version "$(bump-my-version show current_version)"'
+
 [tasks.lint]
 description = "Check formatting of all sources"
 depends = [
@@ -40,6 +50,7 @@ depends = [
   "lint:shell",
   "lint:spelling",
   "lint:swift",
+  "lint:version",
 ]
 
 [tasks."lint:actions"]
@@ -72,6 +83,10 @@ run = "swiftformat . --lint"
 [tasks."lint:docc"]
 description = "Build documentation and fail on warnings"
 run = "./.scripts/lint-docc"
+
+[tasks."lint:version"]
+description = "Checks that the project's SemVer constants are consistent and correct"
+run = "./.scripts/lint-version"
 
 [tasks."lint:all"]
 description = "Check formatting of all sources and build documentation, failing on warnings"
