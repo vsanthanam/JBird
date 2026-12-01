@@ -40,7 +40,7 @@ For more information, see the ``/JBirdMacros`` API reference.
 
 JBird includes drop-in replacements for Foundation's `JSONEncoder` and `JSONDecoder`. These implementations can be used with any `Codable`-conforming Swift type, but benefit from JBird's superior performance.
 
-For more informatin, see the ``/JBirdCodableSupport`` API reference.
+For more information, see the ``/JBirdCodableSupport`` API reference.
 
 ## Topics
 

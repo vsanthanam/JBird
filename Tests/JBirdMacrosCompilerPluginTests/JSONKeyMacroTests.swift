@@ -59,7 +59,7 @@ struct JSONKeyMacroTests {
                 """,
                 macroSpecs: macroSpecs
             ) { failures in
-                Issue.record("An unexpected failure occured")
+                Issue.record("An unexpected failure occurred")
             }
         #else
             Issue.record("macros are only supported when running tests for the host platform")
@@ -90,7 +90,7 @@ struct JSONKeyMacroTests {
                 ],
                 macroSpecs: macroSpecs
             ) { failures in
-                Issue.record("An unexpected failure occured")
+                Issue.record("An unexpected failure occurred")
             }
         #else
             Issue.record("macros are only supported when running tests for the host platform")
@@ -121,7 +121,7 @@ struct JSONKeyMacroTests {
                 ],
                 macroSpecs: macroSpecs
             ) { failures in
-                Issue.record("An unexpected failure occured")
+                Issue.record("An unexpected failure occurred")
             }
         #else
             Issue.record("macros are only supported when running tests for the host platform")
@@ -148,7 +148,7 @@ struct JSONKeyMacroTests {
                 ],
                 macroSpecs: macroSpecs
             ) { failures in
-                Issue.record("An unexpected failure occured")
+                Issue.record("An unexpected failure occurred")
             }
         #else
             Issue.record("macros are only supported when running tests for the host platform")

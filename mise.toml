@@ -1,6 +1,13 @@
 [tools]
 swiftformat = "0.64.7"
 xcbeautify = "3.2.1"
+ruff = "0.17.6"
+shfmt = "3.14.1"
+yamlfmt = "0.21.0"
+shellcheck = "0.11.0"
+actionlint = "1.7.12"
+node = "24.23.0"
+cspell = "10.6.0"
 
 [tasks.format]
 description = "Format all sources"
@@ -10,21 +17,67 @@ depends = ["format:*"]
 description = "Format the mise.toml file"
 run = "mise fmt"
 
+[tasks."format:python"]
+description = "Format Python scripts with Ruff"
+run = [
+  "ruff check --fix --exit-zero $(grep -rlE '^#!.*python' .scripts)",
+  "ruff format $(grep -rlE '^#!.*python' .scripts)",
+]
+
+[tasks."format:shell"]
+description = "Format shell scripts with shfmt"
+run = "shfmt -i 4 -w .scripts"
+
 [tasks."format:swift"]
 description = "Format Swift sources with SwiftFormat"
 run = "swiftformat ."
 
+[tasks."format:yaml"]
+description = "Format YAML files with yamlfmt"
+run = "yamlfmt ."
+
 [tasks.lint]
 description = "Check formatting of all sources"
-depends = ["lint:mise", "lint:swift"]
+depends = [
+  "lint:actions",
+  "lint:mise",
+  "lint:python",
+  "lint:shell",
+  "lint:spelling",
+  "lint:swift",
+  "lint:yaml",
+]
+
+[tasks."lint:actions"]
+description = "Check GitHub Actions workflows with actionlint"
+run = "actionlint"
 
 [tasks."lint:mise"]
 description = "Check mise.toml formatting"
 run = "mise fmt --check"
 
+[tasks."lint:python"]
+description = "Check Python scripts with Ruff"
+run = [
+  "ruff check $(grep -rlE '^#!.*python' .scripts)",
+  "ruff format --check $(grep -rlE '^#!.*python' .scripts)",
+]
+
+[tasks."lint:shell"]
+description = "Check shell scripts with shfmt and ShellCheck"
+run = ["shfmt -i 4 -d .scripts", "shellcheck $(shfmt -f .scripts)"]
+
+[tasks."lint:spelling"]
+description = "Check spelling with CSpell"
+run = "cspell --no-progress ."
+
 [tasks."lint:swift"]
 description = "Check Swift formatting with SwiftFormat"
 run = "swiftformat . --lint"
+
+[tasks."lint:yaml"]
+description = "Check YAML formatting with yamlfmt"
+run = "yamlfmt -lint ."
 
 [tasks."lint:docc"]
 description = "Build documentation and fail on warnings"

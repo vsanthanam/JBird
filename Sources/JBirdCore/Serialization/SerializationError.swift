@@ -47,7 +47,7 @@ extension JSON {
             case .invalidFloat:
                 "Invalid floating point value"
             case .illegalFragment:
-                "Attemped to serialize a JSON fragment without required `fragmentsAllowed` option"
+                "Attempted to serialize a JSON fragment without required `fragmentsAllowed` option"
             }
         }
 

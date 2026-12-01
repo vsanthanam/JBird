@@ -48,7 +48,7 @@ toolchain_swift() {
         swift "$@"
         return
     fi
-    if ! command -v swiftly > /dev/null; then
+    if ! command -v swiftly >/dev/null; then
         echo "error: swiftly is required to fuzz on macOS, because Xcode's toolchain does not include libFuzzer." >&2
         echo "Install it from https://www.swift.org/install/macos, then run 'swiftly install' in $root_dir." >&2
         exit 1

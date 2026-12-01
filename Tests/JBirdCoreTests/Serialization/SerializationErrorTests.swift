@@ -33,6 +33,6 @@ func serializationErrorDescriptions() {
     #expect(invalidFloat.description == "Invalid floating point value")
 
     let illegalFragment = JSON.SerializationError.illegalFragment
-    #expect(illegalFragment.description == "Attemped to serialize a JSON fragment without required `fragmentsAllowed` option")
+    #expect(illegalFragment.description == "Attempted to serialize a JSON fragment without required `fragmentsAllowed` option")
 
 }

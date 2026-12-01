@@ -319,7 +319,7 @@ struct DecoderTests {
         @Suite("ISO 8601 Decoding Strategy ")
         struct ISOStrategy {
 
-            @Test("Sucessful ISO 8601 Decoding Strategy")
+            @Test("Successful ISO 8601 Decoding Strategy")
             func success() throws {
                 let source = Date.now
                 let formatter = ISO8601DateFormatter()
@@ -468,7 +468,7 @@ struct DecoderTests {
                     return false
                 }
                 #expect(context.codingPath.isEmpty)
-                #expect(context.debugDescription == "Couldn't decode date using cusomg decoding strategy.")
+                #expect(context.debugDescription == "Couldn't decode date using custom decoding strategy.")
                 let underlying = try #require(context.underlyingError as? MyError)
                 #expect(underlying == .test)
                 return true

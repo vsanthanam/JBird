@@ -78,8 +78,8 @@ struct JSONRepresentableTests {
             #expect(json == "foo")
         }
 
-        @Test("Enum with unlabled value")
-        func singleUnlabledValue() throws {
+        @Test("Enum with unlabeled value")
+        func singleUnlabeledValue() throws {
             let model = TestEnum.baz(12)
             let json = JSON(model)
             let decoded = try TestEnum(json: json)
@@ -87,8 +87,8 @@ struct JSONRepresentableTests {
             #expect(json == ["baz": 12])
         }
 
-        @Test("Enum with multiple unlabled values")
-        func multipleUnlabledValue() throws {
+        @Test("Enum with multiple unlabeled values")
+        func multipleUnlabeledValue() throws {
             let model = TestEnum.corge("foo", nil)
             let json = JSON(model)
             let decoded = try TestEnum(json: json)
@@ -96,8 +96,8 @@ struct JSONRepresentableTests {
             #expect(json == ["corge": ["foo", nil]])
         }
 
-        @Test("Enum with multiple unlabled values of the same type")
-        func multipleUnlabledSameTypeValue() throws {
+        @Test("Enum with multiple unlabeled values of the same type")
+        func multipleUnlabeledSameTypeValue() throws {
             let model = TestEnum.qux("foo", "bar")
             let json = JSON(model)
             let decoded = try TestEnum(json: json)

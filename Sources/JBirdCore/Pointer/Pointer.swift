@@ -142,7 +142,7 @@ extension JSON {
 
         /// A pointer that refers to the whole document.
         ///
-        /// Whole document pointers contain no referene tokens
+        /// Whole document pointers contain no reference tokens
         public static let wholeDocument: Pointer = .init(tokens: [])
 
         /// The unescaped reference tokens, in order from the root of the document.

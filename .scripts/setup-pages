@@ -7,7 +7,7 @@ page() {
     {
         printf -- '---\ntitle: "%s"\npermalink: %s\n---\n\n' "$3" "$4"
         cat "$1"
-    } > "$2"
+    } >"$2"
     echo "✅ $2 created from $1."
 }
 

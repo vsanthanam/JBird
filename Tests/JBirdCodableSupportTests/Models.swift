@@ -36,9 +36,9 @@ struct NestedUnkeyedModel: Codable, Equatable {
     let int: [Int]
 
     init(from decoder: any Decoder) throws {
-        var conatainer = try decoder.unkeyedContainer()
-        self.foo = try conatainer.decode(String.self)
-        var intContainer = try conatainer.nestedUnkeyedContainer()
+        var container = try decoder.unkeyedContainer()
+        self.foo = try container.decode(String.self)
+        var intContainer = try container.nestedUnkeyedContainer()
         var int = [Int]()
         while !intContainer.isAtEnd {
             try int.append(intContainer.decode(Int.self))
@@ -907,7 +907,7 @@ final class SomeSub: SomeInheritable, Equatable {
     }
 }
 
-final class SomeSubWitihKey: SomeInheritable, Equatable {
+final class SomeSubWithKey: SomeInheritable, Equatable {
     let bar: String
     let qux: Qux
 
@@ -942,7 +942,7 @@ final class SomeSubWitihKey: SomeInheritable, Equatable {
         try super.encode(to: superEncoder)
     }
 
-    static func == (lhs: SomeSubWitihKey, rhs: SomeSubWitihKey) -> Bool {
+    static func == (lhs: SomeSubWithKey, rhs: SomeSubWithKey) -> Bool {
         lhs.foo == rhs.foo && lhs.bar == rhs.bar
     }
 }

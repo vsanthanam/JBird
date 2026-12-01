@@ -18,7 +18,7 @@ assignees: vsanthanam
 - [ ] If applicable, update `.swiftformat` to include the correct version of Swift
 - [ ] Update README badges to include accurate platforms, Swift versions
 - [ ] Update DocC articles to include accurate platforms, Xcode versions
-- [ ] Update DocC tutorials to inlcude accurate Xcode versions, links
+- [ ] Update DocC tutorials to include accurate Xcode versions, links
 - [ ] If applicable, update workflows to use updated runner (e.g. `macos-latest`, `ubuntu-latest`, etc.)
 - [ ] If applicable, update workflow scripts to select the appropriate Xcode version
 - [ ] If applicable, update Windows runners workflows to use appropriate Swift version

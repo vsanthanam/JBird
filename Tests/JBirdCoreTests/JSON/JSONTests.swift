@@ -361,7 +361,7 @@ struct JSONTests {
         }
     }
 
-    @Test("Subcript Tests")
+    @Test("Subscript Tests")
     func subscriptAccess() throws {
         let json: JSON = [
             "foo": [1, 2, 3]

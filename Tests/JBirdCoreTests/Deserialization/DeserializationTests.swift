@@ -643,7 +643,7 @@ struct DeserializationTests {
         }
 
         @Test("Basic Multi-lingual Plane External Deserialization")
-        func specialCharaceter() throws {
+        func specialCharacter() throws {
             let raw = #"""
             {"key":"💨"}
             """#

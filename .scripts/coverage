@@ -3,8 +3,8 @@ set -euo pipefail
 
 # -------- config (overridable via env) --------
 REPORT_DIR="${REPORT_DIR:-coverage}"
-FAIL_ON_THRESHOLD="${FAIL_ON_THRESHOLD:-false}"   # true/false
-COVERAGE_THRESHOLD="${COVERAGE_THRESHOLD:-0}"     # integer % (0..100)
+FAIL_ON_THRESHOLD="${FAIL_ON_THRESHOLD:-false}" # true/false
+COVERAGE_THRESHOLD="${COVERAGE_THRESHOLD:-0}"   # integer % (0..100)
 LLVM_COV_BIN="${LLVM_COV_BIN:-llvm-cov}"
 LLVM_PROFDATA_BIN="${LLVM_PROFDATA_BIN:-llvm-profdata}"
 
@@ -20,18 +20,18 @@ PATH_EQUIV="${PATH_EQUIV:-}"
 
 # Prefer Xcode’s tools if available
 if command -v xcrun >/dev/null 2>&1; then
-  if xcrun -f llvm-cov >/dev/null 2>&1; then LLVM_COV_BIN="xcrun llvm-cov"; fi
-  if xcrun -f llvm-profdata >/dev/null 2>&1; then LLVM_PROFDATA_BIN="xcrun llvm-profdata"; fi
+    if xcrun -f llvm-cov >/dev/null 2>&1; then LLVM_COV_BIN="xcrun llvm-cov"; fi
+    if xcrun -f llvm-profdata >/dev/null 2>&1; then LLVM_PROFDATA_BIN="xcrun llvm-profdata"; fi
 fi
 
 # -------- sanity checks --------
 if ! ${LLVM_COV_BIN} --version >/dev/null 2>&1; then
-  echo "error: llvm-cov not found." >&2
-  exit 1
+    echo "error: llvm-cov not found." >&2
+    exit 1
 fi
 if ! ${LLVM_PROFDATA_BIN} --version >/dev/null 2>&1; then
-  echo "error: llvm-profdata not found." >&2
-  exit 1
+    echo "error: llvm-profdata not found." >&2
+    exit 1
 fi
 
 # -------- run tests with coverage --------
@@ -40,46 +40,48 @@ swift test --enable-code-coverage
 # -------- locate or build a valid .profdata --------
 PROFDATA="$(find .build -type f -name '*.profdata' -print0 2>/dev/null | xargs -0 ls -t 2>/dev/null | head -n 1 || true)"
 if [ -z "${PROFDATA}" ]; then
-  if ! find .build -type f -name '*.profraw' | grep -q . ; then
-    echo "error: no coverage data found under .build/" >&2
-    exit 1
-  fi
-  mkdir -p .build/codecov
-  PROFDATA=".build/codecov/merged.profdata"
-  find .build -type f -name '*.profraw' -print0 \
-    | xargs -0 ${LLVM_PROFDATA_BIN} merge -sparse -o "${PROFDATA}"
+    if ! find .build -type f -name '*.profraw' | grep -q .; then
+        echo "error: no coverage data found under .build/" >&2
+        exit 1
+    fi
+    mkdir -p .build/codecov
+    PROFDATA=".build/codecov/merged.profdata"
+    # shellcheck disable=SC2086
+    find .build -type f -name '*.profraw' -print0 |
+        xargs -0 ${LLVM_PROFDATA_BIN} merge -sparse -o "${PROFDATA}"
 fi
 if file "${PROFDATA}" | grep -q 'JSON'; then
-  echo "error: resolved coverage path is JSON, not .profdata: ${PROFDATA}" >&2
-  exit 1
+    echo "error: resolved coverage path is JSON, not .profdata: ${PROFDATA}" >&2
+    exit 1
 fi
 
 # -------- gather instrumented Mach-O objects (NUL-safe) --------
-OBJ0="$(mktemp)"; FIL0="$(mktemp)"
+OBJ0="$(mktemp)"
+FIL0="$(mktemp)"
 trap 'rm -f "$OBJ0" "$FIL0"' EXIT
 
-find .build -type d -name '*.xctest' -print0 2>/dev/null \
-| while IFS= read -r -d '' bundle; do
-    find "$bundle/Contents/MacOS" -type f -perm -111 -print0 2>/dev/null || true
-  done >>"$OBJ0"
+find .build -type d -name '*.xctest' -print0 2>/dev/null |
+    while IFS= read -r -d '' bundle; do
+        find "$bundle/Contents/MacOS" -type f -perm -111 -print0 2>/dev/null || true
+    done >>"$OBJ0"
 find .build -type f -perm -111 \
-  ! -path '*/.dSYM/*' ! -path '*/checkouts/*' ! -path '*/plugins/*' \
-  -print0 2>/dev/null >>"$OBJ0" || true
+    ! -path '*/.dSYM/*' ! -path '*/checkouts/*' ! -path '*/plugins/*' \
+    -print0 2>/dev/null >>"$OBJ0" || true
 
 if [ -s "$OBJ0" ]; then
-  # The two finds above can list the same test bundle twice; dedupe first.
-  # Keep only Mach-O files that actually carry coverage mapping, since
-  # llvm-cov errors out on any binary without it.
-  sort -zu "$OBJ0" | while IFS= read -r -d '' f; do
-    [ -e "$f" ] || continue
-    file "$f" | grep -qE 'Mach-O (64-bit|universal)' || continue
-    otool -l "$f" 2>/dev/null | grep -q '__llvm_covmap' || continue
-    printf '%s\0' "$f" >>"$FIL0"
-  done
+    # The two finds above can list the same test bundle twice; dedupe first.
+    # Keep only Mach-O files that actually carry coverage mapping, since
+    # llvm-cov errors out on any binary without it.
+    sort -zu "$OBJ0" | while IFS= read -r -d '' f; do
+        [ -e "$f" ] || continue
+        file "$f" | grep -qE 'Mach-O (64-bit|universal)' || continue
+        otool -l "$f" 2>/dev/null | grep -q '__llvm_covmap' || continue
+        printf '%s\0' "$f" >>"$FIL0"
+    done
 fi
 if [ ! -s "$FIL0" ]; then
-  echo "error: no instrumented Mach-O files found under .build/" >&2
-  exit 1
+    echo "error: no instrumented Mach-O files found under .build/" >&2
+    exit 1
 fi
 
 # llvm-cov only treats the first positional argument as a covered binary;
@@ -87,7 +89,7 @@ fi
 # passed with -object so coverage from all test bundles is combined.
 OBJECT_ARGS=()
 while IFS= read -r -d '' f; do
-  OBJECT_ARGS+=( -object "$f" )
+    OBJECT_ARGS+=(-object "$f")
 done <"$FIL0"
 
 # -------- generate reports --------
@@ -95,29 +97,29 @@ rm -rf "$REPORT_DIR"
 mkdir -p "$REPORT_DIR"
 
 SHOW_ARGS=(
-  -instr-profile "${PROFDATA}"
-  -ignore-filename-regex "${IGNORE_REGEX}"
-  -compilation-dir "$PWD"
-  -format=html
-  -output-dir "${REPORT_DIR}"
+    -instr-profile "${PROFDATA}"
+    -ignore-filename-regex "${IGNORE_REGEX}"
+    -compilation-dir "$PWD"
+    -format=html
+    -output-dir "${REPORT_DIR}"
 )
 REPORT_ARGS=(
-  -instr-profile "${PROFDATA}"
-  -ignore-filename-regex "${IGNORE_REGEX}"
-  -compilation-dir "$PWD"
+    -instr-profile "${PROFDATA}"
+    -ignore-filename-regex "${IGNORE_REGEX}"
+    -compilation-dir "$PWD"
 )
 EXPORT_ARGS=(
-  -format=lcov
-  -instr-profile "${PROFDATA}"
-  -ignore-filename-regex "${IGNORE_REGEX}"
-  -compilation-dir "$PWD"
+    -format=lcov
+    -instr-profile "${PROFDATA}"
+    -ignore-filename-regex "${IGNORE_REGEX}"
+    -compilation-dir "$PWD"
 )
 
 # Optional path equivalence mapping if provided
 if [ -n "$PATH_EQUIV" ]; then
-  SHOW_ARGS+=( -path-equivalence "$PATH_EQUIV" )
-  REPORT_ARGS+=( -path-equivalence "$PATH_EQUIV" )
-  EXPORT_ARGS+=( -path-equivalence "$PATH_EQUIV" )
+    SHOW_ARGS+=(-path-equivalence "$PATH_EQUIV")
+    REPORT_ARGS+=(-path-equivalence "$PATH_EQUIV")
+    EXPORT_ARGS+=(-path-equivalence "$PATH_EQUIV")
 fi
 
 # HTML (navigable)
@@ -125,17 +127,17 @@ ${LLVM_COV_BIN} show "${SHOW_ARGS[@]}" "${OBJECT_ARGS[@]}"
 
 # Text summary (also used for % extraction)
 SUMMARY_TXT="${REPORT_DIR}/summary.txt"
-${LLVM_COV_BIN} report "${REPORT_ARGS[@]}" "${OBJECT_ARGS[@]}" > "$SUMMARY_TXT"
+${LLVM_COV_BIN} report "${REPORT_ARGS[@]}" "${OBJECT_ARGS[@]}" >"$SUMMARY_TXT"
 
 # LCOV (optional)
-${LLVM_COV_BIN} export "${EXPORT_ARGS[@]}" "${OBJECT_ARGS[@]}" > "${REPORT_DIR}/coverage.lcov" || true
+${LLVM_COV_BIN} export "${EXPORT_ARGS[@]}" "${OBJECT_ARGS[@]}" >"${REPORT_DIR}/coverage.lcov" || true
 
 # Extract total line % for CI.
 # The TOTAL row lists percentages in a fixed order: regions, functions, lines,
 # and (with newer llvm-cov) branches. Pick the third so an extra trailing
 # branch column can't change what we measure.
 TOTAL_LINE_PCT="$(
-  awk '
+    awk '
     BEGIN{pct=""}
     $1=="TOTAL"{
       n=0
@@ -148,31 +150,31 @@ TOTAL_LINE_PCT="${TOTAL_LINE_PCT:-0}"
 
 # GitHub Job Summary
 if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
-  {
-    echo "## Code Coverage"
-    echo ""
-    echo "**Total line coverage:** ${TOTAL_LINE_PCT}%"
-    echo ""
-    echo "| Artifact | Path |"
-    echo "|---|---|"
-    echo "| HTML report | \`${REPORT_DIR}/index.html\` |"
-    echo "| Summary (text) | \`${SUMMARY_TXT}\` |"
-    echo "| LCOV | \`${REPORT_DIR}/coverage.lcov\` |"
-  } >> "$GITHUB_STEP_SUMMARY"
+    {
+        echo "## Code Coverage"
+        echo ""
+        echo "**Total line coverage:** ${TOTAL_LINE_PCT}%"
+        echo ""
+        echo "| Artifact | Path |"
+        echo "|---|---|"
+        echo "| HTML report | \`${REPORT_DIR}/index.html\` |"
+        echo "| Summary (text) | \`${SUMMARY_TXT}\` |"
+        echo "| LCOV | \`${REPORT_DIR}/coverage.lcov\` |"
+    } >>"$GITHUB_STEP_SUMMARY"
 fi
 
 # Threshold
 if [ "${FAIL_ON_THRESHOLD}" = "true" ]; then
-  FLOOR_TOTAL="$(printf '%.0f' "$(echo "$TOTAL_LINE_PCT" | awk '{print $1+0}')")"
-  if [ "${FLOOR_TOTAL}" -lt "${COVERAGE_THRESHOLD}" ]; then
-    echo "Coverage ${TOTAL_LINE_PCT}% is below threshold ${COVERAGE_THRESHOLD}%." >&2
-    exit 2
-  fi
+    FLOOR_TOTAL="$(printf '%.0f' "$(echo "$TOTAL_LINE_PCT" | awk '{print $1+0}')")"
+    if [ "${FLOOR_TOTAL}" -lt "${COVERAGE_THRESHOLD}" ]; then
+        echo "Coverage ${TOTAL_LINE_PCT}% is below threshold ${COVERAGE_THRESHOLD}%." >&2
+        exit 2
+    fi
 fi
 
 # Local convenience
 if [ -z "${GITHUB_ACTIONS:-}" ] && command -v open >/dev/null 2>&1; then
-  open "${REPORT_DIR}/index.html" || true
+    open "${REPORT_DIR}/index.html" || true
 fi
 
 echo "✅ Coverage HTML: ${REPORT_DIR}/index.html"

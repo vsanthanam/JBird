@@ -74,7 +74,7 @@ struct ObjectEncoderTests {
 
     @Test("Keyed Subclass With Key")
     func keyedSubClassWithKey() throws {
-        let value = SomeSubWitihKey(foo: "bar", bar: "foo", qux: .init(quux: false, grault: 1.2))
+        let value = SomeSubWithKey(foo: "bar", bar: "foo", qux: .init(quux: false, grault: 1.2))
         let foundationEncoder = JSONEncoder()
         foundationEncoder.outputFormatting = [.sortedKeys]
         let foundation = try foundationEncoder.encode(value)

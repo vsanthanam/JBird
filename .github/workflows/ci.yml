@@ -303,7 +303,7 @@ jobs:
           swift-version: swift-${{ matrix.toolchain }}-release
           swift-build: ${{ matrix.toolchain }}-RELEASE
       - name: Build JBird
-        run: swift build -v --build-tests --disable-xctest --build-path .build -c debug -Xlinker /INCREMENTAL:NO ${{ matrix.extra-flags }}
+        run: swift build -v --build-tests --disable-xctest --build-path .build -c debug -Xlinker /INCREMENTAL:NO
       - name: Compress Build
         shell: pwsh
         run: |
@@ -539,9 +539,11 @@ jobs:
           SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           yes | "$SDKMANAGER" --licenses > /dev/null || true
           "$SDKMANAGER" --install "emulator" "platform-tools" "system-images;android-${{ matrix.emulator-api }};default;x86_64"
-          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
-          echo "$ANDROID_HOME/emulator" >> "$GITHUB_PATH"
-          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          {
+            echo "$ANDROID_HOME/cmdline-tools/latest/bin"
+            echo "$ANDROID_HOME/emulator"
+            echo "$ANDROID_HOME/platform-tools"
+          } >> "$GITHUB_PATH"
           # Pin the AVD directory so `avdmanager` and `emulator` agree on where AVDs live.
           mkdir -p "$HOME/.android/avd"
           echo "ANDROID_AVD_HOME=$HOME/.android/avd" >> "$GITHUB_ENV"
@@ -598,7 +600,7 @@ jobs:
           path: emulator.log
 
   lint:
-    name: Lint
+    name: Lint Sources
     runs-on: xcode-27
     steps:
       - name: Checkout
@@ -606,11 +608,11 @@ jobs:
       - name: Install Toolchain
         uses: jdx/mise-action@v4
         with:
-          version: 2026.8.15
+          version: 2026.11.7
       - name: Select Xcode Version
         run: ./.scripts/xcode-select
-      - name: Lint with SwiftFormat
-        run: mise run lint:swift
+      - name: Lint Sources
+        run: mise run lint
 
   lint-docc:
     name: Validate Documentation
@@ -621,7 +623,7 @@ jobs:
       - name: Install Toolchain
         uses: jdx/mise-action@v4
         with:
-          version: 2026.8.15
+          version: 2026.11.7
       - name: Select Xcode Version
         run: ./.scripts/xcode-select
       - name: Validate Documentation
@@ -640,7 +642,7 @@ jobs:
       - name: Install Toolchain
         uses: jdx/mise-action@v4
         with:
-          version: 2026.8.15
+          version: 2026.11.7
       - name: Select Xcode Version
         run: ./.scripts/xcode-select 27.2
       - name: Build XCFramework

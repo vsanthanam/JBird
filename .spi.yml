@@ -1,7 +1,7 @@
 version: 1
 builder:
   configs:
-  - platform: macOS
-    scheme: JBird
+    - platform: macOS
+      scheme: JBird
 external_links:
   documentation: "https://www.usejbird.com/docs/documentation/jbird/"
