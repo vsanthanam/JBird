@@ -76,8 +76,11 @@ description = "Check Swift formatting with SwiftFormat"
 run = "swiftformat . --lint"
 
 [tasks."lint:yaml"]
-description = "Check YAML formatting with yamlfmt"
-run = "yamlfmt -lint ."
+description = "Check YAML formatting with yamlfmt and require the .yml extension"
+run = [
+  "yamlfmt -lint .",
+  'files=$(git ls-files --cached --others --exclude-standard -- "*.yaml" | while IFS= read -r file; do if [ -e "$file" ]; then echo "$file"; fi; done); if [ -n "$files" ]; then printf "Use the .yml extension instead of .yaml:\n%s\n" "$files" >&2; exit 1; fi',
+]
 
 [tasks."lint:docc"]
 description = "Build documentation and fail on warnings"
