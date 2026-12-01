@@ -3,7 +3,6 @@ swiftformat = "0.64.7"
 xcbeautify = "3.2.1"
 ruff = "0.17.6"
 shfmt = "3.14.1"
-yamlfmt = "0.21.0"
 shellcheck = "0.11.0"
 actionlint = "1.7.12"
 node = "24.23.0"
@@ -32,10 +31,6 @@ run = "shfmt -i 4 -w .scripts"
 description = "Format Swift sources with SwiftFormat"
 run = "swiftformat ."
 
-[tasks."format:yaml"]
-description = "Format YAML files with yamlfmt"
-run = "yamlfmt ."
-
 [tasks.lint]
 description = "Check formatting of all sources"
 depends = [
@@ -45,7 +40,6 @@ depends = [
   "lint:shell",
   "lint:spelling",
   "lint:swift",
-  "lint:yaml",
 ]
 
 [tasks."lint:actions"]
@@ -74,10 +68,6 @@ run = "cspell --no-progress ."
 [tasks."lint:swift"]
 description = "Check Swift formatting with SwiftFormat"
 run = "swiftformat . --lint"
-
-[tasks."lint:yaml"]
-description = "Check YAML formatting with yamlfmt"
-run = "yamlfmt -lint ."
 
 [tasks."lint:docc"]
 description = "Build documentation and fail on warnings"
