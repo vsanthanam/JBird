@@ -493,7 +493,10 @@ extension JSON {
                 }
                 return JSON(double)
             case .useNull:
-                return .null
+                if double.isNaN || double.isInfinite {
+                    return .null
+                }
+                return JSON(double)
             }
         }
 
@@ -523,7 +526,10 @@ extension JSON {
                 }
                 return JSON(float)
             case .useNull:
-                return .null
+                if float.isNaN || float.isInfinite {
+                    return .null
+                }
+                return JSON(float)
             }
         }
 
