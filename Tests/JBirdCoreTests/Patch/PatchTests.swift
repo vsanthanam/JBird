@@ -257,6 +257,14 @@ struct PatchTests {
             #expect(source.difference(to: target) == JSON.Patch(from: source, to: target))
         }
 
+        @Test("Numbers that are equal produce an empty patch")
+        func equalNumbersAreEmpty() throws {
+            #expect(JSON.Patch(from: [1, 2], to: [1.0, 2.0]).isEmpty)
+            #expect(try JSON.Patch(from: JSON(jsonString: "[1, 2, 1e2]"), to: JSON(jsonString: "[1.0, 2.00, 100]")).isEmpty)
+            #expect(try JSON.Patch(from: JSON(jsonString: #"{"a": [18446744073709551616]}"#), to: JSON(jsonString: #"{"a": [1.8446744073709551616e19]}"#)).isEmpty)
+            #expect(try !JSON.Patch(from: JSON(jsonString: "[0.1]"), to: JSON(jsonString: "[0.1000000000000000055511151231257827]")).isEmpty)
+        }
+
         @Test("Equal values produce an empty patch")
         func equalValuesAreEmpty() {
             #expect(JSON.Patch(from: ["a": 1, "b": [1, 2]], to: ["a": 1, "b": [1, 2]]).isEmpty)

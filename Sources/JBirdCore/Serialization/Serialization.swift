@@ -427,11 +427,10 @@ extension JSON {
     ) throws {
 
         func serializeInteger(
-            _ integer: Int,
+            _ integer: some BinaryInteger,
             into bytes: inout [UInt8]
         ) {
-            let str = String(integer)
-            bytes += Swift.Array(str.utf8)
+            bytes += String(integer).utf8
         }
 
         func serializeDouble(
@@ -483,8 +482,24 @@ extension JSON {
         switch number.storage {
         case let .int(value):
             serializeInteger(value, into: &bytes)
+        case let .uint(value):
+            serializeInteger(value, into: &bytes)
         case let .double(value):
             try serializeDouble(value, options: options, into: &bytes)
+        case let .decimal(significand, exponent, isNegative):
+            Number.format(
+                significand: significand,
+                exponent: exponent,
+                isNegative: isNegative,
+                truncatingWholeValues: options.contains(.truncateWholeFloatingPointValues),
+                into: &bytes
+            )
+        case let .text(text):
+            Number.format(
+                text: text,
+                truncatingWholeValues: options.contains(.truncateWholeFloatingPointValues),
+                into: &bytes
+            )
         }
     }
 

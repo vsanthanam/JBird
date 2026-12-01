@@ -319,9 +319,11 @@ struct DeserializationTests {
                         #expect(number.isInteger, "\(document)")
                         #expect(number.unboxed().base as? Int == expected, "\(document)")
                     } else {
-                        #expect(number.isFloatingPoint, "\(document)")
+                        #expect(number.isInteger, "\(document)")
                         #expect(number.unboxed().base as? Double == Double(value), "\(document)")
                     }
+                    #expect(try number.convert(into: Int64.self) == value, "\(document)")
+                    #expect(number.description == "\(value)", "\(document)")
                 }
             }
 
@@ -345,9 +347,78 @@ struct DeserializationTests {
                 for document in [literal, "[\(literal)]", "[\(literal)" + Self.trailingElements] {
                     let json = try JSON(Data(document.utf8))
                     let number = try (json.isArray ? json.arrayValue[0] : json).numberValue
-                    #expect(number.isFloatingPoint, "\(document)")
+                    #expect(number.isInteger, "\(document)")
                     #expect((number.unboxed().base as? Double)?.bitPattern == expected.bitPattern, "\(document)")
+                    #expect(try number.convert(into: Double.self).bitPattern == expected.bitPattern, "\(document)")
+                    #expect(number.description == literal, "\(document)")
+                    #expect(throws: JSON.OperationError.illegalIntegerConversion) {
+                        try number.convert(into: Int64.self)
+                    }
                 }
+            }
+
+            @Test(
+                "Unsigned 64-Bit Integer Deserialization",
+                arguments: [
+                    UInt64(Int64.max) + 1,
+                    9_999_999_999_999_999_999,
+                    10_000_000_000_000_000_000,
+                    12_345_678_901_234_567_890,
+                    UInt64.max - 1,
+                    UInt64.max,
+                ]
+            )
+            func unsigned(value: UInt64) throws {
+                for document in ["\(value)", "[\(value)]", "[\(value)" + Self.trailingElements] {
+                    let json = try JSON(Data(document.utf8))
+                    let number = try (json.isArray ? json.arrayValue[0] : json).numberValue
+                    #expect(number.isInteger, "\(document)")
+                    #expect(try number.convert(into: UInt64.self) == value, "\(document)")
+                    #expect(number == JSON.Number(value), "\(document)")
+                    #expect(number.hashValue == JSON.Number(value).hashValue, "\(document)")
+                    guard case .uint = number.storage else {
+                        Issue.record("\(document) is not stored as an unsigned integer")
+                        continue
+                    }
+                }
+            }
+
+            @Test(
+                "Integer Beyond 64 Bits Deserialization",
+                arguments: [
+                    "18446744073709551616",
+                    "-9223372036854775809",
+                    "170141183460469231731687303715884105727",
+                    "-170141183460469231731687303715884105728",
+                    "340282366920938463463374607431768211455",
+                ]
+            )
+            func wide(literal: String) throws {
+                for document in [literal, "[\(literal)]", "[\(literal)" + Self.trailingElements] {
+                    let json = try JSON(Data(document.utf8))
+                    let number = try (json.isArray ? json.arrayValue[0] : json).numberValue
+                    #expect(number.isInteger, "\(document)")
+                    #expect(number == JSON.Number(literal), "\(document)")
+                    #expect(number.hashValue == JSON.Number(literal)?.hashValue, "\(document)")
+                    #expect(throws: JSON.OperationError.illegalIntegerConversion, "\(document)") {
+                        try number.convert(into: Int64.self)
+                    }
+                    #expect(throws: JSON.OperationError.illegalIntegerConversion, "\(document)") {
+                        try number.convert(into: UInt64.self)
+                    }
+                    #expect(try JSON.string(from: .number(number)) == literal, "\(document)")
+                }
+            }
+
+            @Test("Negative Zero Deserialization")
+            func negativeZero() throws {
+                let number = try JSON(jsonString: "-0").numberValue
+                #expect(number.isInteger)
+                #expect(number == 0)
+                #expect(number.hashValue == JSON.Number(0).hashValue)
+                #expect(try number.convert(into: Int.self) == 0)
+                #expect(try number.convert(into: Double.self).bitPattern == (-Double.zero).bitPattern)
+                #expect(try JSON.string(from: .number(number)) == "-0")
             }
 
         }
@@ -476,6 +547,138 @@ struct DeserializationTests {
                 for value in try Self.doubles("-" + literal) {
                     #expect(value == -.infinity)
                 }
+            }
+
+            @Test(
+                "Out Of Range Numbers Keep Their Value",
+                arguments: ["1e309", "1e400", "1e-400", "-1e400", "1.5e-999999999", "1e999999999999", "1E-999999999999", "123456789012345678901234567890e300"]
+            )
+            func outOfRange(literal: String) throws {
+                let number = try JSON(jsonString: literal).numberValue
+                #expect(number.isFinite)
+                #expect(number.isFloatingPoint)
+                #expect(number != 0)
+                #expect(throws: JSON.OperationError.illegalFloatConversion) {
+                    try number.convert(into: Double.self)
+                }
+                #expect(throws: JSON.OperationError.illegalFloatConversion) {
+                    try number.convert(into: Float.self)
+                }
+                #expect(throws: JSON.OperationError.illegalIntegerConversion) {
+                    try number.convert(into: Int.self)
+                }
+                #expect(throws: JSON.OperationError.illegalIntegerConversion) {
+                    try number.convert(into: UInt64.self)
+                }
+                let serialized = try JSON.string(from: .number(number))
+                let reparsed = try JSON(jsonString: serialized).numberValue
+                #expect(reparsed == number)
+                #expect(reparsed.hashValue == number.hashValue)
+                #expect(reparsed.description == number.description)
+            }
+
+            @Test(
+                "Subnormal Results Convert",
+                arguments: ["5e-324", "2.5e-324", "1e-310", "4.9406564584124654e-324", "1.7976931348623157e308"]
+            )
+            func subnormal(literal: String) throws {
+                let expected = try #require(Double(literal))
+                let number = try JSON(jsonString: literal).numberValue
+                #expect(try number.convert(into: Double.self).bitPattern == expected.bitPattern)
+            }
+
+            @Test(
+                "Values Too Small For A Double Throw",
+                arguments: ["2.4e-324", "1e-324", "1e-400"]
+            )
+            func tooSmall(literal: String) throws {
+                let number = try JSON(jsonString: literal).numberValue
+                #expect(throws: JSON.OperationError.illegalFloatConversion) {
+                    try number.convert(into: Double.self)
+                }
+            }
+
+            @Test(
+                "Digits Survive A Round Trip",
+                arguments: [
+                    "1.0",
+                    "1.50",
+                    "-0.0",
+                    "0.000",
+                    "100.0",
+                    "0.1",
+                    "0.0001",
+                    "123456.789000",
+                    "-65.613616999999977",
+                    "1234567890.123456789",
+                    "0.1234567890123456789012345678901234567890",
+                    "3.14159265358979323846264338327950288419716939937510",
+                    "1.0000000000000000000000000",
+                    "123456789012345678901234567890.5",
+                    "1e-07",
+                    "1.2345e-05",
+                    "1e+16",
+                    "1e+400",
+                    "1.50e+402",
+                    "0e-25",
+                ]
+            )
+            func digitsSurvive(literal: String) throws {
+                for document in [literal, "[\(literal)]", "[\(literal)" + IntegerTests.trailingElements] {
+                    let json = try JSON(Data(document.utf8))
+                    let number = try (json.isArray ? json.arrayValue[0] : json).numberValue
+                    #expect(number.isFloatingPoint, "\(document)")
+                    #expect(number.description == literal, "\(document)")
+                    #expect(try JSON.string(from: .number(number)) == literal, "\(document)")
+                    #expect(try #require(JSON.Number(literal)) == number, "\(document)")
+                }
+            }
+
+            @Test(
+                "Exponent Spelling Is Normalized",
+                arguments: [
+                    ("1E2", "100.0"),
+                    ("1e2", "100.0"),
+                    ("1.5e3", "1500.0"),
+                    ("1.50E+1", "15.0"),
+                    ("12345e-9", "1.2345e-05"),
+                    ("1e16", "1e+16"),
+                    ("1e400", "1e+400"),
+                    ("150e400", "1.50e+402"),
+                    ("0e5", "0.0"),
+                    ("0E-3", "0.000"),
+                    ("-0e0", "-0.0"),
+                    ("0.5e-3", "0.0005"),
+                    ("0.5e-4", "5e-05"),
+                    ("123456789012345.6e1", "1234567890123456.0"),
+                    ("1234567890123456.7e1", "1.2345678901234567e+16"),
+                ]
+            )
+            func exponentSpelling(literal: String, expected: String) throws {
+                let number = try JSON(jsonString: literal).numberValue
+                #expect(number.description == expected)
+                #expect(try JSON(jsonString: expected).numberValue == number)
+                #expect(try JSON(jsonString: expected).numberValue.hashValue == number.hashValue)
+                #expect(try JSON(jsonString: expected).numberValue.description == expected)
+            }
+
+            @Test(
+                "Exponents Beyond 64 Bits Are Rejected",
+                arguments: ["1e9223372036854775808", "1e-9223372036854775809", "0e99999999999999999999", "1.5e9223372036854775807", "10e9223372036854775807"]
+            )
+            func exponentOverflow(literal: String) throws {
+                #expect(throws: JSON.DeserializationError.invalidNumber) {
+                    try JSON(jsonString: literal)
+                }
+                #expect(JSON.Number(literal) == nil)
+            }
+
+            @Test("Leading Fraction Zeros Do Not Cancel A Large Exponent")
+            func leadingZeros() throws {
+                let literal = "0." + String(repeating: "0", count: 100_000) + "1e100001"
+                let number = try JSON(jsonString: literal).numberValue
+                #expect(number == 1)
+                #expect(try number.convert(into: Int.self) == 1)
             }
 
             @Test(

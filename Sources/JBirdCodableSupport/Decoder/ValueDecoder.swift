@@ -73,14 +73,11 @@ struct ValueDecoder: SingleValueDecodingContainer {
         do {
             return try value.decodeFloat()
         } catch {
-            let context = DecodingError.Context(
-                codingPath: codingPath,
-                debugDescription: "Expected \(type) but found \(value.backingTypeDescription)",
-                underlyingError: error
-            )
-            throw DecodingError.typeMismatch(
+            throw DecodingError.numberMismatch(
                 type,
-                context
+                value: value,
+                codingPath: codingPath,
+                underlyingError: error
             )
         }
     }
@@ -91,14 +88,11 @@ struct ValueDecoder: SingleValueDecodingContainer {
         do {
             return try value.decodeDouble()
         } catch {
-            let context = DecodingError.Context(
-                codingPath: codingPath,
-                debugDescription: "Expected \(type) but found \(value.backingTypeDescription)",
-                underlyingError: error
-            )
-            throw DecodingError.typeMismatch(
+            throw DecodingError.numberMismatch(
                 type,
-                context
+                value: value,
+                codingPath: codingPath,
+                underlyingError: error
             )
         }
     }
@@ -127,14 +121,11 @@ struct ValueDecoder: SingleValueDecodingContainer {
         do {
             return try value.convert()
         } catch {
-            let context = DecodingError.Context(
-                codingPath: codingPath,
-                debugDescription: "Expected \(type) but found \(value.backingTypeDescription)",
-                underlyingError: error
-            )
-            throw DecodingError.typeMismatch(
+            throw DecodingError.numberMismatch(
                 type,
-                context
+                value: value,
+                codingPath: codingPath,
+                underlyingError: error
             )
         }
     }
@@ -145,14 +136,11 @@ struct ValueDecoder: SingleValueDecodingContainer {
         do {
             return try value.convert()
         } catch {
-            let context = DecodingError.Context(
-                codingPath: codingPath,
-                debugDescription: "Expected \(type) but found \(value.backingTypeDescription)",
-                underlyingError: error
-            )
-            throw DecodingError.typeMismatch(
+            throw DecodingError.numberMismatch(
                 type,
-                context
+                value: value,
+                codingPath: codingPath,
+                underlyingError: error
             )
         }
     }
@@ -163,14 +151,11 @@ struct ValueDecoder: SingleValueDecodingContainer {
         do {
             return try value.convert()
         } catch {
-            let context = DecodingError.Context(
-                codingPath: codingPath,
-                debugDescription: "Expected \(type) but found \(value.backingTypeDescription)",
-                underlyingError: error
-            )
-            throw DecodingError.typeMismatch(
+            throw DecodingError.numberMismatch(
                 type,
-                context
+                value: value,
+                codingPath: codingPath,
+                underlyingError: error
             )
         }
     }
@@ -181,14 +166,11 @@ struct ValueDecoder: SingleValueDecodingContainer {
         do {
             return try value.convert()
         } catch {
-            let context = DecodingError.Context(
-                codingPath: codingPath,
-                debugDescription: "Expected \(type) but found \(value.backingTypeDescription)",
-                underlyingError: error
-            )
-            throw DecodingError.typeMismatch(
+            throw DecodingError.numberMismatch(
                 type,
-                context
+                value: value,
+                codingPath: codingPath,
+                underlyingError: error
             )
         }
     }
@@ -199,14 +181,11 @@ struct ValueDecoder: SingleValueDecodingContainer {
         do {
             return try value.convert()
         } catch {
-            let context = DecodingError.Context(
-                codingPath: codingPath,
-                debugDescription: "Expected \(type) but found \(value.backingTypeDescription)",
-                underlyingError: error
-            )
-            throw DecodingError.typeMismatch(
+            throw DecodingError.numberMismatch(
                 type,
-                context
+                value: value,
+                codingPath: codingPath,
+                underlyingError: error
             )
         }
     }
@@ -217,14 +196,11 @@ struct ValueDecoder: SingleValueDecodingContainer {
         do {
             return try value.convert()
         } catch {
-            let context = DecodingError.Context(
-                codingPath: codingPath,
-                debugDescription: "Expected \(type) but found \(value.backingTypeDescription)",
-                underlyingError: error
-            )
-            throw DecodingError.typeMismatch(
+            throw DecodingError.numberMismatch(
                 type,
-                context
+                value: value,
+                codingPath: codingPath,
+                underlyingError: error
             )
         }
     }
@@ -235,14 +211,11 @@ struct ValueDecoder: SingleValueDecodingContainer {
         do {
             return try value.convert()
         } catch {
-            let context = DecodingError.Context(
-                codingPath: codingPath,
-                debugDescription: "Expected \(type) but found \(value.backingTypeDescription)",
-                underlyingError: error
-            )
-            throw DecodingError.typeMismatch(
+            throw DecodingError.numberMismatch(
                 type,
-                context
+                value: value,
+                codingPath: codingPath,
+                underlyingError: error
             )
         }
     }
@@ -253,14 +226,11 @@ struct ValueDecoder: SingleValueDecodingContainer {
         do {
             return try value.convert()
         } catch {
-            let context = DecodingError.Context(
-                codingPath: codingPath,
-                debugDescription: "Expected \(type) but found \(value.backingTypeDescription)",
-                underlyingError: error
-            )
-            throw DecodingError.typeMismatch(
+            throw DecodingError.numberMismatch(
                 type,
-                context
+                value: value,
+                codingPath: codingPath,
+                underlyingError: error
             )
         }
     }
@@ -271,14 +241,11 @@ struct ValueDecoder: SingleValueDecodingContainer {
         do {
             return try value.convert()
         } catch {
-            let context = DecodingError.Context(
-                codingPath: codingPath,
-                debugDescription: "Expected \(type) but found \(value.backingTypeDescription)",
-                underlyingError: error
-            )
-            throw DecodingError.typeMismatch(
+            throw DecodingError.numberMismatch(
                 type,
-                context
+                value: value,
+                codingPath: codingPath,
+                underlyingError: error
             )
         }
     }
@@ -289,14 +256,11 @@ struct ValueDecoder: SingleValueDecodingContainer {
         do {
             return try value.convert()
         } catch {
-            let context = DecodingError.Context(
-                codingPath: codingPath,
-                debugDescription: "Expected \(type) but found \(value.backingTypeDescription)",
-                underlyingError: error
-            )
-            throw DecodingError.typeMismatch(
+            throw DecodingError.numberMismatch(
                 type,
-                context
+                value: value,
+                codingPath: codingPath,
+                underlyingError: error
             )
         }
     }
@@ -304,6 +268,13 @@ struct ValueDecoder: SingleValueDecodingContainer {
     func decode<T>(
         _ type: T.Type
     ) throws -> T where T: Decodable {
+        if type == JSON.Number.self,
+           case let .number(number) = value {
+            return unsafeBitCast(
+                number,
+                to: type
+            )
+        }
         let nestedDecoder = InternalDecoder(
             storage: decoder.storage,
             value: value,

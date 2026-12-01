@@ -231,6 +231,10 @@ extension JSON {
             _ value: T
         ) throws -> Data where T: Encodable {
             try snapshotStrategy {
+                if let number = value as? JSON.Number,
+                   !number.isNonConformingFloatingPointValue {
+                    return try Encoder.serialize(.number(number))
+                }
                 let encoder = InternalEncoder.root(userInfo: userInfo)
                 if let date = value as? Date {
                     try Encoder.encodeDate(
@@ -447,24 +451,11 @@ extension JSON {
             // JSON number literal using `Decimal.description`, preserving full
             // decimal precision in the output bytes.
             //
-            // JBird's `JSON.Number` is backed by Int or Double, so we encode
-            // via the closest matching form: integer-valued Decimals go
-            // through Int64 (full fidelity up to Int64.max); fractional or
-            // out-of-Int-range values go through Double. This means the byte
-            // output matches Apple for values that round-trip cleanly through
-            // Int64/Double, and diverges only at precision beyond Double's
-            // 15–17 significant digits — an existing limit of `JSON.Number`'s
-            // storage.
-            //
             // swift-foundation reference (pinned to commit
             // 8a3e5c98e4673c28c5ce63d010b1a0ee91a9edf2):
             // https://github.com/swiftlang/swift-foundation/blob/8a3e5c98e4673c28c5ce63d010b1a0ee91a9edf2/Sources/FoundationEssentials/JSON/JSONEncoder.swift#L1274-L1275
-            let nsDecimal = decimal as NSDecimalNumber
-            if let int = Int64(exactly: nsDecimal) {
-                try int.encode(to: encoder)
-            } else {
-                try nsDecimal.doubleValue.encode(to: encoder)
-            }
+            var container = encoder.singleValueContainer()
+            try container.encode(JSON.Number(decimal))
         }
 
         static func encodeDouble(

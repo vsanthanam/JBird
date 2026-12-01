@@ -390,6 +390,7 @@ struct SerializationTests {
             @Suite("Truncating Whole Numbers")
             struct TruncatingWholeNumbers {
 
+                @Test("Zero")
                 func zero() throws {
                     let json: JSON = 0.0
                     let data = try JSON.data(from: json, options: [.fragmentsAllowed, .truncateWholeFloatingPointValues])
@@ -400,6 +401,7 @@ struct SerializationTests {
                     #expect(str == expected)
                 }
 
+                @Test("Positive")
                 func positive() throws {
                     let json: JSON = 5.0
                     let data = try JSON.data(from: json, options: [.fragmentsAllowed, .truncateWholeFloatingPointValues])
@@ -410,14 +412,45 @@ struct SerializationTests {
                     #expect(str == expected)
                 }
 
+                @Test("Negative")
                 func negative() throws {
                     let json: JSON = -75.0
                     let data = try JSON.data(from: json, options: [.fragmentsAllowed, .truncateWholeFloatingPointValues])
                     let str = try #require(String(data: data, encoding: .utf8))
                     let expected = #"""
-                    -7
+                    -75
                     """#
                     #expect(str == expected)
+                }
+
+                @Test(
+                    "Parsed Numbers",
+                    arguments: [
+                        ("1.0", "1"),
+                        ("1.00", "1"),
+                        ("-0.0", "-0"),
+                        ("0.000", "0"),
+                        ("1e2", "100"),
+                        ("1.50", "1.50"),
+                        ("100.25", "100.25"),
+                        ("1e+16", "1e+16"),
+                        ("1e400", "1e+400"),
+                        ("0e-25", "0e-25"),
+                        ("7", "7"),
+                        ("18446744073709551616", "18446744073709551616"),
+                        ("1.0000000000000000000000000", "1"),
+                        ("1.0000000000000000000000001", "1.0000000000000000000000001"),
+                        ("1.0000000000000000000000000e5", "1.0000000000000000000000000e5"),
+                        ("123456789012345678901234567890.000", "123456789012345678901234567890"),
+                    ]
+                )
+                func parsed(
+                    literal: String,
+                    expected: String
+                ) throws {
+                    let json = try JSON(jsonString: literal)
+                    #expect(try JSON.string(from: json, options: [.fragmentsAllowed, .truncateWholeFloatingPointValues]) == expected)
+                    #expect(try JSON(jsonString: expected) == json)
                 }
 
             }

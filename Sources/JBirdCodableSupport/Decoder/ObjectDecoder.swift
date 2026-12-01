@@ -99,14 +99,11 @@ final class ObjectDecoder<Key>: KeyedDecodingContainerProtocol where Key: Coding
         do {
             return try value.decodeFloat()
         } catch {
-            let context = DecodingError.Context(
-                codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
-                debugDescription: "Expected \(type) but found \(value.backingTypeDescription)",
-                underlyingError: error
-            )
-            throw DecodingError.typeMismatch(
+            throw DecodingError.numberMismatch(
                 type,
-                context
+                value: value,
+                codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
+                underlyingError: error
             )
         }
     }
@@ -119,14 +116,11 @@ final class ObjectDecoder<Key>: KeyedDecodingContainerProtocol where Key: Coding
         do {
             return try value.decodeDouble()
         } catch {
-            let context = DecodingError.Context(
-                codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
-                debugDescription: "Expected \(type) but found \(value.backingTypeDescription)",
-                underlyingError: error
-            )
-            throw DecodingError.typeMismatch(
+            throw DecodingError.numberMismatch(
                 type,
-                context
+                value: value,
+                codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
+                underlyingError: error
             )
         }
     }
@@ -139,14 +133,11 @@ final class ObjectDecoder<Key>: KeyedDecodingContainerProtocol where Key: Coding
         do {
             return try value.convert()
         } catch {
-            let context = DecodingError.Context(
-                codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
-                debugDescription: "Expected \(type) but found \(value.backingTypeDescription)",
-                underlyingError: error
-            )
-            throw DecodingError.typeMismatch(
+            throw DecodingError.numberMismatch(
                 type,
-                context
+                value: value,
+                codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
+                underlyingError: error
             )
         }
     }
@@ -159,14 +150,11 @@ final class ObjectDecoder<Key>: KeyedDecodingContainerProtocol where Key: Coding
         do {
             return try value.convert()
         } catch {
-            let context = DecodingError.Context(
-                codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
-                debugDescription: "Expected \(type) but found \(value.backingTypeDescription)",
-                underlyingError: error
-            )
-            throw DecodingError.typeMismatch(
+            throw DecodingError.numberMismatch(
                 type,
-                context
+                value: value,
+                codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
+                underlyingError: error
             )
         }
     }
@@ -179,14 +167,11 @@ final class ObjectDecoder<Key>: KeyedDecodingContainerProtocol where Key: Coding
         do {
             return try value.convert()
         } catch {
-            let context = DecodingError.Context(
-                codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
-                debugDescription: "Expected \(type) but found \(value.backingTypeDescription)",
-                underlyingError: error
-            )
-            throw DecodingError.typeMismatch(
+            throw DecodingError.numberMismatch(
                 type,
-                context
+                value: value,
+                codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
+                underlyingError: error
             )
         }
     }
@@ -199,14 +184,11 @@ final class ObjectDecoder<Key>: KeyedDecodingContainerProtocol where Key: Coding
         do {
             return try value.convert()
         } catch {
-            let context = DecodingError.Context(
-                codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
-                debugDescription: "Expected \(type) but found \(value.backingTypeDescription)",
-                underlyingError: error
-            )
-            throw DecodingError.typeMismatch(
+            throw DecodingError.numberMismatch(
                 type,
-                context
+                value: value,
+                codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
+                underlyingError: error
             )
         }
     }
@@ -219,14 +201,11 @@ final class ObjectDecoder<Key>: KeyedDecodingContainerProtocol where Key: Coding
         do {
             return try value.convert()
         } catch {
-            let context = DecodingError.Context(
-                codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
-                debugDescription: "Expected \(type) but found \(value.backingTypeDescription)",
-                underlyingError: error
-            )
-            throw DecodingError.typeMismatch(
+            throw DecodingError.numberMismatch(
                 type,
-                context
+                value: value,
+                codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
+                underlyingError: error
             )
         }
     }
@@ -239,14 +218,11 @@ final class ObjectDecoder<Key>: KeyedDecodingContainerProtocol where Key: Coding
         do {
             return try value.convert()
         } catch {
-            let context = DecodingError.Context(
-                codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
-                debugDescription: "Expected \(type) but found \(value.backingTypeDescription)",
-                underlyingError: error
-            )
-            throw DecodingError.typeMismatch(
+            throw DecodingError.numberMismatch(
                 type,
-                context
+                value: value,
+                codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
+                underlyingError: error
             )
         }
     }
@@ -259,14 +235,11 @@ final class ObjectDecoder<Key>: KeyedDecodingContainerProtocol where Key: Coding
         do {
             return try value.convert()
         } catch {
-            let context = DecodingError.Context(
-                codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
-                debugDescription: "Expected \(type) but found \(value.backingTypeDescription)",
-                underlyingError: error
-            )
-            throw DecodingError.typeMismatch(
+            throw DecodingError.numberMismatch(
                 type,
-                context
+                value: value,
+                codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
+                underlyingError: error
             )
         }
     }
@@ -279,14 +252,11 @@ final class ObjectDecoder<Key>: KeyedDecodingContainerProtocol where Key: Coding
         do {
             return try value.convert()
         } catch {
-            let context = DecodingError.Context(
-                codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
-                debugDescription: "Expected \(type) but found \(value.backingTypeDescription)",
-                underlyingError: error
-            )
-            throw DecodingError.typeMismatch(
+            throw DecodingError.numberMismatch(
                 type,
-                context
+                value: value,
+                codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
+                underlyingError: error
             )
         }
     }
@@ -299,14 +269,11 @@ final class ObjectDecoder<Key>: KeyedDecodingContainerProtocol where Key: Coding
         do {
             return try value.convert()
         } catch {
-            let context = DecodingError.Context(
-                codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
-                debugDescription: "Expected \(type) but found \(value.backingTypeDescription)",
-                underlyingError: error
-            )
-            throw DecodingError.typeMismatch(
+            throw DecodingError.numberMismatch(
                 type,
-                context
+                value: value,
+                codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
+                underlyingError: error
             )
         }
     }
@@ -319,14 +286,11 @@ final class ObjectDecoder<Key>: KeyedDecodingContainerProtocol where Key: Coding
         do {
             return try value.convert()
         } catch {
-            let context = DecodingError.Context(
-                codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
-                debugDescription: "Expected \(type) but found \(value.backingTypeDescription)",
-                underlyingError: error
-            )
-            throw DecodingError.typeMismatch(
+            throw DecodingError.numberMismatch(
                 type,
-                context
+                value: value,
+                codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
+                underlyingError: error
             )
         }
     }
@@ -356,6 +320,13 @@ final class ObjectDecoder<Key>: KeyedDecodingContainerProtocol where Key: Coding
         forKey key: Key
     ) throws -> T where T: Decodable {
         let value = try value(forKey: key)
+        if type == JSON.Number.self,
+           case let .number(number) = value {
+            return unsafeBitCast(
+                number,
+                to: type
+            )
+        }
         let nestedDecoder = InternalDecoder(
             storage: decoder.storage,
             value: value,

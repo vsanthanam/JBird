@@ -896,7 +896,7 @@ struct EncoderTests {
             0.1 + 0.2,
             1e-7,
             1e16,
-            9_007_199_254_740_993,
+            9_007_199_254_740_992,
             .greatestFiniteMagnitude,
             -.greatestFiniteMagnitude,
             .leastNormalMagnitude,

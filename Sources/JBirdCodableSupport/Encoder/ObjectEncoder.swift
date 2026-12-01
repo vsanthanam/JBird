@@ -282,6 +282,14 @@ final class ObjectEncoder<Key: CodingKey>: KeyedEncodingContainerProtocol {
             path: codingPath,
             key: key
         )
+        if let number = value as? JSON.Number,
+           !number.isNonConformingFloatingPointValue {
+            set(
+                .number(number),
+                forKey: encodedKey
+            )
+            return
+        }
         let nestedEncoder = InternalEncoder(
             storage: encoder.storage,
             codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
