@@ -43,15 +43,7 @@ run = 'bump-my-version replace --allow-dirty --new-version "$(bump-my-version sh
 
 [tasks.lint]
 description = "Check formatting of all sources"
-depends = [
-  "lint:actions",
-  "lint:mise",
-  "lint:python",
-  "lint:shell",
-  "lint:spelling",
-  "lint:swift",
-  "lint:version",
-]
+depends = ["lint:*"]
 
 [tasks."lint:actions"]
 description = "Check GitHub Actions workflows with actionlint"
@@ -80,17 +72,18 @@ run = "cspell --no-progress ."
 description = "Check Swift formatting with SwiftFormat"
 run = "swiftformat . --lint"
 
-[tasks."lint:docc"]
-description = "Build documentation and fail on warnings"
-run = "./.scripts/lint-docc"
-
 [tasks."lint:version"]
 description = "Checks that the project's SemVer constants are consistent and correct"
 run = "./.scripts/lint-version"
 
-[tasks."lint:all"]
-description = "Check formatting of all sources and build documentation, failing on warnings"
-depends = ["lint:*"]
+[tasks."validate-docc"]
+description = "Build documentation and fail on warnings"
+run = "./.scripts/validate-docc"
+
+[tasks.breaking-changes]
+description = "Check for API breaking changes against a git revision, defaulting to the latest tag (usage: mise run breaking-changes [<treeish>])"
+usage = 'arg "[treeish]" help="The baseline revision to compare against"'
+run = 'swift package diagnose-api-breaking-changes "${usage_treeish:-$(git describe --tags --abbrev=0)}"'
 
 [tasks.benchmark]
 description = "Run the benchmark suite with the local checkout (usage: mise run benchmark [--library jbird|foundation|freddy|swiftyjson|ikigajson] [--filter <regex>])"
