@@ -614,7 +614,7 @@ jobs:
       - name: Lint Sources
         run: mise run lint
 
-  lint-docc:
+  validate-docc:
     name: Validate Documentation
     runs-on: xcode-27
     steps:
@@ -627,7 +627,7 @@ jobs:
       - name: Select Xcode Version
         run: ./.scripts/xcode-select
       - name: Validate Documentation
-        run: mise run lint:docc
+        run: mise run validate-docc
 
   build-xcframework:
     name: Build XCFrameworks
@@ -704,7 +704,7 @@ jobs:
       - test-android-spm
       - build-xcframework
       - lint
-      - lint-docc
+      - validate-docc
       - coverage
     runs-on: ubuntu-latest
     steps:
@@ -728,7 +728,7 @@ jobs:
             [[ "${{ needs.test-android-spm.result }}" == "failure" ]] || \
             [[ "${{ needs.build-xcframework.result }}" == "failure" ]] || \
             [[ "${{ needs.lint.result }}" == "failure" ]] || \
-            [[ "${{ needs.lint-docc.result }}" == "failure" ]] || \
+            [[ "${{ needs.validate-docc.result }}" == "failure" ]] || \
             [[ "${{ needs.coverage.result }}" == "failure" ]]; then
             echo "❌ Required job failed."
             exit 1

@@ -1,12 +1,18 @@
 [tools]
 swiftformat = "0.64.7"
 xcbeautify = "3.2.1"
-ruff = "0.17.6"
 shfmt = "3.14.1"
 shellcheck = "0.11.0"
 actionlint = "1.7.12"
 node = "24.23.0"
 cspell = "10.6.0"
+uv = "0.13.11"
+"pipx:bump-my-version" = "1.8.4"
+"pipx:ruff" = "0.17.6"
+
+[tasks.bump]
+description = "Bump the release version"
+run = "bump-my-version bump"
 
 [tasks.format]
 description = "Format all sources"
@@ -31,16 +37,13 @@ run = "shfmt -i 4 -w .scripts"
 description = "Format Swift sources with SwiftFormat"
 run = "swiftformat ."
 
+[tasks."format:version"]
+description = "Update version strings to match .bumpversion.toml"
+run = 'bump-my-version replace --allow-dirty --new-version "$(bump-my-version show current_version)"'
+
 [tasks.lint]
 description = "Check formatting of all sources"
-depends = [
-  "lint:actions",
-  "lint:mise",
-  "lint:python",
-  "lint:shell",
-  "lint:spelling",
-  "lint:swift",
-]
+depends = ["lint:*"]
 
 [tasks."lint:actions"]
 description = "Check GitHub Actions workflows with actionlint"
@@ -69,13 +72,18 @@ run = "cspell --no-progress ."
 description = "Check Swift formatting with SwiftFormat"
 run = "swiftformat . --lint"
 
-[tasks."lint:docc"]
-description = "Build documentation and fail on warnings"
-run = "./.scripts/lint-docc"
+[tasks."lint:version"]
+description = "Checks that the project's SemVer constants are consistent and correct"
+run = "./.scripts/lint-version"
 
-[tasks."lint:all"]
-description = "Check formatting of all sources and build documentation, failing on warnings"
-depends = ["lint:*"]
+[tasks."validate-docc"]
+description = "Build documentation and fail on warnings"
+run = "./.scripts/validate-docc"
+
+[tasks.breaking-changes]
+description = "Check for API breaking changes against a git revision, defaulting to the latest tag (usage: mise run breaking-changes [<treeish>])"
+usage = 'arg "[treeish]" help="The baseline revision to compare against"'
+run = 'swift package diagnose-api-breaking-changes "${usage_treeish:-$(git describe --tags --abbrev=0)}"'
 
 [tasks.benchmark]
 description = "Run the benchmark suite with the local checkout (usage: mise run benchmark [--library jbird|foundation|freddy|swiftyjson|ikigajson] [--filter <regex>])"
