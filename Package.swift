@@ -61,6 +61,12 @@ let package = Package(
             targets: [
                 "JBirdCodableSupport"
             ]
+        ),
+        .library(
+            name: "JBirdCombineSupport",
+            targets: [
+                "JBirdCombineSupport"
+            ]
         )
     ],
     traits: [
@@ -90,6 +96,12 @@ let package = Package(
             description:
             """
             Adds encoders and decoders for Codable types, provided by the JBirdCodableSupport module.
+            """
+        ),
+        .trait(
+            name: "CombineSupport",
+            description:
+            """
             """
         )
     ],
@@ -124,6 +136,12 @@ let package = Package(
                     name: "JBirdCodableSupport",
                     condition: .when(
                         traits: ["CodableSupport"]
+                    )
+                ),
+                .target(
+                    name: "JBirdCombineSupport",
+                    condition: .when(
+                        traits: ["CombineSupport"]
                     )
                 )
             ],
@@ -233,6 +251,25 @@ let package = Package(
         .testTarget(
             name: "JBirdCodableSupportTests",
             dependencies: [
+                "JBirdCodableSupport",
+                "JBirdCore"
+            ],
+            swiftSettings: swiftSettings
+        ),
+        .target(
+            name: "JBirdCombineSupport",
+            dependencies: [
+                "JBirdCodableSupport",
+                "JBirdCore"
+            ],
+            exclude: exclude,
+            resources: resources,
+            swiftSettings: swiftSettings
+        ),
+        .testTarget(
+            name: "JBirdCombineSupportTests",
+            dependencies: [
+                "JBirdCombineSupport",
                 "JBirdCodableSupport",
                 "JBirdCore"
             ],
