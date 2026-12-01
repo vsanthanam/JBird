@@ -2,7 +2,7 @@
 #
 # Preview the published website locally.
 #
-# The website is built by .github/workflows/publish-website.yml, which assembles
+# The website is built by .github/workflows/publish-website.yaml, which assembles
 # the site in the repository root (README.md, the community files in .github,
 # the benchmark results, and the contents of .web), then builds it with the actions/jekyll-build-pages
 # Docker image. That image runs the same github-pages gem as GitHub Pages, so
