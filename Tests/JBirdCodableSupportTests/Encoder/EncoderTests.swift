@@ -32,7 +32,7 @@ import Testing
 struct EncoderTests {
 
     @Suite("Encoder Formatting Tests")
-    struct EnocoderFormattingTests {
+    struct EncoderFormattingTests {
 
         struct Model: Codable {
             let foo: Int
@@ -136,8 +136,8 @@ struct EncoderTests {
             #expect(foundation == jbird)
         }
 
-        @Test("Encode Date with Custom Stratetgy")
-        func encodeDateCustomStrateg() throws {
+        @Test("Encode Date with Custom Strategy")
+        func encodeDateCustomStrategy() throws {
             let value = Date.now
 
             let foundationEncoder = JSONEncoder()
@@ -155,7 +155,7 @@ struct EncoderTests {
             #expect(foundation == jbird)
         }
 
-        @Test("Encode Date with Custom Stratetgy That Fails")
+        @Test("Encode Date with Custom Strategy That Fails")
         func encodeDateFormatterThatFails() throws {
             let value = Date.now
 
@@ -181,7 +181,7 @@ struct EncoderTests {
             }
         }
 
-        @Test("Encode Date with Custom Stratetgy That Fails With Encoding Error")
+        @Test("Encode Date with Custom Strategy That Fails With Encoding Error")
         func encodeDateFormatterThatFailsWithEncodingError() throws {
             let value = Date.now
 
@@ -302,7 +302,7 @@ struct EncoderTests {
             #expect(foundation == jbird)
         }
 
-        @Test("Encode Data with Custom Stratetgy That Fails")
+        @Test("Encode Data with Custom Strategy That Fails")
         func encodeDateFormatterThatFails() throws {
             let value = Data("FooBarBaz".utf8)
 
@@ -328,7 +328,7 @@ struct EncoderTests {
             }
         }
 
-        @Test("Encode Data with Custom Stratetgy That Fails With Encoding Error")
+        @Test("Encode Data with Custom Strategy That Fails With Encoding Error")
         func encodeDateFormatterThatFailsWithEncodingError() throws {
             let value = Data("FooBarBaz".utf8)
 

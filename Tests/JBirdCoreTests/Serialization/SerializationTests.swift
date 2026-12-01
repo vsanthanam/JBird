@@ -44,7 +44,7 @@ struct SerializationTests {
         }
     }
 
-    @Test("Byte Order Mark Serialzation")
+    @Test("Byte Order Mark Serialization")
     func byteOrderMarkSerialization() throws {
         let json: JSON = true
         let data = try JSON.data(from: json, options: .default)

@@ -283,10 +283,10 @@ struct ObjectDecoderTests {
 
     @Test("Decode Keyed Subclass With Key")
     func keyedSubClassWithKey() throws {
-        let value = SomeSubWitihKey(foo: "bar", bar: "foo", qux: .init(quux: false, grault: 1.2))
+        let value = SomeSubWithKey(foo: "bar", bar: "foo", qux: .init(quux: false, grault: 1.2))
         let data = try JSONEncoder().encode(value)
-        let foundation = try JSONDecoder().decode(SomeSubWitihKey.self, from: data)
-        let jbird = try JSON.Decoder().decode(SomeSubWitihKey.self, from: data)
+        let foundation = try JSONDecoder().decode(SomeSubWithKey.self, from: data)
+        let jbird = try JSON.Decoder().decode(SomeSubWithKey.self, from: data)
         #expect(foundation == jbird)
     }
 

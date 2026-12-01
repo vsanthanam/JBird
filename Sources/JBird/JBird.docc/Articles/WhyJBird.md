@@ -8,9 +8,9 @@ Preserve type safety when manipulating unstructured JSON
 
 ## Working with unstructured JSON
 
-Swift application developers often need to consume JSON data from an endpoint. If you know the shape of data ahead of time, Swift provides you with `Codable`, which is a fast and convenient to use JSON data in your application a type-safe manner. But what about instructured data?
+Swift application developers often need to consume JSON data from an endpoint. If you know the shape of data ahead of time, Swift provides you with `Codable`, which is a fast and convenient to use JSON data in your application a type-safe manner. But what about unstructured data?
 
-Apple's Foundation framework provides `JSONSerialization` for working with unstructered JSON in Swift, but it comes with several significant limitations that can impact developer productivity and runtime safety:
+Apple's Foundation framework provides `JSONSerialization` for working with unstructured JSON in Swift, but it comes with several significant limitations that can impact developer productivity and runtime safety:
 
 #### Untyped APIs lead to excessive casting
 

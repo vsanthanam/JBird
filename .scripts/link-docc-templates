@@ -40,5 +40,6 @@ done
 if [ "$remove" = true ]; then
     echo "✅ Removed DocC template links."
 else
-    echo "✅ Linked DocC templates into $(ls -d Sources/*/*.docc | wc -l | tr -d ' ') catalogs."
+    catalogs=(Sources/*/*.docc)
+    echo "✅ Linked DocC templates into ${#catalogs[@]} catalogs."
 fi

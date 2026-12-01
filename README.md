@@ -245,7 +245,7 @@ You can explore the full comparisons with Foundation, Freddy, SwiftyJSON, and Ik
 
 ## Usage & Documentation
 
-JBird's documentation is built with [DocC](https://developer.apple.com/documentation/docc) and included wich each release as a DocC archive. The latest version is hosted on [GitHub Pages](https://pages.github.com) and is available [here](https://usejbird.com/docs/documentation/jbird).
+JBird's documentation is built with [DocC](https://developer.apple.com/documentation/docc) and included with each release as a DocC archive. The latest version is hosted on [GitHub Pages](https://pages.github.com) and is available [here](https://usejbird.com/docs/documentation/jbird).
 
 Additional information is available on the [Swift Package Index](https://swiftpackageindex.com/vsanthanam/JBird)
 

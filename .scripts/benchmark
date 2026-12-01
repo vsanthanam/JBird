@@ -135,7 +135,7 @@ cmd_compare() {
     use_source local
     record_baseline jbird local "$@"
 
-    swift package benchmark baseline compare "$reference" local > results.txt
+    swift package benchmark baseline compare "$reference" local >results.txt
     echo "✅ Wrote Benchmarks/results.txt comparing the local checkout against $reference."
 }
 
@@ -154,7 +154,7 @@ cmd_record() {
     mkdir Results
     for library in $libraries; do
         if [ "$library" != jbird ]; then
-            swift package benchmark baseline compare "$library" jbird --format markdown > "Results/$library.md"
+            swift package benchmark baseline compare "$library" jbird --format markdown >"Results/$library.md"
         fi
     done
 
@@ -162,12 +162,13 @@ cmd_record() {
     jmh_dir="$(mktemp -d)"
     # Expand the path now: the trap runs after this function returns, when the
     # local variable is out of scope.
+    # shellcheck disable=SC2064
     trap "rm -rf '$jmh_dir'" EXIT
     # shellcheck disable=SC2086
     swift package --allow-writing-to-directory "$jmh_dir" \
         benchmark baseline read $libraries --format jmh --path "$jmh_dir"
     # shellcheck disable=SC2086
-    "$scripts_dir/export-benchmarks" "$jmh_dir" $libraries > Results/results.json
+    "$scripts_dir/export-benchmarks" "$jmh_dir" $libraries >Results/results.json
 
     echo "✅ Wrote Benchmarks/Results. Commit it to update the website's benchmark pages."
 }

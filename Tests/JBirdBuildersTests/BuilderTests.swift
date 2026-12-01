@@ -56,7 +56,7 @@ struct BuilderTests {
             #expect(json == ["foo", nil])
         }
 
-        @Test("Convrtible Expression")
+        @Test("Convertible Expression")
         func convertibleExpression() {
             let json = JSON {
                 "foo"

@@ -367,7 +367,7 @@ extension JSON {
                     throw DecodingError.dataCorrupted(
                         .init(
                             codingPath: decoder.codingPath,
-                            debugDescription: "Couldn't decode date using cusomg decoding strategy.",
+                            debugDescription: "Couldn't decode date using custom decoding strategy.",
                             underlyingError: error
                         )
                     )
