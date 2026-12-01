@@ -357,6 +357,34 @@ struct SerializationTests {
 
                 }
 
+                @Test(
+                    "Conforming Values Are Unaffected",
+                    arguments: [
+                        [.fragmentsAllowed, .allowNonConformingFloatingPointValues],
+                        [.fragmentsAllowed, .allowNonConformingFloatingPointValues, .nullifyNonConformingFloatingPointValues],
+                        [.fragmentsAllowed, .nullifyNonConformingFloatingPointValues],
+                    ] as [JSON.SerializationOptions]
+                )
+                func conformingValues(options: JSON.SerializationOptions) throws {
+                    for double in [0, -0.0, 1, 31, 3.14, -102_094.1239, 1e-7, 1e16, Double.greatestFiniteMagnitude, .leastNonzeroMagnitude] {
+                        let expected = try JSON.string(from: JSON(double), options: .fragmentsAllowed)
+                        #expect(expected != "null", "\(double)")
+                        #expect(try JSON.string(from: JSON(double), options: options) == expected, "\(double)")
+                        #expect(try JSON.string(from: [JSON(double)], options: options) == "[\(expected)]", "\(double)")
+                        #expect(try JSON.string(from: ["value": JSON(double)], options: options) == #"{"value":\#(expected)}"#, "\(double)")
+                    }
+                }
+
+                @Test("Exceptional Values In Containers")
+                func exceptionalValuesInContainers() throws {
+                    let json: JSON = [1.5, JSON(Double.nan), JSON(Double.infinity), JSON(-Double.infinity), 2.5]
+                    #expect(throws: JSON.SerializationError.invalidFloat) {
+                        try JSON.string(from: json)
+                    }
+                    #expect(try JSON.string(from: json, options: [.allowNonConformingFloatingPointValues]) == #"[1.5,"NaN","Infinity","-Infinity",2.5]"#)
+                    #expect(try JSON.string(from: json, options: [.allowNonConformingFloatingPointValues, .nullifyNonConformingFloatingPointValues]) == "[1.5,null,null,null,2.5]")
+                }
+
             }
 
             @Suite("Truncating Whole Numbers")

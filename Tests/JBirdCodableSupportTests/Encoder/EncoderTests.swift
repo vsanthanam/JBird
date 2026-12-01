@@ -849,6 +849,192 @@ struct EncoderTests {
             #expect(negativeInfinityFloatEncoded == Data([0x6E, 0x75, 0x6C, 0x6C]))
         }
 
+        struct SingleValue<T>: Encodable where T: Encodable {
+
+            let value: T
+
+            func encode(to encoder: any Encoder) throws {
+                var container = encoder.singleValueContainer()
+                try container.encode(value)
+            }
+
+        }
+
+        struct Reading: Codable, Equatable {
+            var temperature: Double
+            var humidity: Float
+            var count: Int
+            var offset: Double?
+            var gain: Float?
+            var samples: [Double]
+            var levels: [Float]
+            var named: [String: Double]
+            var grid: [[Float]]
+        }
+
+        static func string(
+            _ value: some Encodable,
+            using encoder: JSON.Encoder
+        ) throws -> String {
+            try String(decoding: encoder.encode(value), as: UTF8.self)
+        }
+
+        static let strategies: [JSON.Encoder.NonConformingFloatEncodingStrategy] = [
+            .throw,
+            .useNull,
+            .convertToString(),
+            .convertToString(positiveInfinity: "+inf", negativeInfinity: "-inf", nan: "nan"),
+        ]
+
+        static let conformingDoubles: [Double] = [
+            0,
+            -0.0,
+            1,
+            -1,
+            3.14,
+            -102_094.1239,
+            0.1 + 0.2,
+            1e-7,
+            1e16,
+            9_007_199_254_740_993,
+            .greatestFiniteMagnitude,
+            -.greatestFiniteMagnitude,
+            .leastNormalMagnitude,
+            .leastNonzeroMagnitude,
+        ]
+
+        static let conformingFloats: [Float] = [
+            0,
+            -0.0,
+            1,
+            -1,
+            3.14,
+            -102_094.125,
+            0.1,
+            1e-7,
+            1e16,
+            .greatestFiniteMagnitude,
+            -.greatestFiniteMagnitude,
+            .leastNormalMagnitude,
+            .leastNonzeroMagnitude,
+        ]
+
+        @Test("Conforming Values Encode Identically Under Every Strategy", arguments: strategies.indices)
+        func conformingValues(index: Int) throws {
+            let reference = JSON.Encoder()
+            reference.outputFormatting = .sortedKeys
+            let encoder = JSON.Encoder()
+            encoder.outputFormatting = .sortedKeys
+            encoder.nonConformingFloatEncodingStrategy = Self.strategies[index]
+
+            for double in Self.conformingDoubles {
+                let expected = try Self.string(double, using: reference)
+                #expect(expected != "null", "\(double)")
+                #expect(try Self.string(double, using: encoder) == expected, "\(double)")
+                #expect(try Self.string([double], using: encoder) == "[\(expected)]", "\(double)")
+                #expect(try Self.string(["value": double], using: encoder) == #"{"value":\#(expected)}"#, "\(double)")
+                #expect(try Self.string(SingleValue(value: double), using: encoder) == expected, "\(double)")
+                #expect(try Self.string(Double?.some(double), using: encoder) == expected, "\(double)")
+                #expect(try Self.string([[double]], using: encoder) == "[[\(expected)]]", "\(double)")
+                #expect(try JSON.Decoder().decode(Double.self, from: encoder.encode(double)) == double, "\(double)")
+            }
+
+            for float in Self.conformingFloats {
+                let expected = try Self.string(float, using: reference)
+                #expect(expected != "null", "\(float)")
+                #expect(try Self.string(float, using: encoder) == expected, "\(float)")
+                #expect(try Self.string([float], using: encoder) == "[\(expected)]", "\(float)")
+                #expect(try Self.string(["value": float], using: encoder) == #"{"value":\#(expected)}"#, "\(float)")
+                #expect(try Self.string(SingleValue(value: float), using: encoder) == expected, "\(float)")
+                #expect(try Self.string(Float?.some(float), using: encoder) == expected, "\(float)")
+                #expect(try Self.string([[float]], using: encoder) == "[[\(expected)]]", "\(float)")
+                #expect(try JSON.Decoder().decode(Float.self, from: encoder.encode(float)) == float, "\(float)")
+            }
+
+            let reading = Reading(
+                temperature: 21.5,
+                humidity: 0.5,
+                count: 3,
+                offset: -0.25,
+                gain: 1.5,
+                samples: [1.5, 2.25, -3],
+                levels: [0.25, 0.75],
+                named: ["low": 0.125, "high": 99.5],
+                grid: [[1.5, 2.5], [3.5]]
+            )
+            let expected = #"{"count":3,"gain":1.5,"grid":[[1.5,2.5],[3.5]],"humidity":0.5,"levels":[0.25,0.75],"named":{"high":99.5,"low":0.125},"offset":-0.25,"samples":[1.5,2.25,-3],"temperature":21.5}"#
+            #expect(try Self.string(reading, using: encoder) == expected)
+            #expect(try JSON.Decoder().decode(Reading.self, from: encoder.encode(reading)) == reading)
+
+            let foundation = JSONEncoder()
+            foundation.outputFormatting = .sortedKeys
+            #expect(try String(decoding: foundation.encode(reading), as: UTF8.self) == expected)
+        }
+
+        @Test("Use Null Strategy Only Replaces Exceptional Values")
+        func useNullStrategyKeepsConformingValues() throws {
+            let encoder = JSON.Encoder()
+            encoder.outputFormatting = .sortedKeys
+            encoder.nonConformingFloatEncodingStrategy = .useNull
+
+            #expect(try Self.string(3.14, using: encoder) == "3.14")
+            #expect(try Self.string(Float(2.5), using: encoder) == "2.5")
+            #expect(try Self.string(0.0, using: encoder) == "0")
+            #expect(try Self.string(SingleValue(value: 21.5), using: encoder) == "21.5")
+            #expect(try Self.string(SingleValue(value: Float(21.5)), using: encoder) == "21.5")
+            #expect(try Self.string(SingleValue(value: Double.nan), using: encoder) == "null")
+            #expect(try Self.string(SingleValue(value: Float.infinity), using: encoder) == "null")
+
+            #expect(try Self.string([1.5, .nan, 2.5, .infinity, -.infinity, 0], using: encoder) == "[1.5,null,2.5,null,null,0]")
+            #expect(try Self.string([1.5, .nan, 2.5, .infinity, -.infinity, 0] as [Float], using: encoder) == "[1.5,null,2.5,null,null,0]")
+            #expect(try Self.string([[1.5, .nan], [.infinity, 2.5]], using: encoder) == "[[1.5,null],[null,2.5]]")
+            #expect(try Self.string(["a": 1.5, "b": .nan, "c": -.infinity, "d": -2.5], using: encoder) == #"{"a":1.5,"b":null,"c":null,"d":-2.5}"#)
+            #expect(try Self.string(["a": 1.5, "b": .nan] as [String: Float], using: encoder) == #"{"a":1.5,"b":null}"#)
+
+            let reading = Reading(
+                temperature: 21.5,
+                humidity: .nan,
+                count: 3,
+                offset: .infinity,
+                gain: 1.5,
+                samples: [1.5, .nan, -3],
+                levels: [0.25, -.infinity],
+                named: ["low": 0.125, "high": .infinity],
+                grid: [[1.5, .nan], [3.5]]
+            )
+            #expect(try Self.string(reading, using: encoder) == #"{"count":3,"gain":1.5,"grid":[[1.5,null],[3.5]],"humidity":null,"levels":[0.25,null],"named":{"high":null,"low":0.125},"offset":null,"samples":[1.5,null,-3],"temperature":21.5}"#)
+        }
+
+        @Test("Exceptional Values In Containers Follow The Strategy")
+        func exceptionalValuesInContainers() throws {
+            let values: [Double] = [1.5, .nan, .infinity, -.infinity, 2.5]
+            let floats: [Float] = [1.5, .nan, .infinity, -.infinity, 2.5]
+
+            let throwing = JSON.Encoder()
+            #expect(throws: EncodingError.self) {
+                try throwing.encode(values)
+            }
+            #expect(throws: EncodingError.self) {
+                try throwing.encode(floats)
+            }
+            #expect(throws: EncodingError.self) {
+                try throwing.encode(["value": Double.nan])
+            }
+            #expect(try Self.string([1.5, 2.5], using: throwing) == "[1.5,2.5]")
+
+            let converting = JSON.Encoder()
+            converting.nonConformingFloatEncodingStrategy = .convertToString()
+            #expect(try Self.string(values, using: converting) == #"[1.5,"NaN","Infinity","-Infinity",2.5]"#)
+            #expect(try Self.string(floats, using: converting) == #"[1.5,"NaN","Infinity","-Infinity",2.5]"#)
+            #expect(try Self.string(["value": Double.nan], using: converting) == #"{"value":"NaN"}"#)
+
+            let nullifying = JSON.Encoder()
+            nullifying.nonConformingFloatEncodingStrategy = .useNull
+            #expect(try Self.string(values, using: nullifying) == "[1.5,null,null,null,2.5]")
+            #expect(try Self.string(floats, using: nullifying) == "[1.5,null,null,null,2.5]")
+            #expect(try Self.string(["value": Double.nan], using: nullifying) == #"{"value":null}"#)
+        }
+
     }
 
     @Suite("Encode Root URLs")
