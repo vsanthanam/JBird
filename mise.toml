@@ -9,6 +9,7 @@ cspell = "10.6.0"
 uv = "0.13.11"
 "pipx:bump-my-version" = "1.8.4"
 "pipx:ruff" = "0.17.6"
+tombi = "1.11.3"
 
 [tasks.bump]
 description = "Bump the release version"
@@ -40,6 +41,10 @@ run = "swiftformat ."
 [tasks."format:version"]
 description = "Update version strings to match .bumpversion.toml"
 run = 'bump-my-version replace --allow-dirty --new-version "$(bump-my-version show current_version)"'
+
+[tasks."format:toml"]
+description = "Format TOML sources with tombi"
+run = "tombi format"
 
 [tasks.lint]
 description = "Check formatting of all sources"
@@ -75,6 +80,10 @@ run = "swiftformat . --lint"
 [tasks."lint:version"]
 description = "Checks that the project's SemVer constants are consistent and correct"
 run = "./.scripts/lint-version"
+
+[tasks."lint:toml"]
+description = "Lint and check formatting of TOML sources"
+run = ["tombi format --check", "tombi lint --error-on-warnings"]
 
 [tasks."validate-docc"]
 description = "Build documentation and fail on warnings"
