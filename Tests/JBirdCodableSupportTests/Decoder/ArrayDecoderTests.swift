@@ -175,6 +175,43 @@ struct ArrayDecoderTests {
             }
         }
 
+        @Test("Decode Int128s")
+        @available(macOS 15.0, macCatalyst 18.0, iOS 18.0, watchOS 11.0, tvOS 18.0, visionOS 2.0, *)
+        func decodeInt128s() throws {
+            let value: Int128s = [.min, -9000, .max]
+            let data = try JSONEncoder().encode(value)
+            let foundation = try JSONDecoder().decode(Int128s.self, from: data)
+            let jbird = try JSON.Decoder().decode(Int128s.self, from: data)
+            #expect(foundation == jbird)
+            #expect(jbird == value)
+            #expect(throws: DecodingError.self) {
+                try JSON.Decoder().decode(
+                    Int128s.self,
+                    from: ArrayDecoderTests.someCodableData
+                )
+            }
+            do {
+                _ = try JSON.Decoder().decode(Int128s.self, from: Data("[0,170141183460469231731687303715884105728]".utf8))
+                Issue.record("170141183460469231731687303715884105728 decoded as Int128")
+            } catch let DecodingError.dataCorrupted(context) {
+                #expect(context.debugDescription == "Parsed JSON number <170141183460469231731687303715884105728> does not fit in Int128.")
+                #expect(context.codingPath.map(\.intValue) == [1])
+            }
+            #expect(throws: DecodingError.self) {
+                try JSONDecoder().decode(Int128s.self, from: Data("[0,170141183460469231731687303715884105728]".utf8))
+            }
+            do {
+                _ = try JSON.Decoder().decode(Int128s.self, from: Data("[0,-170141183460469231731687303715884105729]".utf8))
+                Issue.record("-170141183460469231731687303715884105729 decoded as Int128")
+            } catch let DecodingError.dataCorrupted(context) {
+                #expect(context.debugDescription == "Parsed JSON number <-170141183460469231731687303715884105729> does not fit in Int128.")
+                #expect(context.codingPath.map(\.intValue) == [1])
+            }
+            #expect(throws: DecodingError.self) {
+                try JSONDecoder().decode(Int128s.self, from: Data("[0,-170141183460469231731687303715884105729]".utf8))
+            }
+        }
+
     }
 
     @Suite("Decode Unsigned Integer Arrays")
@@ -252,6 +289,43 @@ struct ArrayDecoderTests {
                     UInt64s.self,
                     from: ArrayDecoderTests.someCodableData
                 )
+            }
+        }
+
+        @Test("Decode UInt128s")
+        @available(macOS 15.0, macCatalyst 18.0, iOS 18.0, watchOS 11.0, tvOS 18.0, visionOS 2.0, *)
+        func decodeUInt128s() throws {
+            let value: UInt128s = [.min, 1_000_000_000, .max]
+            let data = try JSONEncoder().encode(value)
+            let foundation = try JSONDecoder().decode(UInt128s.self, from: data)
+            let jbird = try JSON.Decoder().decode(UInt128s.self, from: data)
+            #expect(foundation == jbird)
+            #expect(jbird == value)
+            #expect(throws: DecodingError.self) {
+                try JSON.Decoder().decode(
+                    UInt128s.self,
+                    from: ArrayDecoderTests.someCodableData
+                )
+            }
+            do {
+                _ = try JSON.Decoder().decode(UInt128s.self, from: Data("[0,340282366920938463463374607431768211456]".utf8))
+                Issue.record("340282366920938463463374607431768211456 decoded as UInt128")
+            } catch let DecodingError.dataCorrupted(context) {
+                #expect(context.debugDescription == "Parsed JSON number <340282366920938463463374607431768211456> does not fit in UInt128.")
+                #expect(context.codingPath.map(\.intValue) == [1])
+            }
+            #expect(throws: DecodingError.self) {
+                try JSONDecoder().decode(UInt128s.self, from: Data("[0,340282366920938463463374607431768211456]".utf8))
+            }
+            do {
+                _ = try JSON.Decoder().decode(UInt128s.self, from: Data("[0,-1]".utf8))
+                Issue.record("-1 decoded as UInt128")
+            } catch let DecodingError.dataCorrupted(context) {
+                #expect(context.debugDescription == "Parsed JSON number <-1> does not fit in UInt128.")
+                #expect(context.codingPath.map(\.intValue) == [1])
+            }
+            #expect(throws: DecodingError.self) {
+                try JSONDecoder().decode(UInt128s.self, from: Data("[0,-1]".utf8))
             }
         }
 

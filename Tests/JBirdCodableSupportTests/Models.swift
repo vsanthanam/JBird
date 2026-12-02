@@ -349,6 +349,36 @@ struct Int64s: Codable, Equatable, ExpressibleByArrayLiteral {
 
 }
 
+@available(macOS 15.0, macCatalyst 18.0, iOS 18.0, watchOS 11.0, tvOS 18.0, visionOS 2.0, *)
+struct Int128s: Codable, Equatable, ExpressibleByArrayLiteral {
+
+    typealias ArrayLiteralElement = Int128
+
+    init(arrayLiteral elements: ArrayLiteralElement...) {
+        self.values = elements
+    }
+
+    let values: [Int128]
+
+    init(from decoder: any Decoder) throws {
+        var container = try decoder.unkeyedContainer()
+        var values = [Int128]()
+        while !container.isAtEnd {
+            let value = try container.decode(Int128.self)
+            values.append(value)
+        }
+        self.values = values
+    }
+
+    func encode(to encoder: any Encoder) throws {
+        var container = encoder.unkeyedContainer()
+        for value in values {
+            try container.encode(value)
+        }
+    }
+
+}
+
 struct UInts: Codable, Equatable, ExpressibleByArrayLiteral {
 
     typealias ArrayLiteralElement = UInt
@@ -480,6 +510,36 @@ struct UInt64s: Codable, Equatable, ExpressibleByArrayLiteral {
         var values = [UInt64]()
         while !container.isAtEnd {
             let value = try container.decode(UInt64.self)
+            values.append(value)
+        }
+        self.values = values
+    }
+
+    func encode(to encoder: any Encoder) throws {
+        var container = encoder.unkeyedContainer()
+        for value in values {
+            try container.encode(value)
+        }
+    }
+
+}
+
+@available(macOS 15.0, macCatalyst 18.0, iOS 18.0, watchOS 11.0, tvOS 18.0, visionOS 2.0, *)
+struct UInt128s: Codable, Equatable, ExpressibleByArrayLiteral {
+
+    typealias ArrayLiteralElement = UInt128
+
+    init(arrayLiteral elements: ArrayLiteralElement...) {
+        self.values = elements
+    }
+
+    let values: [UInt128]
+
+    init(from decoder: any Decoder) throws {
+        var container = try decoder.unkeyedContainer()
+        var values = [UInt128]()
+        while !container.isAtEnd {
+            let value = try container.decode(UInt128.self)
             values.append(value)
         }
         self.values = values
@@ -705,6 +765,29 @@ struct KeyedInt64: Equatable, Codable {
     }
 }
 
+@available(macOS 15.0, macCatalyst 18.0, iOS 18.0, watchOS 11.0, tvOS 18.0, visionOS 2.0, *)
+struct KeyedInt128: Equatable, Codable {
+    let value: Int128
+
+    init(value: Int128) {
+        self.value = value
+    }
+
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.value = try container.decode(Int128.self, forKey: CodingKeys.value)
+    }
+
+    enum CodingKeys: CodingKey {
+        case value
+    }
+
+    func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(self.value, forKey: CodingKeys.value)
+    }
+}
+
 struct KeyedUInt: Equatable, Codable {
     let value: UInt
 
@@ -803,6 +886,29 @@ struct KeyedUInt64: Equatable, Codable {
     init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         self.value = try container.decode(UInt64.self, forKey: CodingKeys.value)
+    }
+
+    enum CodingKeys: CodingKey {
+        case value
+    }
+
+    func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(self.value, forKey: CodingKeys.value)
+    }
+}
+
+@available(macOS 15.0, macCatalyst 18.0, iOS 18.0, watchOS 11.0, tvOS 18.0, visionOS 2.0, *)
+struct KeyedUInt128: Equatable, Codable {
+    let value: UInt128
+
+    init(value: UInt128) {
+        self.value = value
+    }
+
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.value = try container.decode(UInt128.self, forKey: CodingKeys.value)
     }
 
     enum CodingKeys: CodingKey {

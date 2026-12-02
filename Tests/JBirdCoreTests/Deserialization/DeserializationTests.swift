@@ -406,6 +406,19 @@ struct DeserializationTests {
                     #expect(throws: JSON.OperationError.illegalIntegerConversion, "\(document)") {
                         try number.convert(into: UInt64.self)
                     }
+                    if #available(macOS 15.0, macCatalyst 18.0, iOS 18.0, watchOS 11.0, tvOS 18.0, visionOS 2.0, *) {
+                        if let expected = Int128(literal) {
+                            #expect(try number.convert(into: Int128.self) == expected, "\(document)")
+                            #expect(number == JSON.Number(expected), "\(document)")
+                        } else {
+                            let expected = try #require(UInt128(literal))
+                            #expect(try number.convert(into: UInt128.self) == expected, "\(document)")
+                            #expect(number == JSON.Number(expected), "\(document)")
+                            #expect(throws: JSON.OperationError.illegalIntegerConversion, "\(document)") {
+                                try number.convert(into: Int128.self)
+                            }
+                        }
+                    }
                     #expect(try JSON.string(from: .number(number)) == literal, "\(document)")
                 }
             }
