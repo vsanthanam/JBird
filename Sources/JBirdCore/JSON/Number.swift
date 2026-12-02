@@ -270,6 +270,16 @@ extension JSON {
             case let .double(value):
                 try container.encode(value)
             case .decimal, .text:
+                if #available(macOS 15.0, macCatalyst 18.0, iOS 18.0, watchOS 11.0, tvOS 18.0, *),
+                   isInteger {
+                    if let value = exactInteger(Int128.self) {
+                        try container.encode(value)
+                        return
+                    } else if let value = exactInteger(UInt128.self) {
+                        try container.encode(value)
+                        return
+                    }
+                }
                 guard let value = try? Double(jsonNumber: self) else {
                     throw EncodingError.invalidValue(
                         self,
@@ -292,6 +302,12 @@ extension JSON {
             if let value = try? container.decode(Int64.self) {
                 self.init(.int(value))
             } else if let value = try? container.decode(UInt64.self) {
+                self.init(integer: value)
+            } else if #available(macOS 15.0, macCatalyst 18.0, iOS 18.0, watchOS 11.0, tvOS 18.0, *),
+                      let value = try? container.decode(Int128.self) {
+                self.init(integer: value)
+            } else if #available(macOS 15.0, macCatalyst 18.0, iOS 18.0, watchOS 11.0, tvOS 18.0, *),
+                      let value = try? container.decode(UInt128.self) {
                 self.init(integer: value)
             } else if let value = try? container.decode(Double.self) {
                 self.init(.double(value))
