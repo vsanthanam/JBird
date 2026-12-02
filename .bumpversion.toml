@@ -1,22 +1,30 @@
 [tool.bumpversion]
 current_version = "3.1.1"
-commit = false
-tag = false
+parse = '(?P<major>\d+)\.(?P<minor>\d+)\.(?P<patch>\d+)(?:-(?P<train>beta|rc)\.(?P<revision>\d+))?'
+serialize = ["{major}.{minor}.{patch}-{train}.{revision}", "{major}.{minor}.{patch}"]
+
+[tool.bumpversion.parts.revision]
+first_value = "1"
+
+[tool.bumpversion.parts.train]
+values = ["beta", "rc", "final"]
+optional_value = "final"
+first_value = "final"
 
 [[tool.bumpversion.files]]
 filename = "Benchmarks/Package.swift"
 regex = true
-search = '(?P<prefix>JBird\.git",\s+exact: )"\d+\.\d+\.\d+"'
+search = '(?P<prefix>JBird\.git",\s+exact: )"\d+\.\d+\.\d+(?:-(?:beta|rc)\.\d+)?"'
 replace = '\g<prefix>"{new_version}"'
 
 [[tool.bumpversion.files]]
 filename = "Sources/JBird/JBird.docc/Articles/Setup.md"
 regex = true
-search = '(?P<prefix>JBird\.git",\s+from: )"\d+\.\d+\.\d+"'
+search = '(?P<prefix>JBird\.git",\s+from: )"\d+\.\d+\.\d+(?:-(?:beta|rc)\.\d+)?"'
 replace = '\g<prefix>"{new_major}.{new_minor}.0"'
 
 [[tool.bumpversion.files]]
 filename = "README.md"
 regex = true
-search = '(?P<prefix>JBird\.git",\s+from: )"\d+\.\d+\.\d+"'
+search = '(?P<prefix>JBird\.git",\s+from: )"\d+\.\d+\.\d+(?:-(?:beta|rc)\.\d+)?"'
 replace = '\g<prefix>"{new_major}.{new_minor}.0"'
