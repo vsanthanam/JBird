@@ -205,6 +205,23 @@ final class ArrayDecoder: UnkeyedDecodingContainer {
         }
     }
 
+    @available(macOS 15.0, macCatalyst 18.0, iOS 18.0, watchOS 11.0, tvOS 18.0, *)
+    func decode(
+        _ type: Int128.Type
+    ) throws -> Int128 {
+        let (value, index) = try next(type)
+        do {
+            return try value.convert()
+        } catch {
+            throw DecodingError.numberMismatch(
+                type,
+                value: value,
+                codingPath: codingPath + CollectionOfOne<any CodingKey>(IndexCodingKey(index)),
+                underlyingError: error
+            )
+        }
+    }
+
     func decode(
         _ type: UInt.Type
     ) throws -> UInt {
@@ -272,6 +289,23 @@ final class ArrayDecoder: UnkeyedDecodingContainer {
     func decode(
         _ type: UInt64.Type
     ) throws -> UInt64 {
+        let (value, index) = try next(type)
+        do {
+            return try value.convert()
+        } catch {
+            throw DecodingError.numberMismatch(
+                type,
+                value: value,
+                codingPath: codingPath + CollectionOfOne<any CodingKey>(IndexCodingKey(index)),
+                underlyingError: error
+            )
+        }
+    }
+
+    @available(macOS 15.0, macCatalyst 18.0, iOS 18.0, watchOS 11.0, tvOS 18.0, *)
+    func decode(
+        _ type: UInt128.Type
+    ) throws -> UInt128 {
         let (value, index) = try next(type)
         do {
             return try value.convert()

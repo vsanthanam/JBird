@@ -190,6 +190,22 @@ struct ValueDecoder: SingleValueDecodingContainer {
         }
     }
 
+    @available(macOS 15.0, macCatalyst 18.0, iOS 18.0, watchOS 11.0, tvOS 18.0, visionOS 2.0, *)
+    func decode(
+        _ type: Int128.Type
+    ) throws -> Int128 {
+        do {
+            return try value.convert()
+        } catch {
+            throw DecodingError.numberMismatch(
+                type,
+                value: value,
+                codingPath: codingPath,
+                underlyingError: error
+            )
+        }
+    }
+
     func decode(
         _ type: UInt.Type
     ) throws -> UInt {
@@ -253,6 +269,22 @@ struct ValueDecoder: SingleValueDecodingContainer {
     func decode(
         _ type: UInt64.Type
     ) throws -> UInt64 {
+        do {
+            return try value.convert()
+        } catch {
+            throw DecodingError.numberMismatch(
+                type,
+                value: value,
+                codingPath: codingPath,
+                underlyingError: error
+            )
+        }
+    }
+
+    @available(macOS 15.0, macCatalyst 18.0, iOS 18.0, watchOS 11.0, tvOS 18.0, *)
+    func decode(
+        _ type: UInt128.Type
+    ) throws -> UInt128 {
         do {
             return try value.convert()
         } catch {

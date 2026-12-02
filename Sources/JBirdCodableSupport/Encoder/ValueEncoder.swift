@@ -124,6 +124,13 @@ struct ValueEncoder: SingleValueEncodingContainer {
         write(JSON(value))
     }
 
+    @available(macOS 15.0, macCatalyst 18.0, iOS 18.0, watchOS 11.0, tvOS 18.0, *)
+    mutating func encode(
+        _ value: Int128
+    ) throws {
+        write(JSON(value))
+    }
+
     mutating func encode(
         _ value: UInt
     ) throws {
@@ -150,6 +157,13 @@ struct ValueEncoder: SingleValueEncodingContainer {
 
     mutating func encode(
         _ value: UInt64
+    ) throws {
+        write(JSON(value))
+    }
+
+    @available(macOS 15.0, macCatalyst 18.0, iOS 18.0, watchOS 11.0, tvOS 18.0, *)
+    mutating func encode(
+        _ value: UInt128
     ) throws {
         write(JSON(value))
     }
