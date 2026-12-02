@@ -1,0 +1,54 @@
+amends "hk:/Config.pkl"
+import "hk:/Builtins.pkl"
+
+min_hk_version = "2.15.0"
+fail_fast = false
+
+local bumpversionFiles = List(
+  ".bumpversion.toml",
+  "Benchmarks/Package.swift",
+  "README.md",
+  "Sources/JBird/JBird.docc/Articles/Setup.md"
+)
+
+steps {
+  ["swiftformat"] = new Step {
+    glob = "**/*.swift"
+    exclude = "Sources/JBird/JBird.docc/**"
+    batch = true
+    check = "swiftformat --lint --quiet {{files}}"
+    fix = "swiftformat --quiet {{files}}"
+  }
+  ["ruff"] = Builtins.ruff
+  ["ruff-format"] = Builtins.ruff_format
+  ["shellcheck"] = Builtins.shellcheck
+  ["shfmt"] = Builtins.shfmt
+  ["actionlint"] = Builtins.actionlint
+  ["tombi"] = (Builtins.tombi) {
+    exclude = "mise.toml"
+    check = "tombi lint --quiet --error-on-warnings {{files}}"
+  }
+  ["tombi-format"] = (Builtins.tombi_format) {
+    exclude = "mise.toml"
+  }
+  ["mise-fmt"] = new Step {
+    glob = "mise.toml"
+    check = "mise fmt --check"
+    fix = "mise fmt"
+  }
+  ["version"] = new Step {
+    glob = bumpversionFiles
+    exclusive = true
+    check = "./.scripts/lint-version"
+    fix = #"bump-my-version replace --allow-dirty --new-version "$(bump-my-version show current_version)""#
+  }
+  ["cspell"] = Builtins.cspell
+}
+
+hooks {
+  ["pre-commit"] {
+    fix = true
+    stage = true
+    stash = "git"
+  }
+}
