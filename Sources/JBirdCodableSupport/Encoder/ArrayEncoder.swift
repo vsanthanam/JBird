@@ -131,6 +131,13 @@ final class ArrayEncoder: UnkeyedEncodingContainer {
         append(JSON(value))
     }
 
+    @available(macOS 15.0, macCatalyst 18.0, iOS 18.0, watchOS 11.0, tvOS 18.0, *)
+    func encode(
+        _ value: Int128
+    ) throws {
+        append(JSON(value))
+    }
+
     func encode(
         _ value: UInt
     ) throws {
@@ -157,6 +164,13 @@ final class ArrayEncoder: UnkeyedEncodingContainer {
 
     func encode(
         _ value: UInt64
+    ) throws {
+        append(JSON(value))
+    }
+
+    @available(macOS 15.0, macCatalyst 18.0, iOS 18.0, watchOS 11.0, tvOS 18.0, *)
+    func encode(
+        _ value: UInt128
     ) throws {
         append(JSON(value))
     }

@@ -210,6 +210,24 @@ final class ObjectDecoder<Key>: KeyedDecodingContainerProtocol where Key: Coding
         }
     }
 
+    @available(macOS 15.0, macCatalyst 18.0, iOS 18.0, watchOS 11.0, tvOS 18.0, *)
+    func decode(
+        _ type: Int128.Type,
+        forKey key: Key
+    ) throws -> Int128 {
+        let value = try value(forKey: key)
+        do {
+            return try value.convert()
+        } catch {
+            throw DecodingError.numberMismatch(
+                type,
+                value: value,
+                codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
+                underlyingError: error
+            )
+        }
+    }
+
     func decode(
         _ type: UInt.Type,
         forKey key: Key
@@ -282,6 +300,24 @@ final class ObjectDecoder<Key>: KeyedDecodingContainerProtocol where Key: Coding
         _ type: UInt64.Type,
         forKey key: Key
     ) throws -> UInt64 {
+        let value = try value(forKey: key)
+        do {
+            return try value.convert()
+        } catch {
+            throw DecodingError.numberMismatch(
+                type,
+                value: value,
+                codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
+                underlyingError: error
+            )
+        }
+    }
+
+    @available(macOS 15.0, macCatalyst 18.0, iOS 18.0, watchOS 11.0, tvOS 18.0, *)
+    func decode(
+        _ type: UInt128.Type,
+        forKey key: Key
+    ) throws -> UInt128 {
         let value = try value(forKey: key)
         do {
             return try value.convert()

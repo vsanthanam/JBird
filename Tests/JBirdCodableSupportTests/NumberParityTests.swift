@@ -167,6 +167,23 @@ struct NumberParityTests {
     }
 
     @Test(
+        "128-Bit Integers Decode Like Foundation",
+        arguments: integerLiterals + [
+            "170141183460469231731687303715884105727",
+            "170141183460469231731687303715884105728",
+            "-170141183460469231731687303715884105728",
+            "-170141183460469231731687303715884105729",
+            "340282366920938463463374607431768211455",
+            "340282366920938463463374607431768211456",
+        ]
+    )
+    @available(macOS 15.0, macCatalyst 18.0, iOS 18.0, watchOS 11.0, tvOS 18.0, visionOS 2.0, *)
+    func wideIntegers(literal: String) {
+        Self.expectParity(Int128.self, literal)
+        Self.expectParity(UInt128.self, literal)
+    }
+
+    @Test(
         "Floating Point Values Decode Like Foundation",
         arguments: [
             "0",
@@ -242,6 +259,9 @@ struct NumberParityTests {
     func exponents() throws {
         #expect(try JSON.Decoder().decode(Int64.self, from: Data("9.223372036854775807e18".utf8)) == .max)
         #expect(try JSON.Decoder().decode(UInt64.self, from: Data("1.8446744073709551615e19".utf8)) == .max)
+        if #available(macOS 15.0, macCatalyst 18.0, iOS 18.0, watchOS 11.0, tvOS 18.0, visionOS 2.0, *) {
+            #expect(try JSON.Decoder().decode(Int128.self, from: Data("1e30".utf8)) == 1_000_000_000_000_000_000_000_000_000_000)
+        }
         #expect(throws: DecodingError.self) {
             try JSON.Decoder().decode(Int.self, from: Data("1e-400".utf8))
         }
@@ -322,6 +342,18 @@ struct NumberParityTests {
         try Self.expectEncodingParity(UInt64(Int64.max) + 1)
         try Self.expectEncodingParity(Int8.min)
         #expect(try String(decoding: JSON.Encoder().encode(UInt64.max), as: UTF8.self) == "18446744073709551615")
+    }
+
+    @Test("128-Bit Integers Encode Like Foundation")
+    @available(macOS 15.0, macCatalyst 18.0, iOS 18.0, watchOS 11.0, tvOS 18.0, visionOS 2.0, *)
+    func encodeWideIntegers() throws {
+        try Self.expectEncodingParity(Int128.max)
+        try Self.expectEncodingParity(Int128.min)
+        try Self.expectEncodingParity(UInt128.max)
+        try Self.expectEncodingParity(Int128(42))
+        #expect(try String(decoding: JSON.Encoder().encode(UInt128.max), as: UTF8.self) == "340282366920938463463374607431768211455")
+        #expect(try JSON.Decoder().decode(UInt128.self, from: JSON.Encoder().encode(UInt128.max)) == .max)
+        #expect(try JSON.Decoder().decode([Int128].self, from: JSON.Encoder().encode([Int128.min, .max])) == [.min, .max])
     }
 
     @Test(

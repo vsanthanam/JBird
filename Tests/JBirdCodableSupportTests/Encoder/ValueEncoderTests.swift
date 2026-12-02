@@ -94,6 +94,17 @@ struct ValueEncoderTests {
             let jbird = try JSON.Encoder().encode(value)
             #expect(foundation == jbird)
         }
+
+        @Test("Encode Int128")
+        @available(macOS 15.0, macCatalyst 18.0, iOS 18.0, watchOS 11.0, tvOS 18.0, visionOS 2.0, *)
+        func encodeInt128() throws {
+            for value: Int128 in [.min, -256, .max] {
+                let foundation = try JSONEncoder().encode(value)
+                let jbird = try JSON.Encoder().encode(value)
+                #expect(foundation == jbird)
+                #expect(String(decoding: jbird, as: UTF8.self) == value.description)
+            }
+        }
     }
 
     @Suite("Encode Unsigned Integers")
@@ -131,12 +142,23 @@ struct ValueEncoderTests {
             #expect(foundation == jbird)
         }
 
-        @Test("Encode Int64")
+        @Test("Encode UInt64")
         func encodeUInt64() throws {
             let value: UInt64 = 256
             let foundation = try JSONEncoder().encode(value)
             let jbird = try JSON.Encoder().encode(value)
             #expect(foundation == jbird)
+        }
+
+        @Test("Encode UInt128")
+        @available(macOS 15.0, macCatalyst 18.0, iOS 18.0, watchOS 11.0, tvOS 18.0, visionOS 2.0, *)
+        func encodeUInt128() throws {
+            for value: UInt128 in [.min, 256, .max] {
+                let foundation = try JSONEncoder().encode(value)
+                let jbird = try JSON.Encoder().encode(value)
+                #expect(foundation == jbird)
+                #expect(String(decoding: jbird, as: UTF8.self) == value.description)
+            }
         }
     }
 

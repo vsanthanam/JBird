@@ -204,6 +204,21 @@ final class ObjectEncoder<Key: CodingKey>: KeyedEncodingContainerProtocol {
         )
     }
 
+    @available(macOS 15.0, macCatalyst 18.0, iOS 18.0, watchOS 11.0, tvOS 18.0, *)
+    func encode(
+        _ value: Int128,
+        forKey key: Key
+    ) throws {
+        let encodedKey = JSON.Encoder.encodeKey(
+            path: codingPath,
+            key: key
+        )
+        set(
+            JSON(value),
+            forKey: encodedKey
+        )
+    }
+
     func encode(
         _ value: UInt,
         forKey key: Key
@@ -262,6 +277,21 @@ final class ObjectEncoder<Key: CodingKey>: KeyedEncodingContainerProtocol {
 
     func encode(
         _ value: UInt64,
+        forKey key: Key
+    ) throws {
+        let encodedKey = JSON.Encoder.encodeKey(
+            path: codingPath,
+            key: key
+        )
+        set(
+            JSON(value),
+            forKey: encodedKey
+        )
+    }
+
+    @available(macOS 15.0, macCatalyst 18.0, iOS 18.0, watchOS 11.0, tvOS 18.0, *)
+    func encode(
+        _ value: UInt128,
         forKey key: Key
     ) throws {
         let encodedKey = JSON.Encoder.encodeKey(

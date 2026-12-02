@@ -176,6 +176,22 @@ extension UInt64: JSONNumberRepresentable {
 
 }
 
+@available(macOS 15.0, macCatalyst 18.0, iOS 18.0, watchOS 11.0, tvOS 18.0, visionOS 2.0, *)
+extension UInt128: JSONNumberRepresentable {
+
+    public var jsonNumber: JSON.Number {
+        .init(integer: self)
+    }
+
+    public init(jsonNumber: JSON.Number) throws {
+        guard let value = jsonNumber.exactInteger(Self.self) else {
+            throw JSON.OperationError.illegalIntegerConversion
+        }
+        self = value
+    }
+
+}
+
 @available(macOS 14.0, macCatalyst 17.0, iOS 17.0, watchOS 10.0, tvOS 17.0, visionOS 2.0, *)
 extension Int8: JSONNumberRepresentable {
 
@@ -226,6 +242,22 @@ extension Int32: JSONNumberRepresentable {
 
 @available(macOS 14.0, macCatalyst 17.0, iOS 17.0, watchOS 10.0, tvOS 17.0, visionOS 2.0, *)
 extension Int64: JSONNumberRepresentable {
+
+    public var jsonNumber: JSON.Number {
+        .init(integer: self)
+    }
+
+    public init(jsonNumber: JSON.Number) throws {
+        guard let value = jsonNumber.exactInteger(Self.self) else {
+            throw JSON.OperationError.illegalIntegerConversion
+        }
+        self = value
+    }
+
+}
+
+@available(macOS 15.0, macCatalyst 18.0, iOS 18.0, watchOS 11.0, tvOS 18.0, visionOS 2.0, *)
+extension Int128: JSONNumberRepresentable {
 
     public var jsonNumber: JSON.Number {
         .init(integer: self)

@@ -87,6 +87,16 @@ struct ArrayEncoderTests {
         #expect(foundation == jbird)
     }
 
+    @Test("Encode Int128 Array")
+    @available(macOS 15.0, macCatalyst 18.0, iOS 18.0, watchOS 11.0, tvOS 18.0, visionOS 2.0, *)
+    func int128Array() throws {
+        let value: Int128s = [.min, 1, .max]
+        let foundation = try JSONEncoder().encode(value)
+        let jbird = try JSON.Encoder().encode(value)
+        #expect(foundation == jbird)
+        #expect(String(decoding: jbird, as: UTF8.self) == "[-170141183460469231731687303715884105728,1,170141183460469231731687303715884105727]")
+    }
+
     @Test("Encode UInt Array")
     func uintArray() throws {
         let value: UInts = [1, 2, 3]
@@ -125,6 +135,16 @@ struct ArrayEncoderTests {
         let foundation = try JSONEncoder().encode(value)
         let jbird = try JSON.Encoder().encode(value)
         #expect(foundation == jbird)
+    }
+
+    @Test("Encode UInt128 Array")
+    @available(macOS 15.0, macCatalyst 18.0, iOS 18.0, watchOS 11.0, tvOS 18.0, visionOS 2.0, *)
+    func uint128Array() throws {
+        let value: UInt128s = [.min, 1, .max]
+        let foundation = try JSONEncoder().encode(value)
+        let jbird = try JSON.Encoder().encode(value)
+        #expect(foundation == jbird)
+        #expect(String(decoding: jbird, as: UTF8.self) == "[0,1,340282366920938463463374607431768211455]")
     }
 
     @Test("Encode Float Array")

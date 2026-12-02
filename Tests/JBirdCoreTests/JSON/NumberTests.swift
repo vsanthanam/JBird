@@ -301,6 +301,23 @@ struct NumberTests {
             #expect(decoded.isInteger)
         }
 
+        @Test("Encode 128-Bit Integer")
+        @available(macOS 15.0, macCatalyst 18.0, iOS 18.0, watchOS 11.0, tvOS 18.0, visionOS 2.0, *)
+        func encodeWide() throws {
+            for value in [Int128.max, Int128.min] {
+                let data = try encoder.encode(JSON.Number(value))
+                #expect(String(data: data, encoding: .utf8) == value.description)
+                let decoded = try decoder.decode(JSON.Number.self, from: data)
+                #expect(decoded == JSON.Number(value))
+                #expect(decoded.isInteger)
+            }
+            let data = try encoder.encode(JSON.Number(UInt128.max))
+            #expect(String(data: data, encoding: .utf8) == UInt128.max.description)
+            let decoded = try decoder.decode(JSON.Number.self, from: data)
+            #expect(decoded == JSON.Number(UInt128.max))
+            #expect(decoded.isInteger)
+        }
+
         @Test("Encode Parsed Fraction")
         func encodeParsedFraction() throws {
             let number = try JSON(jsonString: "4.50").numberValue
@@ -812,6 +829,10 @@ struct NumberTests {
             #expect(Self.converts(literal, to: Double.self) == nil)
             #expect(Self.converts(literal, to: Float.self) == nil)
             #expect(Self.converts(literal, to: Decimal.self) == nil)
+            if #available(macOS 15.0, macCatalyst 18.0, iOS 18.0, watchOS 11.0, tvOS 18.0, visionOS 2.0, *) {
+                #expect(Self.converts(literal, to: Int128.self) == nil)
+                #expect(Self.converts(literal, to: UInt128.self) == nil)
+            }
         }
 
         @Test("Unsigned 64-Bit Integers")
@@ -842,6 +863,40 @@ struct NumberTests {
             #expect(JSON.Number("3.40282366920938463463374607431768211455e38") == maximum)
             #expect(JSON.Number("340282366920938463463374607431768211456") != maximum)
             #expect(-minimum == JSON.Number("170141183460469231731687303715884105728"))
+        }
+
+        @Test("128-Bit Integers")
+        @available(macOS 15.0, macCatalyst 18.0, iOS 18.0, watchOS 11.0, tvOS 18.0, visionOS 2.0, *)
+        func typedWide() throws {
+            #expect(JSON.Number(Int128.max).description == "170141183460469231731687303715884105727")
+            #expect(JSON.Number(Int128.min).description == "-170141183460469231731687303715884105728")
+            #expect(JSON.Number(UInt128.max).description == "340282366920938463463374607431768211455")
+            #expect(JSON.Number(Int128.max).isInteger)
+            #expect(try JSON.Number(Int128.max).convert(into: Int128.self) == .max)
+            #expect(try JSON.Number(Int128.min).convert(into: Int128.self) == .min)
+            #expect(try JSON.Number(UInt128.max).convert(into: UInt128.self) == .max)
+            #expect(try JSON.Number(Int128(42)).convert(into: Int.self) == 42)
+            #expect(JSON.Number(Int128(42)) == JSON.Number(42))
+            #expect(JSON.Number(Int128(42)).hashValue == JSON.Number(42).hashValue)
+            #expect(JSON.Number(UInt128(UInt64.max)) == JSON.Number(UInt64.max))
+            #expect(JSON.Number(Int128.max) == JSON.Number("170141183460469231731687303715884105727"))
+            #expect(try JSON(Int128.min).convert(into: Int128.self) == .min)
+            #expect(try JSON.string(from: JSON(UInt128.max)) == "340282366920938463463374607431768211455")
+            #expect(Self.converts("170141183460469231731687303715884105728", to: Int128.self) == nil)
+            #expect(Self.converts("-170141183460469231731687303715884105729", to: Int128.self) == nil)
+            #expect(Self.converts("340282366920938463463374607431768211456", to: UInt128.self) == nil)
+            #expect(Self.converts("-1", to: UInt128.self) == nil)
+            #expect(Self.converts("1.5", to: Int128.self) == nil)
+            #expect(Self.converts("1e30", to: Int128.self) == 1_000_000_000_000_000_000_000_000_000_000)
+            #expect(Self.converts("1.0", to: Int128.self) == 1)
+            #expect(Self.converts("3.40282366920938463463374607431768211455e38", to: UInt128.self) == .max)
+            #expect(Self.converts("-1.70141183460469231731687303715884105728e38", to: Int128.self) == .min)
+            #expect(try JSON.Number(1e30).convert(into: Int128.self) == 1_000_000_000_000_000_000_000_000_000_000)
+            #expect(try JSON.Number(Int128.max).convert(into: Double.self) == 1.7014118346046923e38)
+            #expect(-JSON.Number(Int128.min) == JSON.Number(UInt128(Int128.max) + 1))
+            #expect(throws: JSON.OperationError.illegalIntegerConversion) {
+                try JSON.Number(UInt128.max).convert(into: Int128.self)
+            }
         }
 
         @Test("Doubles Outside The Representable Range Throw")

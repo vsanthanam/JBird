@@ -60,6 +60,23 @@ struct ObjectEncoderTests {
         #expect(foundation == jbird)
     }
 
+    @Test("Encode Keyed 128-Bit Integers")
+    @available(macOS 15.0, macCatalyst 18.0, iOS 18.0, watchOS 11.0, tvOS 18.0, visionOS 2.0, *)
+    func encodeWideIntegers() throws {
+        for value in [KeyedInt128(value: .min), KeyedInt128(value: -1), KeyedInt128(value: .max)] {
+            let foundation = try JSONEncoder().encode(value)
+            let jbird = try JSON.Encoder().encode(value)
+            #expect(foundation == jbird)
+            #expect(String(decoding: jbird, as: UTF8.self) == #"{"value":\#(value.value)}"#)
+        }
+        for value in [KeyedUInt128(value: .min), KeyedUInt128(value: 1), KeyedUInt128(value: .max)] {
+            let foundation = try JSONEncoder().encode(value)
+            let jbird = try JSON.Encoder().encode(value)
+            #expect(foundation == jbird)
+            #expect(String(decoding: jbird, as: UTF8.self) == #"{"value":\#(value.value)}"#)
+        }
+    }
+
     @Test("Keyed Subclass")
     func keyedSubClass() throws {
         let value = SomeSub(foo: "bar", bar: "foo", qux: .init(quux: false, grault: 1.2))
