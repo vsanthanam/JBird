@@ -131,7 +131,7 @@ extension JSON {
                     pushNull()
                 case .minus,
                      UInt8.digitZero...UInt8.digitNine:
-                    try push(parseNumber())
+                    try parseNumber()
                 default:
                     throw DeserializationError.invalidCharacter
                 }
@@ -1035,7 +1035,8 @@ extension JSON {
         }
 
         @inline(__always)
-        private mutating func parseNumber() throws -> JSON {
+        private mutating func parseNumber() throws {
+            let start = cursor
             var position = cursor
             var isNegative = false
             if position.pointee == .minus {
@@ -1047,11 +1048,11 @@ extension JSON {
                 throw DeserializationError.invalidNumber
             }
 
-            let digits = position
             var mantissa: UInt64 = 0
+            var digitCount = 0
             var exponent = 0
-            var truncated = false
-            var isDouble = false
+            var isExact = true
+            var isInteger = true
 
             if position.pointee == .digitZero {
                 position += 1
@@ -1060,49 +1061,42 @@ extension JSON {
                     throw DeserializationError.invalidNumber
                 }
             } else {
+                let digits = position
                 while position < end {
                     let digit = position.pointee &- .digitZero
                     guard digit <= 9 else {
                         break
                     }
-                    if mantissa < .mantissaLimit {
-                        mantissa = mantissa &* 10 &+ UInt64(digit)
-                    } else {
-                        exponent += 1
-                        if digit != 0 {
-                            truncated = true
-                        }
-                    }
+                    mantissa = mantissa &* 10 &+ UInt64(digit)
                     position += 1
                 }
+                digitCount = position - digits
             }
 
             if position < end,
                position.pointee == .decimalPoint {
-                isDouble = true
+                isInteger = false
                 position += 1
                 guard position < end,
                       position.pointee &- .digitZero <= 9 else {
                     throw DeserializationError.invalidNumber
                 }
+                let digits = position
                 while position < end {
                     let digit = position.pointee &- .digitZero
                     guard digit <= 9 else {
                         break
                     }
-                    if mantissa < .mantissaLimit {
-                        mantissa = mantissa &* 10 &+ UInt64(digit)
-                        exponent -= 1
-                    } else if digit != 0 {
-                        truncated = true
-                    }
+                    mantissa = mantissa &* 10 &+ UInt64(digit)
                     position += 1
                 }
+                exponent = digits - position
+                digitCount += position - digits
             }
 
             if position < end,
                position.pointee | .lowercaseBit == .lowercaseE {
-                isDouble = true
+                isInteger = false
                 position += 1
                 var exponentIsNegative = false
                 if position < end,
@@ -1120,8 +1114,10 @@ extension JSON {
                     guard digit <= 9 else {
                         break
                     }
-                    if explicitExponent < .exponentClamp {
+                    if explicitExponent < .exponentLimit {
                         explicitExponent = explicitExponent * 10 + Int(digit)
+                    } else {
+                        isExact = false
                     }
                     position += 1
                 }
@@ -1130,24 +1126,20 @@ extension JSON {
 
             cursor = position
 
-            if !isDouble, exponent == 0 {
-                if isNegative {
-                    if mantissa <= UInt64(Int.max) + 1 {
-                        return .number(Number(.int(Int(truncatingIfNeeded: 0 &- mantissa))))
+            if isExact,
+               digitCount <= .exactDigitLimit {
+                if !isInteger {
+                    if let exponent = Int32(exactly: exponent) {
+                        return push(.number(Number(.decimal(significand: mantissa, exponent: exponent, isNegative: isNegative))))
                     }
-                } else if mantissa <= UInt64(Int.max) {
-                    return .number(Number(.int(Int(truncatingIfNeeded: mantissa))))
+                } else if !isNegative {
+                    return push(.number(Number(mantissa <= Int64.max.magnitude ? .int(Int64(truncatingIfNeeded: mantissa)) : .uint(mantissa))))
+                } else if mantissa != 0,
+                          mantissa <= Int64.min.magnitude {
+                    return push(.number(Number(.int(Int64(truncatingIfNeeded: 0 &- mantissa)))))
                 }
             }
-
-            let value = decimal_to_double(
-                mantissa,
-                exponent,
-                truncated,
-                digits,
-                position - digits
-            )
-            return .number(Number(.double(isNegative ? -value : value)))
+            try push(.number(wide_number(start, position)))
         }
 
         deinit {
@@ -1169,7 +1161,8 @@ extension JSON {
 
 extension Int {
 
-    fileprivate static let exponentClamp = 100_000
+    fileprivate static let exponentLimit = 100_000_000
+    fileprivate static let exactDigitLimit = 19
     fileprivate static let maxShapes = 256
     fileprivate static let shapeSlots = 512
     fileprivate static let appendedArrayLimit = 32
@@ -1192,22 +1185,16 @@ extension UInt8 {
     fileprivate static let comma: UInt8 = 0x2C
     fileprivate static let colon: UInt8 = 0x3A
     fileprivate static let slash: UInt8 = 0x2F
-    fileprivate static let minus: UInt8 = 0x2D
-    fileprivate static let plus: UInt8 = 0x2B
-    fileprivate static let decimalPoint: UInt8 = 0x2E
-    fileprivate static let digitZero: UInt8 = 0x30
     fileprivate static let digitNine: UInt8 = 0x39
     fileprivate static let uppercaseA: UInt8 = 0x41
     fileprivate static let uppercaseF: UInt8 = 0x46
     fileprivate static let lowercaseA: UInt8 = 0x61
     fileprivate static let lowercaseB: UInt8 = 0x62
-    fileprivate static let lowercaseE: UInt8 = 0x65
     fileprivate static let lowercaseF: UInt8 = 0x66
     fileprivate static let lowercaseN: UInt8 = 0x6E
     fileprivate static let lowercaseR: UInt8 = 0x72
     fileprivate static let lowercaseT: UInt8 = 0x74
     fileprivate static let lowercaseU: UInt8 = 0x75
-    fileprivate static let lowercaseBit: UInt8 = 0x20
     fileprivate static let space: UInt8 = 0x20
     fileprivate static let tab: UInt8 = 0x09
     fileprivate static let newline: UInt8 = 0x0A
@@ -1234,8 +1221,6 @@ extension UInt64 {
 
     fileprivate static let ones: UInt64 = 0x0101_0101_0101_0101
     fileprivate static let highBits: UInt64 = 0x8080_8080_8080_8080
-    fileprivate static let mantissaLimit: UInt64 = 1_000_000_000_000_000_000
-    fileprivate static let clingerMaxMantissa: UInt64 = 1 << 53
     fileprivate static let whitespaceMask: UInt64 = 0x1_0000_2600
     fileprivate static let hashSeed: UInt64 = 0x9E37_79B9_7F4A_7C15
     fileprivate static let hashMultiplier: UInt64 = 0xFF51_AFD7_ED55_8CCD
@@ -1361,123 +1346,18 @@ private func fill_values(
 }
 
 @available(macOS 14.0, macCatalyst 17.0, iOS 17.0, watchOS 10.0, tvOS 17.0, visionOS 2.0, *)
-@inline(__always)
-private func decimal_to_double(
-    _ mantissa: UInt64,
-    _ exponent: Int,
-    _ truncated: Bool,
-    _ text: UnsafePointer<UInt8>,
-    _ count: Int
-) -> Double {
-    if mantissa == 0 {
-        return 0
-    }
-    if !truncated,
-       mantissa <= .clingerMaxMantissa {
-        if exponent >= -22, exponent <= 22 {
-            let value = Double(mantissa)
-            return exponent < 0 ? value / ParserTables.powersOfTen[-exponent] : value * ParserTables.powersOfTen[exponent]
-        }
-        if exponent > 22,
-           exponent <= 22 + 19 {
-            let scale = ParserTables.integerPowersOfTen[exponent - 22]
-            if mantissa <= .clingerMaxMantissa / scale {
-                return Double(mantissa * scale) * ParserTables.powersOfTen[22]
-            }
-        }
-    }
-    return slow_double(mantissa, exponent, truncated, text, count)
-}
-
-@available(macOS 14.0, macCatalyst 17.0, iOS 17.0, watchOS 10.0, tvOS 17.0, visionOS 2.0, *)
 @inline(never)
-private func slow_double(
-    _ mantissa: UInt64,
-    _ exponent: Int,
-    _ truncated: Bool,
-    _ text: UnsafePointer<UInt8>,
-    _ count: Int
-) -> Double {
-    if exponent < ParserTables.smallestPowerOfTen {
-        return 0
-    }
-    if exponent > ParserTables.largestPowerOfTen {
-        return .infinity
-    }
-    let value = eisel_lemire(
-        mantissa,
-        exponent
-    )
-    if truncated,
-       value != eisel_lemire(
-           mantissa + 1,
-           exponent
-       ) {
-        let string = String(
-            decoding: UnsafeBufferPointer(
-                start: text,
-                count: count
-            ),
-            as: UTF8.self
+private func wide_number(
+    _ start: UnsafePointer<UInt8>,
+    _ end: UnsafePointer<UInt8>
+) throws -> JSON.Number {
+    guard let number = JSON.Number(
+        token: UnsafeBufferPointer(
+            start: start,
+            count: end - start
         )
-        return Double(string) ?? value
+    ) else {
+        throw JSON.DeserializationError.invalidNumber
     }
-    return value
-}
-
-@available(macOS 14.0, macCatalyst 17.0, iOS 17.0, watchOS 10.0, tvOS 17.0, visionOS 2.0, *)
-private func eisel_lemire(
-    _ mantissa: UInt64,
-    _ exponent: Int
-) -> Double {
-    let leadingZeros = mantissa.leadingZeroBitCount
-    let normalized = mantissa << UInt64(leadingZeros)
-    let index = (exponent - ParserTables.smallestPowerOfTen) * 2
-    var (high, low) = normalized.multipliedFullWidth(by: ParserTables.powersOfFive[index])
-
-    if high & 0x1FF == 0x1FF {
-        let second = normalized.multipliedFullWidth(by: ParserTables.powersOfFive[index + 1])
-        low = low &+ second.high
-        if second.high > low {
-            high &+= 1
-        }
-    }
-
-    let upperBit = high >> 63
-    let shift = upperBit + 9
-    var binaryMantissa = high >> shift
-    var power = ((217_706 * exponent) >> 16) + 63 + Int(upperBit) - leadingZeros + 1023
-
-    if power <= 0 {
-        if -power + 1 >= 64 {
-            return 0
-        }
-        binaryMantissa >>= UInt64(-power + 1)
-        binaryMantissa += binaryMantissa & 1
-        binaryMantissa >>= 1
-        power = binaryMantissa < (1 << 52) ? 0 : 1
-        return Double(bitPattern: binaryMantissa | (UInt64(power) << 52))
-    }
-
-    if low <= 1,
-       exponent >= -4,
-       exponent <= 23,
-       binaryMantissa & 3 == 1,
-       (binaryMantissa << shift) == high {
-        binaryMantissa &= ~1
-    }
-
-    binaryMantissa += binaryMantissa & 1
-    binaryMantissa >>= 1
-
-    if binaryMantissa >= (2 << 52) {
-        binaryMantissa = 1 << 52
-        power += 1
-    }
-    binaryMantissa &= ~(1 << 52)
-
-    if power >= 2047 {
-        return .infinity
-    }
-    return Double(bitPattern: binaryMantissa | (UInt64(power) << 52))
+    return number
 }

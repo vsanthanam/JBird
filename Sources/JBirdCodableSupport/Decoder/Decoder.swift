@@ -193,6 +193,13 @@ extension JSON {
                     for: data,
                     options: [.fragmentsAllowed, .allowByteOrderMark]
                 )
+                if type == JSON.Number.self,
+                   case let .number(number) = json {
+                    return unsafeBitCast(
+                        number,
+                        to: type
+                    )
+                }
                 let decoder = InternalDecoder.root(
                     for: json,
                     userInfo: userInfo
@@ -381,7 +388,9 @@ extension JSON {
             }
         }
 
-        static func decodeData(decoder: any Swift.Decoder) throws -> Data {
+        static func decodeData(
+            decoder: any Swift.Decoder
+        ) throws -> Data {
             switch decodingStrategy.unsafelyUnwrapped.dataDecodingStrategy {
             case .base64:
                 let str = try String(from: decoder)
@@ -413,7 +422,9 @@ extension JSON {
             }
         }
 
-        static func decodeURL(decoder: any Swift.Decoder) throws -> URL {
+        static func decodeURL(
+            decoder: any Swift.Decoder
+        ) throws -> URL {
             // Apple's `JSONDecoder` special-cases `URL.self`
             // alongside `Date`, `Data`, and `Decimal` — read a single JSON
             // string and construct the URL via `URL(string:)`, bypassing
@@ -436,7 +447,9 @@ extension JSON {
             return url
         }
 
-        static func decodeDecimal(decoder: any Swift.Decoder) throws -> Decimal {
+        static func decodeDecimal(
+            decoder: InternalDecoder
+        ) throws -> Decimal {
             // Apple's `JSONDecoder` special-cases
             // `Decimal.self` alongside `Date`, `Data`, and `URL` — read the
             // JSON number and construct a `Decimal`, bypassing
@@ -444,23 +457,25 @@ extension JSON {
             // exponent/mantissa form `Decimal` writes via its own
             // `encode(to:)`).
             //
-            // Apple reads the raw JSON number region (digits + exponent) and
-            // converts to `Decimal` directly, preserving full precision. JBird
-            // already parsed the number into `JSON.Number` (Int or Double), so
-            // precision here is bounded by Int64 for integer-valued numbers
-            // and by Double for fractional ones. This is an existing limit of
-            // `JSON.Number`'s storage, not specific to the Decimal path.
-            //
             // swift-foundation reference (pinned to commit
             // 8a3e5c98e4673c28c5ce63d010b1a0ee91a9edf2):
             // https://github.com/swiftlang/swift-foundation/blob/8a3e5c98e4673c28c5ce63d010b1a0ee91a9edf2/Sources/FoundationEssentials/JSON/JSONDecoder.swift#L669-L671
             // https://github.com/swiftlang/swift-foundation/blob/8a3e5c98e4673c28c5ce63d010b1a0ee91a9edf2/Sources/FoundationEssentials/JSON/JSONDecoder.swift#L777-L820
-            let container = try decoder.singleValueContainer()
-            if let int = try? container.decode(Int64.self) {
-                return Decimal(int)
+            let number: JSON.Number = if case let .number(value) = decoder.value {
+                value
+            } else {
+                try JSON.Number(decoder.singleValueContainer().decode(Double.self))
             }
-            let double = try container.decode(Double.self)
-            return Decimal(double)
+            do {
+                return try number.convert()
+            } catch {
+                throw DecodingError.numberMismatch(
+                    Decimal.self,
+                    value: .number(number),
+                    codingPath: decoder.codingPath,
+                    underlyingError: error
+                )
+            }
         }
 
     }
@@ -478,7 +493,9 @@ extension JSON {
             do {
                 return try convert()
             } catch {
-                let str = try convert(into: String.self)
+                guard case let .string(str) = self else {
+                    throw error
+                }
                 switch str {
                 case nan:
                     return .nan
@@ -501,7 +518,9 @@ extension JSON {
             do {
                 return try convert()
             } catch {
-                let str = try convert(into: String.self)
+                guard case let .string(str) = self else {
+                    throw error
+                }
                 switch str {
                 case nan:
                     return .nan
@@ -513,6 +532,37 @@ extension JSON {
                     throw error
                 }
             }
+        }
+    }
+
+}
+
+@available(macOS 14.0, macCatalyst 17.0, iOS 17.0, watchOS 10.0, tvOS 17.0, visionOS 2.0, *)
+extension DecodingError {
+
+    static func numberMismatch(
+        _ type: any Any.Type,
+        value: JSON,
+        codingPath: [any CodingKey],
+        underlyingError: any Error
+    ) -> DecodingError {
+        if case let .number(number) = value {
+            .dataCorrupted(
+                .init(
+                    codingPath: codingPath,
+                    debugDescription: "Parsed JSON number <\(number)> does not fit in \(type).",
+                    underlyingError: underlyingError
+                )
+            )
+        } else {
+            .typeMismatch(
+                type,
+                .init(
+                    codingPath: codingPath,
+                    debugDescription: "Expected \(type) but found \(value.backingTypeDescription)",
+                    underlyingError: underlyingError
+                )
+            )
         }
     }
 

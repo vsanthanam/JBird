@@ -164,6 +164,11 @@ final class ArrayEncoder: UnkeyedEncodingContainer {
     func encode<T>(
         _ value: T
     ) throws where T: Encodable {
+        if let number = value as? JSON.Number,
+           !number.isNonConformingFloatingPointValue {
+            append(.number(number))
+            return
+        }
         let nestedEncoder = InternalEncoder(
             storage: encoder.storage,
             codingPath: codingPath + CollectionOfOne<any CodingKey>(IndexCodingKey(count)),

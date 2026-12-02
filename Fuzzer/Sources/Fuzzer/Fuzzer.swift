@@ -75,6 +75,45 @@ private func checkRoundTrip(
     guard reparsed == value else {
         fatalError("Round trip with serialization options \(options.rawValue) changed the value")
     }
+    guard reparsed.hashValue == value.hashValue else {
+        fatalError("Round trip with serialization options \(options.rawValue) changed the hash value")
+    }
+}
+
+private func convertNumbers(
+    in value: JSON
+) {
+    switch value {
+    case let .number(number):
+        _ = number.unboxed()
+        _ = try? number.convert(into: Int8.self)
+        _ = try? number.convert(into: Int64.self)
+        _ = try? number.convert(into: UInt64.self)
+        _ = try? number.convert(into: Float.self)
+        _ = try? number.convert(into: Decimal.self)
+        guard let double = try? number.convert(into: Double.self) else {
+            return
+        }
+        guard double.isFinite else {
+            fatalError("A parsed number converted to a non-finite value")
+        }
+        guard number.hashValue == JSON.Number(double).hashValue else {
+            fatalError("A number and its nearest double have different hash values")
+        }
+        guard JSON.Number(number.description) == number else {
+            fatalError("A number is not equal to the number its description denotes")
+        }
+    case let .array(array):
+        for element in array {
+            convertNumbers(in: element)
+        }
+    case let .object(object):
+        for element in object.values {
+            convertNumbers(in: element)
+        }
+    case .null, .bool, .string:
+        break
+    }
 }
 
 private func references(
@@ -115,6 +154,7 @@ private func check(
     }
     if let lenient {
         _ = lenient.description
+        convertNumbers(in: lenient)
     }
 
     for options in unrelatedOptions {

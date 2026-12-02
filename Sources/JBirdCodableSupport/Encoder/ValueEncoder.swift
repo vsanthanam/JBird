@@ -157,6 +157,11 @@ struct ValueEncoder: SingleValueEncodingContainer {
     mutating func encode<T>(
         _ value: T
     ) throws where T: Encodable {
+        if let number = value as? JSON.Number,
+           !number.isNonConformingFloatingPointValue {
+            write(.number(number))
+            return
+        }
         let nestedEncoder = InternalEncoder(
             storage: encoder.storage,
             codingPath: codingPath,

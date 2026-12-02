@@ -102,10 +102,6 @@ extension JSON {
             /// By default, the recursion depth limit is set to a value that is calculated based on the memory profile of the system upon the first invocation of a deserialization operation.
             /// Subsequent invocations will use the same limit and avoid recalculating it again.
             ///
-            /// You can use this method to set a custom recursion depth limit:
-            ///
-            /// @Snippet(path: "JBird/Snippets/Deserialization/DeserializationLimits", slice: "recursion-depth-async")
-            ///
             /// To remove the recursion depth limit entirely, use `0`
             ///
             /// - Parameters:
@@ -130,10 +126,6 @@ extension JSON {
             ///
             /// By default, the recursion depth limit is set to a value that is calculated based on the memory profile of the system upon the first invocation of a deserialization operation.
             /// Subsequent invocations will use the same limit and avoid recalculating it again.
-            ///
-            /// You can use this method to set a custom recursion depth limit:
-            ///
-            /// @Snippet(path: "JBird/Snippets/Deserialization/DeserializationLimits", slice: "recursion-depth-async")
             ///
             /// To remove the recursion depth limit entirely, use `0`
             ///
@@ -160,10 +152,6 @@ extension JSON {
         ///
         /// By default, the recursion depth limit is set to a value that is calculated based on the memory profile of the system upon the first invocation of a deserialization operation.
         /// Subsequent invocations will use the same limit and avoid recalculating it again.
-        ///
-        /// You can use this method to set a custom recursion depth limit:
-        ///
-        /// @Snippet(path: "JBird/Snippets/Deserialization/DeserializationLimits", slice: "recursion-depth-async")
         ///
         /// To remove the recursion depth limit entirely, use `0`
         ///
@@ -225,10 +213,6 @@ extension JSON {
             /// By default, the input size limit is set to a value that is calculated based on the available memory on the first invocation of a deserialization operation.
             /// Subsequent invocations will use the same limit and avoid recalculating it again.
             ///
-            /// You can use this method to set a custom input size limit:
-            ///
-            /// @Snippet(path: "JBird/Snippets/Deserialization/DeserializationLimits", slice: "input-size-async")
-            ///
             /// To remove the input size limit entirely, use `0`
             ///
             /// - Parameters:
@@ -253,10 +237,6 @@ extension JSON {
             ///
             /// By default, the input size limit is set to a value that is calculated based on the available memory on the first invocation of a deserialization operation.
             /// Subsequent invocations will use the same limit and avoid recalculating it again.
-            ///
-            /// You can use this method to set a custom input size limit:
-            ///
-            /// @Snippet(path: "JBird/Snippets/Deserialization/DeserializationLimits", slice: "input-size-async")
             ///
             /// To remove the input size limit entirely, use `0`
             ///
@@ -283,10 +263,6 @@ extension JSON {
         ///
         /// By default, the input size limit is set to a value that is calculated based on the available memory on the first invocation of a deserialization operation.
         /// Subsequent invocations will use the same limit and avoid recalculating it again.
-        ///
-        /// You can use this method to set a custom input size limit:
-        ///
-        /// @Snippet(path: "JBird/Snippets/Deserialization/DeserializationLimits", slice: "input-size-async")
         ///
         /// To remove the input size limit entirely, use `0`
         ///

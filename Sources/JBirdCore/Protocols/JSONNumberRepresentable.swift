@@ -49,21 +49,14 @@ extension JSON.Number: JSONNumberRepresentable {
 extension Int: JSONNumberRepresentable {
 
     public var jsonNumber: JSON.Number {
-        .init(.int(self))
+        .init(integer: self)
     }
 
     public init(jsonNumber: JSON.Number) throws {
-        switch jsonNumber.storage {
-        case let .int(value):
-            self = value
-        case let .double(value):
-            if value.truncatingRemainder(dividingBy: 1.0) == 0,
-               let int = Int(exactly: value) {
-                self = int
-            } else {
-                throw JSON.OperationError.illegalIntegerConversion
-            }
+        guard let value = jsonNumber.exactInteger(Self.self) else {
+            throw JSON.OperationError.illegalIntegerConversion
         }
+        self = value
     }
 
 }
@@ -77,9 +70,26 @@ extension Double: JSONNumberRepresentable {
 
     public init(jsonNumber: JSON.Number) throws {
         switch jsonNumber.storage {
+        case let .double(value):
+            self = value
         case let .int(value):
             self = Double(value)
-        case let .double(value):
+        case let .uint(value):
+            self = Double(value)
+        case let .decimal(significand, _, _):
+            let value = jsonNumber.nearestDouble
+            guard value.isFinite,
+                  value != 0 || significand == 0 else {
+                throw JSON.OperationError.illegalFloatConversion
+            }
+            self = value
+        case .text:
+            let exact = jsonNumber.exact.unsafelyUnwrapped
+            let value = exact.nearestDouble
+            guard value.isFinite,
+                  value != 0 || exact.isZero else {
+                throw JSON.OperationError.illegalFloatConversion
+            }
             self = value
         }
     }
@@ -90,12 +100,14 @@ extension Double: JSONNumberRepresentable {
 extension UInt: JSONNumberRepresentable {
 
     public var jsonNumber: JSON.Number {
-        .init(.int(Int(self)))
+        .init(integer: self)
     }
 
     public init(jsonNumber: JSON.Number) throws {
-        let int = try Int(jsonNumber: jsonNumber)
-        self = UInt(int)
+        guard let value = jsonNumber.exactInteger(Self.self) else {
+            throw JSON.OperationError.illegalIntegerConversion
+        }
+        self = value
     }
 
 }
@@ -104,12 +116,14 @@ extension UInt: JSONNumberRepresentable {
 extension UInt8: JSONNumberRepresentable {
 
     public var jsonNumber: JSON.Number {
-        .init(.int(Int(self)))
+        .init(integer: self)
     }
 
     public init(jsonNumber: JSON.Number) throws {
-        let int = try Int(jsonNumber: jsonNumber)
-        self = UInt8(int)
+        guard let value = jsonNumber.exactInteger(Self.self) else {
+            throw JSON.OperationError.illegalIntegerConversion
+        }
+        self = value
     }
 
 }
@@ -118,12 +132,14 @@ extension UInt8: JSONNumberRepresentable {
 extension UInt16: JSONNumberRepresentable {
 
     public var jsonNumber: JSON.Number {
-        .init(.int(Int(self)))
+        .init(integer: self)
     }
 
     public init(jsonNumber: JSON.Number) throws {
-        let int = try Int(jsonNumber: jsonNumber)
-        self = UInt16(int)
+        guard let value = jsonNumber.exactInteger(Self.self) else {
+            throw JSON.OperationError.illegalIntegerConversion
+        }
+        self = value
     }
 
 }
@@ -132,12 +148,14 @@ extension UInt16: JSONNumberRepresentable {
 extension UInt32: JSONNumberRepresentable {
 
     public var jsonNumber: JSON.Number {
-        .init(.int(Int(self)))
+        .init(integer: self)
     }
 
     public init(jsonNumber: JSON.Number) throws {
-        let int = try Int(jsonNumber: jsonNumber)
-        self = UInt32(int)
+        guard let value = jsonNumber.exactInteger(Self.self) else {
+            throw JSON.OperationError.illegalIntegerConversion
+        }
+        self = value
     }
 
 }
@@ -146,12 +164,14 @@ extension UInt32: JSONNumberRepresentable {
 extension UInt64: JSONNumberRepresentable {
 
     public var jsonNumber: JSON.Number {
-        .init(.int(Int(self)))
+        .init(integer: self)
     }
 
     public init(jsonNumber: JSON.Number) throws {
-        let int = try Int(jsonNumber: jsonNumber)
-        self = UInt64(int)
+        guard let value = jsonNumber.exactInteger(Self.self) else {
+            throw JSON.OperationError.illegalIntegerConversion
+        }
+        self = value
     }
 
 }
@@ -160,12 +180,14 @@ extension UInt64: JSONNumberRepresentable {
 extension Int8: JSONNumberRepresentable {
 
     public var jsonNumber: JSON.Number {
-        .init(.int(Int(self)))
+        .init(integer: self)
     }
 
     public init(jsonNumber: JSON.Number) throws {
-        let int = try Int(jsonNumber: jsonNumber)
-        self = Int8(int)
+        guard let value = jsonNumber.exactInteger(Self.self) else {
+            throw JSON.OperationError.illegalIntegerConversion
+        }
+        self = value
     }
 
 }
@@ -174,12 +196,14 @@ extension Int8: JSONNumberRepresentable {
 extension Int16: JSONNumberRepresentable {
 
     public var jsonNumber: JSON.Number {
-        .init(.int(Int(self)))
+        .init(integer: self)
     }
 
     public init(jsonNumber: JSON.Number) throws {
-        let int = try Int(jsonNumber: jsonNumber)
-        self = Int16(int)
+        guard let value = jsonNumber.exactInteger(Self.self) else {
+            throw JSON.OperationError.illegalIntegerConversion
+        }
+        self = value
     }
 
 }
@@ -188,12 +212,14 @@ extension Int16: JSONNumberRepresentable {
 extension Int32: JSONNumberRepresentable {
 
     public var jsonNumber: JSON.Number {
-        .init(.int(Int(self)))
+        .init(integer: self)
     }
 
     public init(jsonNumber: JSON.Number) throws {
-        let int = try Int(jsonNumber: jsonNumber)
-        self = Int32(int)
+        guard let value = jsonNumber.exactInteger(Self.self) else {
+            throw JSON.OperationError.illegalIntegerConversion
+        }
+        self = value
     }
 
 }
@@ -202,12 +228,14 @@ extension Int32: JSONNumberRepresentable {
 extension Int64: JSONNumberRepresentable {
 
     public var jsonNumber: JSON.Number {
-        .init(.int(Int(self)))
+        .init(integer: self)
     }
 
     public init(jsonNumber: JSON.Number) throws {
-        let int = try Int(jsonNumber: jsonNumber)
-        self = Int64(int)
+        guard let value = jsonNumber.exactInteger(Self.self) else {
+            throw JSON.OperationError.illegalIntegerConversion
+        }
+        self = value
     }
 
 }
@@ -217,17 +245,33 @@ extension Float: JSONNumberRepresentable {
 
     public var jsonNumber: JSON.Number {
         if isFinite {
-            let double = Double(String(self))
-            return .init(.double(double.unsafelyUnwrapped))
+            .init(.text(Array(description.utf8)))
         } else {
-            return .init(.double(Double(self)))
+            .init(.double(Double(self)))
         }
-
     }
 
     public init(jsonNumber: JSON.Number) throws {
         let double = try Double(jsonNumber: jsonNumber)
-        self = Float(double)
+        let float = Float(double)
+        guard double.isFinite else {
+            self = float
+            return
+        }
+        guard float.isFinite,
+              float != 0 || double == 0 else {
+            throw JSON.OperationError.illegalFloatConversion
+        }
+        let nearest = Double(float)
+        if nearest != double {
+            let neighbor = Double(nearest < double ? float.nextUp : float.nextDown)
+            if (double - nearest).magnitude == (neighbor - double).magnitude,
+               let exact = Float(jsonNumber.description) {
+                self = exact
+                return
+            }
+        }
+        self = float
     }
 
 }
@@ -236,29 +280,60 @@ extension Float: JSONNumberRepresentable {
 extension Decimal: JSONNumberRepresentable {
 
     public var jsonNumber: JSON.Number {
-        var original = self
-        var floored = Decimal()
-        NSDecimalRound(&floored, &original, 0, .down)
-        let isWhole = (floored == self)
-
-        if isWhole {
-            let ns = NSDecimalNumber(decimal: self)
-            let i64 = ns.int64Value
-            if Decimal(i64) == self,
-               i64 >= Int64(Int.min), i64 <= Int64(Int.max) {
-                return .init(.int(Int(i64)))
-            }
+        guard let number = JSON.Number(description) else {
+            return .nan
         }
-        return .init(.double(NSDecimalNumber(decimal: self).doubleValue))
+        return number.isInteger ? number : .init(.text(Array(description.utf8)))
     }
 
     public init(jsonNumber: JSON.Number) throws {
-        switch jsonNumber.storage {
-        case let .int(number):
-            self = Decimal(number)
-        case let .double(number):
-            self = Decimal(number)
+        if jsonNumber.isNaN {
+            self = .nan
+            return
         }
+        guard let value = jsonNumber.exact?.decimal else {
+            throw JSON.OperationError.illegalFloatConversion
+        }
+        self = value
     }
+
+}
+
+@available(macOS 14.0, macCatalyst 17.0, iOS 17.0, watchOS 10.0, tvOS 17.0, visionOS 2.0, *)
+extension JSON.Number.Exact {
+
+    fileprivate var decimal: Decimal? {
+        var digits: [UInt8]
+        var exponent = exponent
+        switch significand {
+        case let .small(value):
+            digits = Array(String(value).utf8)
+        case let .large(value):
+            digits = Array(value.prefix(.decimalDigitLimit))
+            exponent += Int64(value.count - digits.count)
+        }
+        if exponent > .decimalExponentLimit,
+           exponent - .decimalExponentLimit <= .decimalDigitLimit {
+            digits.append(contentsOf: repeatElement(.digitZero, count: Int(exponent - .decimalExponentLimit)))
+            exponent = .decimalExponentLimit
+        }
+        guard exponent.magnitude <= .decimalDigitLimit + .decimalExponentLimit else {
+            return nil
+        }
+        return Decimal(string: "\(isNegative ? "-" : "")\(String(decoding: digits, as: UTF8.self))e\(exponent)")
+    }
+
+}
+
+extension Int {
+
+    fileprivate static let decimalDigitLimit = 64
+
+}
+
+extension Int64 {
+
+    fileprivate static let decimalDigitLimit: Int64 = 64
+    fileprivate static let decimalExponentLimit: Int64 = 127
 
 }

@@ -100,14 +100,11 @@ final class ArrayDecoder: UnkeyedDecodingContainer {
         do {
             return try value.decodeFloat()
         } catch {
-            let context = DecodingError.Context(
-                codingPath: codingPath + CollectionOfOne<any CodingKey>(IndexCodingKey(index)),
-                debugDescription: "Expected \(type) but found \(value.backingTypeDescription)",
-                underlyingError: error
-            )
-            throw DecodingError.typeMismatch(
+            throw DecodingError.numberMismatch(
                 type,
-                context
+                value: value,
+                codingPath: codingPath + CollectionOfOne<any CodingKey>(IndexCodingKey(index)),
+                underlyingError: error
             )
         }
     }
@@ -119,14 +116,11 @@ final class ArrayDecoder: UnkeyedDecodingContainer {
         do {
             return try value.decodeDouble()
         } catch {
-            let context = DecodingError.Context(
-                codingPath: codingPath + CollectionOfOne<any CodingKey>(IndexCodingKey(index)),
-                debugDescription: "Expected \(type) but found \(value.backingTypeDescription)",
-                underlyingError: error
-            )
-            throw DecodingError.typeMismatch(
+            throw DecodingError.numberMismatch(
                 type,
-                context
+                value: value,
+                codingPath: codingPath + CollectionOfOne<any CodingKey>(IndexCodingKey(index)),
+                underlyingError: error
             )
         }
     }
@@ -138,14 +132,11 @@ final class ArrayDecoder: UnkeyedDecodingContainer {
         do {
             return try value.convert()
         } catch {
-            let context = DecodingError.Context(
-                codingPath: codingPath + CollectionOfOne<any CodingKey>(IndexCodingKey(index)),
-                debugDescription: "Expected \(type) but found \(value.backingTypeDescription)",
-                underlyingError: error
-            )
-            throw DecodingError.typeMismatch(
+            throw DecodingError.numberMismatch(
                 type,
-                context
+                value: value,
+                codingPath: codingPath + CollectionOfOne<any CodingKey>(IndexCodingKey(index)),
+                underlyingError: error
             )
         }
     }
@@ -157,14 +148,11 @@ final class ArrayDecoder: UnkeyedDecodingContainer {
         do {
             return try value.convert()
         } catch {
-            let context = DecodingError.Context(
-                codingPath: codingPath + CollectionOfOne<any CodingKey>(IndexCodingKey(index)),
-                debugDescription: "Expected \(type) but found \(value.backingTypeDescription)",
-                underlyingError: error
-            )
-            throw DecodingError.typeMismatch(
+            throw DecodingError.numberMismatch(
                 type,
-                context
+                value: value,
+                codingPath: codingPath + CollectionOfOne<any CodingKey>(IndexCodingKey(index)),
+                underlyingError: error
             )
         }
     }
@@ -176,14 +164,11 @@ final class ArrayDecoder: UnkeyedDecodingContainer {
         do {
             return try value.convert()
         } catch {
-            let context = DecodingError.Context(
-                codingPath: codingPath + CollectionOfOne<any CodingKey>(IndexCodingKey(index)),
-                debugDescription: "Expected \(type) but found \(value.backingTypeDescription)",
-                underlyingError: error
-            )
-            throw DecodingError.typeMismatch(
+            throw DecodingError.numberMismatch(
                 type,
-                context
+                value: value,
+                codingPath: codingPath + CollectionOfOne<any CodingKey>(IndexCodingKey(index)),
+                underlyingError: error
             )
         }
     }
@@ -195,14 +180,11 @@ final class ArrayDecoder: UnkeyedDecodingContainer {
         do {
             return try value.convert()
         } catch {
-            let context = DecodingError.Context(
-                codingPath: codingPath + CollectionOfOne<any CodingKey>(IndexCodingKey(index)),
-                debugDescription: "Expected \(type) but found \(value.backingTypeDescription)",
-                underlyingError: error
-            )
-            throw DecodingError.typeMismatch(
+            throw DecodingError.numberMismatch(
                 type,
-                context
+                value: value,
+                codingPath: codingPath + CollectionOfOne<any CodingKey>(IndexCodingKey(index)),
+                underlyingError: error
             )
         }
     }
@@ -214,14 +196,11 @@ final class ArrayDecoder: UnkeyedDecodingContainer {
         do {
             return try value.convert()
         } catch {
-            let context = DecodingError.Context(
-                codingPath: codingPath + CollectionOfOne<any CodingKey>(IndexCodingKey(index)),
-                debugDescription: "Expected \(type) but found \(value.backingTypeDescription)",
-                underlyingError: error
-            )
-            throw DecodingError.typeMismatch(
+            throw DecodingError.numberMismatch(
                 type,
-                context
+                value: value,
+                codingPath: codingPath + CollectionOfOne<any CodingKey>(IndexCodingKey(index)),
+                underlyingError: error
             )
         }
     }
@@ -233,14 +212,11 @@ final class ArrayDecoder: UnkeyedDecodingContainer {
         do {
             return try value.convert()
         } catch {
-            let context = DecodingError.Context(
-                codingPath: codingPath + CollectionOfOne<any CodingKey>(IndexCodingKey(index)),
-                debugDescription: "Expected \(type) but found \(value.backingTypeDescription)",
-                underlyingError: error
-            )
-            throw DecodingError.typeMismatch(
+            throw DecodingError.numberMismatch(
                 type,
-                context
+                value: value,
+                codingPath: codingPath + CollectionOfOne<any CodingKey>(IndexCodingKey(index)),
+                underlyingError: error
             )
         }
     }
@@ -252,14 +228,11 @@ final class ArrayDecoder: UnkeyedDecodingContainer {
         do {
             return try value.convert()
         } catch {
-            let context = DecodingError.Context(
-                codingPath: codingPath + CollectionOfOne<any CodingKey>(IndexCodingKey(index)),
-                debugDescription: "Expected \(type) but found \(value.backingTypeDescription)",
-                underlyingError: error
-            )
-            throw DecodingError.typeMismatch(
+            throw DecodingError.numberMismatch(
                 type,
-                context
+                value: value,
+                codingPath: codingPath + CollectionOfOne<any CodingKey>(IndexCodingKey(index)),
+                underlyingError: error
             )
         }
     }
@@ -271,14 +244,11 @@ final class ArrayDecoder: UnkeyedDecodingContainer {
         do {
             return try value.convert()
         } catch {
-            let context = DecodingError.Context(
-                codingPath: codingPath + CollectionOfOne<any CodingKey>(IndexCodingKey(index)),
-                debugDescription: "Expected \(type) but found \(value.backingTypeDescription)",
-                underlyingError: error
-            )
-            throw DecodingError.typeMismatch(
+            throw DecodingError.numberMismatch(
                 type,
-                context
+                value: value,
+                codingPath: codingPath + CollectionOfOne<any CodingKey>(IndexCodingKey(index)),
+                underlyingError: error
             )
         }
     }
@@ -290,14 +260,11 @@ final class ArrayDecoder: UnkeyedDecodingContainer {
         do {
             return try value.convert()
         } catch {
-            let context = DecodingError.Context(
-                codingPath: codingPath + CollectionOfOne<any CodingKey>(IndexCodingKey(index)),
-                debugDescription: "Expected \(type) but found \(value.backingTypeDescription)",
-                underlyingError: error
-            )
-            throw DecodingError.typeMismatch(
+            throw DecodingError.numberMismatch(
                 type,
-                context
+                value: value,
+                codingPath: codingPath + CollectionOfOne<any CodingKey>(IndexCodingKey(index)),
+                underlyingError: error
             )
         }
     }
@@ -309,14 +276,11 @@ final class ArrayDecoder: UnkeyedDecodingContainer {
         do {
             return try value.convert()
         } catch {
-            let context = DecodingError.Context(
-                codingPath: codingPath + CollectionOfOne<any CodingKey>(IndexCodingKey(index)),
-                debugDescription: "Expected \(type) but found \(value.backingTypeDescription)",
-                underlyingError: error
-            )
-            throw DecodingError.typeMismatch(
+            throw DecodingError.numberMismatch(
                 type,
-                context
+                value: value,
+                codingPath: codingPath + CollectionOfOne<any CodingKey>(IndexCodingKey(index)),
+                underlyingError: error
             )
         }
     }
@@ -344,6 +308,13 @@ final class ArrayDecoder: UnkeyedDecodingContainer {
         _ type: T.Type
     ) throws -> T where T: Decodable {
         let (value, index) = try next(type)
+        if type == JSON.Number.self,
+           case let .number(number) = value {
+            return unsafeBitCast(
+                number,
+                to: type
+            )
+        }
         let nestedDecoder = InternalDecoder(
             storage: decoder.storage,
             value: value,
