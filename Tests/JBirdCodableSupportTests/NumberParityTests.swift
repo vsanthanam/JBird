@@ -81,7 +81,7 @@ struct NumberParityTests {
                 "single",
                 Result { try foundation.decode(Single<T>.self, from: Data(literal.utf8)).value },
                 Result { try jbird.decode(Single<T>.self, from: Data(literal.utf8)).value }
-            ),
+            )
         ]
         for (position, expected, actual) in attempts {
             switch (expected, actual) {
@@ -149,7 +149,7 @@ struct NumberParityTests {
         "10000000000000000000000e-10",
         "1.152921504606847e+18",
         "1e400",
-        "123456789012345678901234567890",
+        "123456789012345678901234567890"
     ]
 
     @Test("Integers Decode Like Foundation", arguments: integerLiterals)
@@ -174,7 +174,7 @@ struct NumberParityTests {
             "-170141183460469231731687303715884105728",
             "-170141183460469231731687303715884105729",
             "340282366920938463463374607431768211455",
-            "340282366920938463463374607431768211456",
+            "340282366920938463463374607431768211456"
         ]
     )
     @available(macOS 15.0, macCatalyst 18.0, iOS 18.0, watchOS 11.0, tvOS 18.0, visionOS 2.0, *)
@@ -216,7 +216,7 @@ struct NumberParityTests {
             "16777217.0000000000000000001",
             "1.00000017881393432617187499",
             "1.00000017881393432617187500",
-            "1.00000017881393432617187501",
+            "1.00000017881393432617187501"
         ]
     )
     func floatingPoint(literal: String) {
@@ -248,7 +248,7 @@ struct NumberParityTests {
             "1e100",
             "1e200",
             "1e-200",
-            "1e400",
+            "1e400"
         ]
     )
     func decimals(literal: String) {
@@ -375,7 +375,7 @@ struct NumberParityTests {
             -9_223_372_036_854_775_808,
             1e23,
             .greatestFiniteMagnitude,
-            .leastNormalMagnitude,
+            .leastNormalMagnitude
         ] as [Double]
     )
     func encodeDoubles(value: Double) throws {
@@ -403,7 +403,7 @@ struct NumberParityTests {
             "12345678901234567890.5",
             "1e100",
             "1e-100",
-            "-0.000000000000000000000000000000000001",
+            "-0.000000000000000000000000000000000001"
         ]
     )
     func encodeDecimals(literal: String) throws {
@@ -424,7 +424,7 @@ struct NumberParityTests {
             "340282366920938463463374607431768211456",
             "0.1234567890123456789012345678901234567890",
             "1e+400",
-            "100",
+            "100"
         ]
 
         @Test("Root Number Round Trips", arguments: literals)

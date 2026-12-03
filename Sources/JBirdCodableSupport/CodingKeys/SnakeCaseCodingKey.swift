@@ -70,7 +70,7 @@ struct SnakeCaseCodingKey: CodingKey {
             let next: UInt8? = (index + 1 < bytes.count) ? bytes[index + 1] : nil
 
             if isUpper(byte) {
-                if let p = prev, (isLower(p) || isDigit(p)) {
+                if let p = prev, isLower(p) || isDigit(p) {
                     out.append("_")
                 } else if let p = prev, isUpper(p) {
                     if let n = next, isLower(n) {

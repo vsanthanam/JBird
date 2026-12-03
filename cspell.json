@@ -104,6 +104,7 @@
     "staticlib",
     "swiftformat",
     "swiftlang",
+    "swiftlint",
     "swiftpm",
     "swiftshader",
     "swifty",

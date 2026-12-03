@@ -1,0 +1,22 @@
+included:
+  - Sources
+disabled_rules:
+  - cyclomatic_complexity
+  - file_length
+  - function_body_length
+  - implicit_optional_initialization
+  - large_tuple
+  - line_length
+  - nesting
+  - optional_data_string_conversion
+  - trailing_whitespace
+  - type_body_length
+  - unneeded_synthesized_initializer
+  - trailing_comma
+identifier_name:
+  min_length: 1
+type_name:
+  min_length: 1
+  max_length: 60
+  allowed_symbols:
+    - _

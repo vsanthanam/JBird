@@ -130,7 +130,7 @@ struct DeserializationTests {
                 (#"{"a": 1}"#, .invalidCharacter),
                 (#"{"a" :1}"#, .expectedColon),
                 (#"{"a":1 }"#, .expectedCommaOrBrace),
-                (#"{"a":1, "b":2}"#, .missingObjectKey),
+                (#"{"a":1, "b":2}"#, .missingObjectKey)
             ]
         )
         func minifiedRejectsWhitespace(
@@ -308,7 +308,7 @@ struct DeserializationTests {
                     -1_000_000_000_000_000_000,
                     -1_234_567_890_123_456_789,
                     Int64.min + 1,
-                    Int64.min,
+                    Int64.min
                 ]
             )
             func large(value: Int64) throws {
@@ -339,7 +339,7 @@ struct DeserializationTests {
                     "100000000000000000000",
                     "73786976294838214656",
                     "999999999999999999999999999999",
-                    "-999999999999999999999999999999",
+                    "-999999999999999999999999999999"
                 ]
             )
             func outsideInt64Range(literal: String) throws {
@@ -365,7 +365,7 @@ struct DeserializationTests {
                     10_000_000_000_000_000_000,
                     12_345_678_901_234_567_890,
                     UInt64.max - 1,
-                    UInt64.max,
+                    UInt64.max
                 ]
             )
             func unsigned(value: UInt64) throws {
@@ -390,7 +390,7 @@ struct DeserializationTests {
                     "-9223372036854775809",
                     "170141183460469231731687303715884105727",
                     "-170141183460469231731687303715884105728",
-                    "340282366920938463463374607431768211455",
+                    "340282366920938463463374607431768211455"
                 ]
             )
             func wide(literal: String) throws {
@@ -539,7 +539,7 @@ struct DeserializationTests {
                     "2.2250738585072012e-308",
                     "2.2250738585072013e-308",
                     "4.9406564584124654e-324",
-                    "2.4703282292062328e-324",
+                    "2.4703282292062328e-324"
                 ]
             )
             func correctlyRounded(literal: String) throws {
@@ -633,7 +633,7 @@ struct DeserializationTests {
                     "1e+16",
                     "1e+400",
                     "1.50e+402",
-                    "0e-25",
+                    "0e-25"
                 ]
             )
             func digitsSurvive(literal: String) throws {
@@ -664,7 +664,7 @@ struct DeserializationTests {
                     ("0.5e-3", "0.0005"),
                     ("0.5e-4", "5e-05"),
                     ("123456789012345.6e1", "1234567890123456.0"),
-                    ("1234567890123456.7e1", "1.2345678901234567e+16"),
+                    ("1234567890123456.7e1", "1.2345678901234567e+16")
                 ]
             )
             func exponentSpelling(literal: String, expected: String) throws {
@@ -898,7 +898,7 @@ struct DeserializationTests {
                 (#"\uFFFF"#, "\u{FFFF}"),
                 (#"\uD800\uDC00"#, "\u{10000}"),
                 (#"\ud83d\ude97"#, "🚗"),
-                (#"\uDBFF\uDFFF"#, "\u{10FFFF}"),
+                (#"\uDBFF\uDFFF"#, "\u{10FFFF}")
             ]
         )
         func escapedScalar(
@@ -1191,13 +1191,13 @@ struct DeserializationTests {
                 nil,
                 [
                     "qux": "corge",
-                    "grault": [[:]],
+                    "grault": [[:]]
                 ]
             ],
             "garply": nil,
             "waldo": "fred",
             "fred": nil,
-            "plugh": [0.1],
+            "plugh": [0.1]
         ])
         let fromString = try JSON(jsonString: raw)
         #expect(fromString == json)
@@ -1326,7 +1326,7 @@ struct DeserializationTests {
             [0xED, 0xA0, 0x80], // encoded surrogate
             [0xF4, 0x90, 0x80, 0x80], // above U+10FFFF
             [0xC3], // truncated 2-byte sequence
-            [0xE2, 0x82], // truncated 3-byte sequence
+            [0xE2, 0x82] // truncated 3-byte sequence
         ]
 
         static func document(key: [UInt8] = Array("key".utf8), value: [UInt8]) -> Data {
@@ -1338,7 +1338,7 @@ struct DeserializationTests {
             let values: [[UInt8]] = [
                 sequence,
                 Array("a long ascii prefix".utf8) + sequence + Array("and suffix".utf8),
-                Array(#"escaped\n"#.utf8) + sequence,
+                Array(#"escaped\n"#.utf8) + sequence
             ]
             for value in values {
                 let data = Self.document(value: value)
@@ -1476,7 +1476,7 @@ struct DeserializationTests {
                 #"{"a long key that runs well beyond a single chunk of the input"#,
                 #"{"abc\n"#,
                 #"{"abc\"#,
-                #"{"\u12"#,
+                #"{"\u12"#
             ]
         )
         func unterminatedString(raw: String) {
@@ -1499,7 +1499,7 @@ struct DeserializationTests {
                 #"\uDBFF\uE000"#,
                 #"\uDE97"#,
                 #"\uDC00"#,
-                #"\uDFFF\uD83D"#,
+                #"\uDFFF\uD83D"#
             ]
         )
         func invalidUnicodeEscape(escape: String) {
@@ -1737,7 +1737,7 @@ struct DeserializationTests {
                 #"{"a":{"b":1,"c":2,"b":3}}"#,
                 #"{"a":1,"b":{"a":2},"a":3}"#,
                 #"{"\u0061":1,"a":2}"#,
-                #"{"a":null,"a":null}"#,
+                #"{"a":null,"a":null}"#
             ]
         )
         func laterDuplicateKeys(raw: String) {

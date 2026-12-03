@@ -186,7 +186,7 @@ extension JSON {
         /// - Returns: An instance of the decoded type, based on the provided payload
         public func decode<T>(
             _ type: T.Type = T.self,
-            from data: Data,
+            from data: Data
         ) throws -> T where T: Decodable {
             try snapshotStrategy {
                 let json = try JSON.value(

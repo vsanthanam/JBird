@@ -1273,7 +1273,7 @@ struct JSONTests {
         private static let document: JSON = [
             "name": "root",
             "nested": ["values": [1, 2, 3]],
-            "flag": true,
+            "flag": true
         ]
 
         @Test(
@@ -1282,7 +1282,7 @@ struct JSONTests {
                 ("/name", "root"),
                 ("/nested/values/0", 1),
                 ("/nested/values/2", 3),
-                ("/flag", true),
+                ("/flag", true)
             ] as [(pointer: String, value: JSON)]
         )
         func reads(
@@ -1324,7 +1324,7 @@ struct JSONTests {
                 ("/nested/values/2", true),
                 ("/nested/values/3", false),
                 ("/missing", false),
-                ("/name/deeper", false),
+                ("/name/deeper", false)
             ] as [(pointer: String, exists: Bool)]
         )
         func contains(
@@ -1342,7 +1342,7 @@ struct JSONTests {
                 ("/nested/values/-", .invalidSubscript(.key("-"))),
                 ("/nested/values/01", .invalidSubscript(.key("01"))),
                 ("/nested/values/x", .invalidSubscript(.key("x"))),
-                ("/name/deeper", .invalidSubscript(.key("deeper"))),
+                ("/name/deeper", .invalidSubscript(.key("deeper")))
             ] as [(pointer: String, error: JSON.OperationError)]
         )
         func rejects(
@@ -1584,7 +1584,7 @@ struct JSONTests {
                 "array": [1, 2, 3],
                 "object": ["nested": "value"],
                 "empty_array": [],
-                "empty_object": [:],
+                "empty_object": [:]
             ]
             #expect(try roundTrip(json) == json)
         }
@@ -1593,8 +1593,8 @@ struct JSONTests {
         func roundTripDeeplyNested() throws {
             let json: JSON = [
                 [
-                    ["a": [1, [2, [3, ["deep": true]]]]],
-                ],
+                    ["a": [1, [2, [3, ["deep": true]]]]]
+                ]
             ]
             #expect(try roundTrip(json) == json)
         }
@@ -1675,7 +1675,7 @@ struct JSONTests {
                 ("at the end index", [1, 2], JSON.Patch().add(3, to: ["2"]), [1, 2, 3]),
                 ("appends with a dash", [1, 2], JSON.Patch().add(3, to: ["-"]), [1, 2, 3]),
                 ("replaces the whole document", ["a": 1], JSON.Patch().add("new", to: .wholeDocument), "new"),
-                ("into a nested array", ["a": ["b": [1]]], JSON.Patch().add(2, to: ["a", "b", "-"]), ["a": ["b": [1, 2]]]),
+                ("into a nested array", ["a": ["b": [1]]], JSON.Patch().add(2, to: ["a", "b", "-"]), ["a": ["b": [1, 2]]])
             ] as [(name: String, input: JSON, patch: JSON.Patch, expected: JSON)]
         )
         func addOperations(name: String, input: JSON, patch: JSON.Patch, expected: JSON) throws {
@@ -1690,7 +1690,7 @@ struct JSONTests {
                 ("remove a nested member", ["a": ["b": 1, "c": 2]], JSON.Patch().remove(at: ["a", "b"]), ["a": ["c": 2]]),
                 ("replace an object member", ["a": 1], JSON.Patch().replace(at: ["a"], with: 2), ["a": 2]),
                 ("replace an array element", [1, 2], JSON.Patch().replace(at: ["0"], with: 9), [9, 2]),
-                ("replace the whole document", ["a": 1], JSON.Patch().replace(at: .wholeDocument, with: "x"), "x"),
+                ("replace the whole document", ["a": 1], JSON.Patch().replace(at: .wholeDocument, with: "x"), "x")
             ] as [(name: String, input: JSON, patch: JSON.Patch, expected: JSON)]
         )
         func removeAndReplaceOperations(name: String, input: JSON, patch: JSON.Patch, expected: JSON) throws {
@@ -1705,7 +1705,7 @@ struct JSONTests {
                 ("copy duplicates a value", ["a": ["x": 1]], JSON.Patch().copy(from: ["a"], to: ["b"]), ["a": ["x": 1], "b": ["x": 1]]),
                 ("a passing test is a no-op", ["a": 1], JSON.Patch().test(for: 1, at: ["a"]), ["a": 1]),
                 ("an empty patch is the identity", ["a": 1], JSON.Patch(), ["a": 1]),
-                ("operations apply in sequence", ["a": 1], JSON.Patch().add(2, to: ["b"]).replace(at: ["a"], with: 9), ["a": 9, "b": 2]),
+                ("operations apply in sequence", ["a": 1], JSON.Patch().add(2, to: ["b"]).replace(at: ["a"], with: 9), ["a": 9, "b": 2])
             ] as [(name: String, input: JSON, patch: JSON.Patch, expected: JSON)]
         )
         func compoundOperations(name: String, input: JSON, patch: JSON.Patch, expected: JSON) throws {
@@ -1739,7 +1739,7 @@ struct JSONTests {
             "test code-point comparison applies inside arrays and objects",
             arguments: [
                 ("array element", [PatchApplicationTests.precomposedE], JSON.array([PatchApplicationTests.decomposedE])),
-                ("object value", ["k": PatchApplicationTests.precomposedE], JSON.object(["k": PatchApplicationTests.decomposedE])),
+                ("object value", ["k": PatchApplicationTests.precomposedE], JSON.object(["k": PatchApplicationTests.decomposedE]))
             ] as [(name: String, document: JSON, tested: JSON)]
         )
         func codePointEqualityNested(name: String, document: JSON, tested: JSON) {
@@ -1752,7 +1752,7 @@ struct JSONTests {
         func exactMatchPasses() throws {
             let document: JSON = [
                 "a": [PatchApplicationTests.precomposedE, 1],
-                "b": ["x": true],
+                "b": ["x": true]
             ]
             // Comparing the document against itself: identical code points, so the test passes.
             #expect(try document.applying(JSON.Patch().test(for: document, at: .wholeDocument)) == document)
@@ -1796,7 +1796,7 @@ struct JSONTests {
                 ("remove a missing key", ["a": 1], JSON.Patch().remove(at: ["z"]), .keyNotFound("z")),
                 ("add past the end of an array", [1, 2], JSON.Patch().add(9, to: ["5"]), .indexOutOfBounds(5)),
                 ("add with a non-numeric array token", ["a": [1]], JSON.Patch().add(9, to: ["a", "x"]), .invalidSubscript(.key("x"))),
-                ("add into a scalar", 5, JSON.Patch().add(1, to: ["x"]), .invalidSubscript(.key("x"))),
+                ("add into a scalar", 5, JSON.Patch().add(1, to: ["x"]), .invalidSubscript(.key("x")))
             ] as [(name: String, input: JSON, patch: JSON.Patch, error: JSON.OperationError)]
         )
         func invalidLocation(name: String, input: JSON, patch: JSON.Patch, error: JSON.OperationError) {
@@ -1840,7 +1840,7 @@ struct JSONTests {
                 (["a": "foo"], "bar", "bar"),
                 (["e": nil], ["a": 1], ["e": nil, "a": 1]),
                 ([1, 2], ["a": "b", "c": nil], ["a": "b"]),
-                ([:], ["a": ["bb": ["ccc": nil]]], ["a": ["bb": [:]]]),
+                ([:], ["a": ["bb": ["ccc": nil]]], ["a": ["bb": [:]]])
             ]
 
             @Test("RFC 7386 Appendix A example test cases", arguments: appendixA)
@@ -1952,7 +1952,7 @@ struct JSONTests {
                 ([:], ["a": ["b": ["c": 1]]]),
                 ([1, 2], ["a": "b"]),
                 ("scalar", ["a": 1]),
-                (["a": [nil, 1]], ["a": [2, nil]]),
+                (["a": [nil, 1]], ["a": [2, nil]])
             ]
 
             @Test("Round-trips when the target has no object-member nulls", arguments: roundTripCases)

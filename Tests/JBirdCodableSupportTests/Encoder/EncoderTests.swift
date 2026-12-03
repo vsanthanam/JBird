@@ -883,7 +883,7 @@ struct EncoderTests {
             .throw,
             .useNull,
             .convertToString(),
-            .convertToString(positiveInfinity: "+inf", negativeInfinity: "-inf", nan: "nan"),
+            .convertToString(positiveInfinity: "+inf", negativeInfinity: "-inf", nan: "nan")
         ]
 
         static let conformingDoubles: [Double] = [
@@ -900,7 +900,7 @@ struct EncoderTests {
             .greatestFiniteMagnitude,
             -.greatestFiniteMagnitude,
             .leastNormalMagnitude,
-            .leastNonzeroMagnitude,
+            .leastNonzeroMagnitude
         ]
 
         static let conformingFloats: [Float] = [
@@ -916,7 +916,7 @@ struct EncoderTests {
             .greatestFiniteMagnitude,
             -.greatestFiniteMagnitude,
             .leastNormalMagnitude,
-            .leastNonzeroMagnitude,
+            .leastNonzeroMagnitude
         ]
 
         @Test("Conforming Values Encode Identically Under Every Strategy", arguments: strategies.indices)

@@ -41,6 +41,7 @@ extension String.StringInterpolation {
     public mutating func appendInterpolation(
         json: some JSONConvertible
     ) {
+        // swiftlint:disable:next force_try
         try! appendInterpolation(
             json: json,
             options: .interpolationDefault

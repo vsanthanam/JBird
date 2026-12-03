@@ -1,5 +1,6 @@
 [tools]
 swiftformat = "0.64.7"
+swiftlint = "0.65.1"
 xcbeautify = "3.2.1"
 shfmt = "3.14.1"
 shellcheck = "0.11.0"

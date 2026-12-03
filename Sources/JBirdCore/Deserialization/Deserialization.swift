@@ -412,7 +412,7 @@ extension JSON {
 
     private static func parse(
         _ data: Data,
-        _ options: DeserializationOptions,
+        _ options: DeserializationOptions
     ) throws -> JSON {
         if inputSizeLimit != 0,
            !options.contains(.ignoreInputSizeLimit),
@@ -428,7 +428,7 @@ extension JSON {
                 start,
                 buffer.count,
                 options,
-                maxDepth,
+                maxDepth
             )
             return try parser.parse()
         }

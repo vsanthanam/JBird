@@ -494,7 +494,7 @@ struct NumberTests {
                 ("1e2147483647", "decimal"),
                 ("1e2147483648", "text"),
                 ("1.5e-2147483647", "decimal"),
-                ("1.5e-2147483648", "text"),
+                ("1.5e-2147483648", "text")
             ]
         )
         func tiers(literal: String, tier: String) throws {
@@ -552,7 +552,7 @@ struct NumberTests {
             ["1e999999999999", "10e999999999998", "0.1e1000000000000"],
             ["1.7976931348623157e308", "1.7976931348623157e+308", "17976931348623157e292"],
             ["0.3", "0.30"],
-            ["0.30000000000000004"],
+            ["0.30000000000000004"]
         ]
 
         static let doubles: [Double] = [
@@ -572,7 +572,7 @@ struct NumberTests {
             0.3,
             0.1 + 0.2,
             .infinity,
-            -.infinity,
+            -.infinity
         ]
 
         static func members(_ index: Int) throws -> [JSON.Number] {
@@ -941,7 +941,7 @@ struct NumberTests {
                 "16777217",
                 "0.500000089406967163085937500000001",
                 "7.038531e-26",
-                "1.1754942807573643e-38",
+                "1.1754942807573643e-38"
             ]
         )
         func floatRounding(literal: String) throws {

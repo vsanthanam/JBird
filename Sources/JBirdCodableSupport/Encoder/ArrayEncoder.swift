@@ -33,7 +33,7 @@ final class ArrayEncoder: UnkeyedEncodingContainer {
 
     init(
         encoder: InternalEncoder,
-        autoPopContainers: Bool,
+        autoPopContainers: Bool
     ) {
         self.encoder = encoder
         containerIndex = encoder.pushContainer([])
