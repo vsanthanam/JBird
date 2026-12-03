@@ -1,16 +1,18 @@
 amends "hk:/Config.pkl"
+
 import "hk:/Builtins.pkl"
 
 min_hk_version = "2.15.0"
 fail_fast = false
 
-local bumpversionFiles = List(
-  ".bumpversion.toml",
-  "Benchmarks/Package.swift",
-  "JBird.xcodeproj/project.pbxproj",
-  "README.md",
-  "Sources/JBird/JBird.docc/Articles/Setup.md"
-)
+local bumpversionFiles =
+  List(
+    ".bumpversion.toml",
+    "Benchmarks/Package.swift",
+    "JBird.xcodeproj/project.pbxproj",
+    "README.md",
+    "Sources/JBird/JBird.docc/Articles/Setup.md",
+  )
 
 steps {
   ["swift-lint"] = (Builtins.swiftlint) {
@@ -40,12 +42,32 @@ steps {
     check = "mise fmt --check"
     fix = "mise fmt"
   }
+  ["pkl-format"] = Builtins.pkl_format
   ["actions-lint"] = Builtins.jactionlint
+  ["case-conflicts"] = Builtins.check_case_conflict
+  ["private-keys"] = (Builtins.detect_private_key) {
+    glob = "**/*"
+    types = null
+  }
+  ["merge-conflicts"] = Builtins.check_merge_conflict
+  ["large-files"] = (Builtins.check_added_large_files) {
+    exclude = "Benchmarks/JBirdBenchmark/*.json"
+  }
+  ["shebangs"] = Builtins.check_executables_have_shebangs
+  ["hk-config"] = (Builtins.hk_validate) {
+    check {
+      command = "hk validate --deny-warnings --quiet"
+    }
+  }
+  ["newlines"] = (Builtins.newlines) {
+    exclude = List("Benchmarks/JBirdBenchmark/*.json", "Benchmarks/Results/**", "Fuzzer/corpus/**")
+  }
   ["version"] = new Step {
     glob = bumpversionFiles
     exclusive = true
     check = "./.scripts/lint-version"
-    fix = #"bump-my-version replace --allow-dirty --new-version "$(bump-my-version show current_version)""#
+    fix =
+      #"bump-my-version replace --allow-dirty --new-version "$(bump-my-version show current_version)""#
   }
   ["spelling"] = Builtins.cspell
 }
