@@ -18,6 +18,12 @@ search = '(?P<prefix>JBird\.git",\s+exact: )"\d+\.\d+\.\d+(?:-(?:beta|rc)\.\d+)?
 replace = '\g<prefix>"{new_version}"'
 
 [[tool.bumpversion.files]]
+filename = "JBird.xcodeproj/project.pbxproj"
+regex = true
+search = 'MARKETING_VERSION = \d+\.\d+(?:\.\d+)?;'
+replace = "MARKETING_VERSION = {new_major}.{new_minor}.{new_patch};"
+
+[[tool.bumpversion.files]]
 filename = "Sources/JBird/JBird.docc/Articles/Setup.md"
 regex = true
 search = '(?P<prefix>JBird\.git",\s+from: )"\d+\.\d+\.\d+(?:-(?:beta|rc)\.\d+)?"'
