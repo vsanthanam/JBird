@@ -6,10 +6,14 @@ on:
         description: "The release flow: revision, train, new or hotfix"
         type: string
         required: true
-      version:
-        description: "The version to release, for the new flow"
+      bump:
+        description: "The version to bump, for the new flow: major, minor or patch"
         type: string
         default: ""
+      train:
+        description: "The train to release on, for the new flow: none, beta or rc"
+        type: string
+        default: "none"
       commits:
         description: "The commits on main to cherry-pick, for the hotfix flow"
         type: string
@@ -52,9 +56,14 @@ jobs:
         id: plan
         env:
           FLOW: ${{ inputs.flow }}
-          VERSION: ${{ inputs.version }}
+          BUMP: ${{ inputs.bump }}
+          TRAIN: ${{ inputs.train }}
         run: |
-          plan="$(./.scripts/release plan "$FLOW" "$VERSION")"
+          arguments=()
+          if [ "$FLOW" = new ]; then
+            arguments=("$BUMP" "$TRAIN")
+          fi
+          plan="$(./.scripts/release plan "$FLOW" "${arguments[@]}")"
           echo "$plan"
           echo "$plan" >> "$GITHUB_OUTPUT"
           {

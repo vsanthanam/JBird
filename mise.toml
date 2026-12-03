@@ -29,7 +29,7 @@ description = "Run every linter with hk (usage: mise run lint [--step <step>])"
 run = "hk check --all"
 
 [tasks."release:plan"]
-description = "Preview a release without changing anything (usage: mise run release:plan revision|train|hotfix|new <version>|unrelease <version>)"
+description = "Preview a release without changing anything (usage: mise run release:plan revision|train|hotfix|new <major|minor|patch> [none|beta|rc]|unrelease <version>)"
 run = "./.scripts/release plan"
 
 [tasks.validate-docc]
