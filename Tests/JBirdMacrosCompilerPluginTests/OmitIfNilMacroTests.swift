@@ -81,7 +81,7 @@ struct OmitIfNullMacroTestsV2 {
                     let data: Optional<Data>
                 }
                 """,
-                macroSpecs: macroSpecs,
+                macroSpecs: macroSpecs
             ) { failures in
                 Issue.record("An unexpected failure occurred")
             }

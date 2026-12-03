@@ -39,7 +39,7 @@ struct PatchTests {
     func fromOperations() {
         let operations: [JSON.Patch.Operation] = [
             .add(path: ["a"], value: 1),
-            .remove(path: ["b"]),
+            .remove(path: ["b"])
         ]
         #expect(JSON.Patch(operations: operations).operations == operations)
     }
@@ -93,7 +93,7 @@ struct PatchTests {
             #expect(patch.operations == [
                 .add(path: ["a"], value: 1),
                 .remove(path: ["b"]),
-                .test(path: ["c"], value: 2),
+                .test(path: ["c"], value: 2)
             ])
         }
 
@@ -288,7 +288,7 @@ struct PatchTests {
                 (true, false),
                 (1, "s"),
                 ("a", "b"),
-                (1, 2.5),
+                (1, 2.5)
             ]
 
             @Test("Scalar changes round-trip", arguments: scalarCases)
@@ -309,7 +309,7 @@ struct PatchTests {
                 ([:], ["a": 1]),
                 (["a": 1], [:]),
                 // Nested object changes
-                (["a": ["b": 1]], ["a": ["b": 2, "c": 3]]),
+                (["a": ["b": 1]], ["a": ["b": 2, "c": 3]])
             ]
 
             @Test("Object changes round-trip", arguments: objectCases)
@@ -331,7 +331,7 @@ struct PatchTests {
                 ([1, 2, 3], [9, 8]),
                 ([1], [9, 8, 7]),
                 // Nested array changes
-                ([[1, 2], [3]], [[1, 5], [3, 4]]),
+                ([[1, 2], [3]], [[1, 5], [3, 4]])
             ]
 
             @Test("Array changes round-trip", arguments: arrayCases)
@@ -344,11 +344,11 @@ struct PatchTests {
                 let source: JSON = [
                     "user": ["name": "ada", "roles": ["admin", "dev"]],
                     "count": 3,
-                    "stale": true,
+                    "stale": true
                 ]
                 let target: JSON = [
                     "user": ["name": "ada", "roles": ["dev"], "active": true],
-                    "count": 4,
+                    "count": 4
                 ]
                 try assertRoundTrips(from: source, to: target)
             }
@@ -372,7 +372,7 @@ struct PatchTests {
                 #expect(patch.operations == [
                     .remove(path: ["old"]),
                     .replace(path: ["a"], value: 2),
-                    .add(path: ["new"], value: 9),
+                    .add(path: ["new"], value: 9)
                 ])
             }
 
@@ -382,7 +382,7 @@ struct PatchTests {
                 #expect(patch.operations == [
                     .add(path: ["a"], value: 1),
                     .add(path: ["b"], value: 2),
-                    .add(path: ["c"], value: 3),
+                    .add(path: ["c"], value: 3)
                 ])
             }
 
@@ -391,7 +391,7 @@ struct PatchTests {
                 let patch = JSON.Patch(from: [1, 2], to: [1, 2, 3, 4])
                 #expect(patch.operations == [
                     .add(path: ["2"], value: 3),
-                    .add(path: ["3"], value: 4),
+                    .add(path: ["3"], value: 4)
                 ])
             }
 
@@ -402,7 +402,7 @@ struct PatchTests {
                 let patch = JSON.Patch(from: [1, 2, 3, 4], to: [1, 2])
                 #expect(patch.operations == [
                     .remove(path: ["2"]),
-                    .remove(path: ["2"]),
+                    .remove(path: ["2"])
                 ])
             }
 
@@ -429,7 +429,7 @@ struct PatchTests {
                 let patch = JSON.Patch(from: [1, 2, 3], to: [1, 3, 2])
                 #expect(patch.operations == [
                     .remove(path: ["1"]),
-                    .add(path: ["2"], value: 2),
+                    .add(path: ["2"], value: 2)
                 ])
             }
 
@@ -530,7 +530,7 @@ struct PatchTests {
         func arrayLiteral() {
             let patch: JSON.Patch = [
                 .add(path: ["a"], value: 1),
-                .remove(path: ["b"]),
+                .remove(path: ["b"])
             ]
             #expect(patch == JSON.Patch(operations: [.add(path: ["a"], value: 1), .remove(path: ["b"])]))
         }

@@ -362,7 +362,7 @@ struct SerializationTests {
                     arguments: [
                         [.fragmentsAllowed, .allowNonConformingFloatingPointValues],
                         [.fragmentsAllowed, .allowNonConformingFloatingPointValues, .nullifyNonConformingFloatingPointValues],
-                        [.fragmentsAllowed, .nullifyNonConformingFloatingPointValues],
+                        [.fragmentsAllowed, .nullifyNonConformingFloatingPointValues]
                     ] as [JSON.SerializationOptions]
                 )
                 func conformingValues(options: JSON.SerializationOptions) throws {
@@ -441,7 +441,7 @@ struct SerializationTests {
                         ("1.0000000000000000000000000", "1"),
                         ("1.0000000000000000000000001", "1.0000000000000000000000001"),
                         ("1.0000000000000000000000000e5", "1.0000000000000000000000000e5"),
-                        ("123456789012345678901234567890.000", "123456789012345678901234567890"),
+                        ("123456789012345678901234567890.000", "123456789012345678901234567890")
                     ]
                 )
                 func parsed(

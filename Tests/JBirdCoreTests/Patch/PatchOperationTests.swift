@@ -37,7 +37,7 @@ struct PatchOperationTests {
         ("replace", .replace(path: ["foo"], value: 2), ["op": "replace", "path": "/foo", "value": 2]),
         ("move", .move(from: ["a"], path: ["b"]), ["op": "move", "from": "/a", "path": "/b"]),
         ("copy", .copy(from: ["a"], path: ["b"]), ["op": "copy", "from": "/a", "path": "/b"]),
-        ("test", .test(path: ["foo"], value: 3), ["op": "test", "path": "/foo", "value": 3]),
+        ("test", .test(path: ["foo"], value: 3), ["op": "test", "path": "/foo", "value": 3])
     ]
 
     @Suite("JSON Conversion")
@@ -108,7 +108,7 @@ struct PatchOperationTests {
                 (["op": "replace", "path": "/x"], "value"),
                 (["op": "move", "path": "/x"], "from"),
                 (["op": "copy", "path": "/x"], "from"),
-                (["op": "test", "path": "/x"], "value"),
+                (["op": "test", "path": "/x"], "value")
             ] as [(json: JSON, missingKey: String)]
         )
         func missingMember(json: JSON, missingKey: String) {

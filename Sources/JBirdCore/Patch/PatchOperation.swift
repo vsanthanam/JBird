@@ -105,36 +105,36 @@ extension JSON.Patch {
                 [
                     "op": "add",
                     "path": JSON(path),
-                    "value": value,
+                    "value": value
                 ]
             case let .remove(path):
                 [
                     "op": "remove",
-                    "path": JSON(path),
+                    "path": JSON(path)
                 ]
             case let .replace(path, value):
                 [
                     "op": "replace",
                     "path": JSON(path),
-                    "value": value,
+                    "value": value
                 ]
             case let .move(from, path):
                 [
                     "op": "move",
                     "from": JSON(from),
-                    "path": JSON(path),
+                    "path": JSON(path)
                 ]
             case let .copy(from, path):
                 [
                     "op": "copy",
                     "from": JSON(from),
-                    "path": JSON(path),
+                    "path": JSON(path)
                 ]
             case let .test(path, value):
                 [
                     "op": "test",
                     "path": JSON(path),
-                    "value": value,
+                    "value": value
                 ]
             }
         }

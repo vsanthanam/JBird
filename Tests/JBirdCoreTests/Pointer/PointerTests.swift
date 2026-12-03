@@ -40,7 +40,7 @@ struct PointerTests {
             ("/foo/", ["foo", ""]),
             ("/a~1b", ["a/b"]),
             ("/m~0n", ["m~n"]),
-            ("/~01", ["~1"]), // escape order: "~01" decodes to "~1", not "/1"
+            ("/~01", ["~1"]) // escape order: "~01" decodes to "~1", not "/1"
         ] as [(string: String, tokens: [String])]
     )
     func parses(string: String, tokens: [String]) throws {
@@ -54,7 +54,7 @@ struct PointerTests {
         arguments: [
             ("foo", JSON.PointerError.missingLeadingSlash("foo")),
             ("/~2", .invalidEscapeSequence("~2")),
-            ("/x~", .invalidEscapeSequence("x~")),
+            ("/x~", .invalidEscapeSequence("x~"))
         ] as [(string: String, error: JSON.PointerError)]
     )
     func rejects(string: String, error: JSON.PointerError) {
@@ -180,7 +180,7 @@ struct PointerTests {
             ("#/i%5Cj", [#"i\j"#]),
             ("#/k%22l", [#"k"l"#]),
             ("#/%20", [" "]),
-            ("#/m~0n", ["m~n"]),
+            ("#/m~0n", ["m~n"])
         ] as [(fragment: String, tokens: [String])]
     )
     func parsesURIFragment(fragment: String, tokens: [String]) throws {
@@ -210,7 +210,7 @@ struct PointerTests {
         arguments: [
             "#/%2", // truncated escape
             "#/%zz", // non-hex digits
-            "#/%FF", // valid escape, but 0xFF is not valid UTF-8
+            "#/%FF" // valid escape, but 0xFF is not valid UTF-8
         ]
     )
     func uriFragmentInvalidEncoding(fragment: String) {

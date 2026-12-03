@@ -892,7 +892,7 @@ public enum JSON: Equatable, Hashable, Sendable, ExpressibleByBooleanLiteral, Ex
     ///   - combine: A closure that takes the current and new JSON values for any duplicate keys. The closure returns the desired JSON value for the final JSON object.
     public mutating func merge(
         _ other: JSON,
-        uniquingKeysWith combine: (JSON, JSON) throws -> JSON = { lhs, rhs in lhs }
+        uniquingKeysWith combine: (JSON, JSON) throws -> JSON = { lhs, _ in lhs }
     ) throws {
         self = try merging(other, uniquingKeysWith: combine)
     }
@@ -904,7 +904,7 @@ public enum JSON: Equatable, Hashable, Sendable, ExpressibleByBooleanLiteral, Ex
     /// - Returns: A new JSON object with the combined keys and values of this JSON object and other.
     public func merging(
         _ other: JSON,
-        uniquingKeysWith combine: (JSON, JSON) throws -> JSON = { lhs, rhs in lhs }
+        uniquingKeysWith combine: (JSON, JSON) throws -> JSON = { lhs, _ in lhs }
     ) throws -> JSON {
         try .object(objectValue.merging(other.objectValue, uniquingKeysWith: combine))
     }

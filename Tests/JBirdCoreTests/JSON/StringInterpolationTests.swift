@@ -38,7 +38,7 @@ struct StringInterpolationTests {
             ("string is quoted", "hi", "\"hi\""),
             ("null", JSON.null, "null"),
             ("array", [1, 2, 3], "[1,2,3]"),
-            ("object", ["a": 1], "{\"a\":1}"),
+            ("object", ["a": 1], "{\"a\":1}")
         ] as [(name: String, value: JSON, expected: String)]
     )
     func interpolates(name: String, value: JSON, expected: String) {
@@ -64,7 +64,7 @@ struct StringInterpolationTests {
         arguments: [
             (Double.nan, "\"NaN\""),
             (Double.infinity, "\"Infinity\""),
-            (-Double.infinity, "\"-Infinity\""),
+            (-Double.infinity, "\"-Infinity\"")
         ] as [(value: Double, expected: String)]
     )
     func nonConformingFloats(value: Double, expected: String) {

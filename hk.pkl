@@ -20,11 +20,15 @@ steps {
     check = "swiftformat --lint --quiet {{files}}"
     fix = "swiftformat --quiet {{files}}"
   }
+  ["swiftlint"] = (Builtins.swiftlint) {
+    glob = "Sources/**/*.swift"
+    output_summary = "stdout"
+  }
   ["ruff"] = Builtins.ruff
   ["ruff-format"] = Builtins.ruff_format
   ["shellcheck"] = Builtins.shellcheck
   ["shfmt"] = Builtins.shfmt
-  ["actionlint"] = Builtins.actionlint
+  ["jactionlint"] = Builtins.jactionlint
   ["tombi"] = (Builtins.tombi) {
     exclude = "mise.toml"
     check = "tombi lint --quiet --error-on-warnings {{files}}"

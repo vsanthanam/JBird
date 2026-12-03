@@ -72,7 +72,7 @@ struct SnakeCaseCodingKeyTests {
             ("foo1Bar", "foo_1_bar"),
             ("FOOBar", "f_oo_bar"),
             ("already_snake", "already_snake"),
-            ("1Foo", "1_foo"),
+            ("1Foo", "1_foo")
         ]
     )
     func stringConversion(
