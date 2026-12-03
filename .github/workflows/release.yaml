@@ -140,7 +140,11 @@ jobs:
 
   ci:
     name: CI
-    needs: plan
+    needs: [plan, breaking-changes]
+    if: >-
+      !cancelled()
+      && needs.plan.result == 'success'
+      && contains(fromJSON('["success", "skipped"]'), needs.breaking-changes.result)
     uses: ./.github/workflows/ci.yaml
     with:
       ref: ${{ needs.plan.outputs.sha }}
@@ -152,7 +156,11 @@ jobs:
 
   artifacts:
     name: Artifacts
-    needs: plan
+    needs: [plan, breaking-changes]
+    if: >-
+      !cancelled()
+      && needs.plan.result == 'success'
+      && contains(fromJSON('["success", "skipped"]'), needs.breaking-changes.result)
     uses: ./.github/workflows/release-artifacts.yaml
     with:
       ref: ${{ needs.plan.outputs.sha }}
