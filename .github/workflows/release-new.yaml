@@ -1,0 +1,26 @@
+name: "Release: New Version"
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "The version to release, such as 4.0.0, 4.0.0-beta.1 or 4.0.0-rc.1"
+        type: string
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: release
+  cancel-in-progress: false
+jobs:
+  release:
+    name: Release
+    uses: ./.github/workflows/release.yaml
+    with:
+      flow: new
+      version: ${{ inputs.version }}
+    secrets: inherit
+    permissions:
+      contents: write
+      pull-requests: write
+      pages: write
+      id-token: write

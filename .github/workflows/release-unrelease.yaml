@@ -1,0 +1,88 @@
+name: "Release: Unrelease"
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "The latest release, typed out to confirm that it should be unreleased"
+        type: string
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: release
+  cancel-in-progress: false
+env:
+  MISE_ENABLE_TOOLS: uv,pipx:bump-my-version
+jobs:
+  unrelease:
+    name: Unrelease
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      restore: ${{ steps.plan.outputs.restore }}
+    steps:
+      - name: Require Main
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Releases must be unreleased from main, not $GITHUB_REF."
+          exit 1
+      - name: Create App Token
+        id: app-token
+        uses: actions/create-github-app-token@v3
+        with:
+          app-id: ${{ vars.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+          fetch-depth: 0
+      - name: Install Toolchain
+        uses: jdx/mise-action@v4
+        with:
+          version: 2026.11.7
+          cache_key_prefix: mise-release
+      - name: Plan Unrelease
+        id: plan
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          plan="$(./.scripts/release plan unrelease "$VERSION")"
+          echo "$plan"
+          echo "$plan" >> "$GITHUB_OUTPUT"
+          {
+            echo "## Unrelease Plan"
+            echo
+            echo "| Key | Value |"
+            echo "| --- | --- |"
+            while IFS="=" read -r key value; do
+              echo "| $key | $value |"
+            done <<<"$plan"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Yank Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.plan.outputs.version }}
+        run: |
+          git push origin "refs/tags/$VERSION:refs/tags/yanked/$VERSION"
+          gh release delete "$VERSION" --yes --cleanup-tag
+      - name: Restore Main
+        env:
+          RESTORE: ${{ steps.plan.outputs.restore }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          ./.scripts/release prepare "$RESTORE"
+          git push origin HEAD:refs/heads/main
+
+  website:
+    name: Website
+    needs: unrelease
+    uses: ./.github/workflows/publish-website.yaml
+    with:
+      ref: ${{ needs.unrelease.outputs.restore }}
+    permissions:
+      contents: read
+      pages: write
+      id-token: write

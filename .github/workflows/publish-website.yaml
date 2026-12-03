@@ -1,8 +1,12 @@
 name: Publish Website
 on:
   workflow_dispatch:
-  release:
-    types: [published]
+  workflow_call:
+    inputs:
+      ref:
+        description: "The release tag to publish"
+        type: string
+        required: true
 permissions:
   contents: read
   pages: write
@@ -19,6 +23,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.ref }}
       - name: Xcode Version
         run: ./.scripts/xcode-select
       - name: Build Documentation
@@ -37,6 +43,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.ref }}
       - name: Download Documentation
         uses: actions/download-artifact@v8
         with:

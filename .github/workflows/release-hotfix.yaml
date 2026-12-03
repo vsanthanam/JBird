@@ -1,0 +1,26 @@
+name: "Release: Hotfix"
+on:
+  workflow_dispatch:
+    inputs:
+      commits:
+        description: "The commits on main to cherry-pick onto the latest release, in order, separated by spaces or commas"
+        type: string
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: release
+  cancel-in-progress: false
+jobs:
+  release:
+    name: Release
+    uses: ./.github/workflows/release.yaml
+    with:
+      flow: hotfix
+      commits: ${{ inputs.commits }}
+    secrets: inherit
+    permissions:
+      contents: write
+      pull-requests: write
+      pages: write
+      id-token: write
