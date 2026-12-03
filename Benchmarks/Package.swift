@@ -29,7 +29,7 @@ let jbird: PackageDescription.Package.Dependency = switch source {
 case .release:
     .package(
         url: "https://github.com/vsanthanam/JBird.git",
-        exact: "3.1.1"
+        exact: "4.0.0-beta.1"
     )
 case .main:
     .package(
