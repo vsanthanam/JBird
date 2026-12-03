@@ -1,0 +1,20 @@
+name: "Release: Increment Revision"
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: release
+  cancel-in-progress: false
+jobs:
+  release:
+    name: Release
+    uses: ./.github/workflows/release.yaml
+    with:
+      flow: revision
+    secrets: inherit
+    permissions:
+      contents: write
+      pull-requests: write
+      pages: write
+      id-token: write

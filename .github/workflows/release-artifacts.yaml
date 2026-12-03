@@ -1,9 +1,13 @@
-name: Create Release Artifacts
+name: Build Release Artifacts
 on:
-  release:
-    types: [published]
+  workflow_call:
+    inputs:
+      ref:
+        description: "The commit to build"
+        type: string
+        required: true
 permissions:
-  contents: write
+  contents: read
 jobs:
   build-xcframework:
     strategy:
@@ -11,11 +15,11 @@ jobs:
         target: [JBird, JBirdCore, JBirdBuilders, JBirdCodableSupport]
     name: Build XCFramework (${{ matrix.target }})
     runs-on: xcode-27
-    outputs:
-      artifact-name: ${{ matrix.target }}.xcframework.zip
     steps:
       - name: Checkout
         uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.ref }}
       - name: Install Toolchain
         uses: jdx/mise-action@v4
         with:
@@ -27,64 +31,29 @@ jobs:
       - name: Upload XCFramework
         uses: actions/upload-artifact@v7
         with:
-          name: ${{ matrix.target }}.xcframework.zip
+          name: release-${{ matrix.target }}.xcframework
           path: Products/${{ matrix.target }}.xcframework.zip
-  attach-xcframework:
-    name: Attach XCFramework (${{ matrix.target }})
-    needs: build-xcframework
-    strategy:
-      matrix:
-        target: [JBird, JBirdCore, JBirdBuilders, JBirdCodableSupport]
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v6
-      - name: Download XCFramework
-        uses: actions/download-artifact@v8
-        with:
-          name: ${{ matrix.target }}.xcframework.zip
-          path: .
-      - name: Attach XCFramework to Release
-        uses: softprops/action-gh-release@v3
-        with:
-          files: ./${{ matrix.target }}.xcframework.zip
+          if-no-files-found: error
   build-docc-archive:
     name: Build DocC Archive
     runs-on: xcode-27
-    outputs:
-      artifact-name: archive
     steps:
       - name: Checkout
         uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.ref }}
       - name: Xcode Version
         run: ./.scripts/xcode-select 27.2
       - name: Build Documentation
         # --build-system native: see .scripts/build-static-docc
         run: swift package --build-system native generate-documentation --enable-experimental-combined-documentation --product JBird --product JBirdCore --product JBirdBuilders --product JBirdMacros --product JBirdCodableSupport
-      - name: Locate DocC Archive
-        run: cd .build/plugins/Swift-DocC/outputs
       - name: Compress DocC Archive
         run: |
           cd .build/plugins/Swift-DocC/outputs
           zip -r JBird.doccarchive.zip JBird.doccarchive
-      - name: Upload Documentation
+      - name: Upload DocC Archive
         uses: actions/upload-artifact@v7
         with:
-          name: archive
+          name: release-docc-archive
           path: .build/plugins/Swift-DocC/outputs/JBird.doccarchive.zip
-  attach-docc-archive:
-    name: Attach DocC Archive to Release
-    needs: build-docc-archive
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v6
-      - name: Download DocC Archive
-        uses: actions/download-artifact@v8
-        with:
-          name: archive
-          path: .
-      - name: Attach DocC Archive to Release
-        uses: softprops/action-gh-release@v3
-        with:
-          files: ./JBird.doccarchive.zip
+          if-no-files-found: error

@@ -1,0 +1,257 @@
+#!/bin/bash
+#
+# Plan and prepare JBird releases. The Release workflows in .github/workflows
+# run this script, and plan can be run locally to preview a release:
+#
+#   plan     Check a release flow against .bumpversion.toml and the release
+#            tags, and print the release as key=value lines. Changes nothing.
+#   prepare  Bump every version string to <version> and commit the result. For
+#            a hotfix, first check out <base> and cherry-pick each <commit>,
+#            which must already be on main.
+#
+# Usage:
+#   mise run release:plan revision|train|hotfix
+#   mise run release:plan new|unrelease <version>
+#   .scripts/release prepare <version> [<base> <commit>...]
+#
+# Flows:
+#   revision   Increment the revision of the latest release, which must be beta
+#              or rc.
+#   train      Move the latest release from beta to rc.1, or from rc to final.
+#   new        Release <version>, which must be greater than every release. A
+#              beta or rc version must start at revision 1.
+#   hotfix     Release the next patch of the latest release, which must be
+#              final.
+#   unrelease  Retract <version>, which must be the latest release.
+#
+# An unreleased version keeps its commit under a yanked/<version> tag and is
+# never reused: revision, train and hotfix skip past it, and new rejects it.
+# Where a flow would start at revision 1, it starts at the first revision that
+# was never unreleased instead.
+#
+# plan prints, for every flow except unrelease:
+#   version     The version to release.
+#   previous    The latest release.
+#   baseline    The latest final release.
+#   kind        major, minor or patch, comparing version to baseline.
+#   prerelease  true for beta and rc versions.
+#   notes-from  The release to generate release notes from: previous for beta
+#               and rc versions, baseline otherwise.
+#
+# plan prints, for unrelease:
+#   version     The version to retract.
+#   restore     The release before it, which main returns to.
+#
+# plan compares against the local tags, so run `git fetch --tags` first.
+
+set -euo pipefail
+
+script="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
+version_pattern='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-(beta|rc)\.([1-9][0-9]*))?$'
+
+usage() {
+    sed -n '/^# Usage:/,/^#$/p' "$script" | sed 's/^# \{0,1\}//'
+}
+
+fail() {
+    echo "error: $*" >&2
+    exit 1
+}
+
+fields() {
+    [[ $1 =~ $version_pattern ]] || return 1
+    local rank=2
+    local revision=0
+    case "${BASH_REMATCH[5]}" in
+    beta) rank=0 ;;
+    rc) rank=1 ;;
+    esac
+    if [ -n "${BASH_REMATCH[6]}" ]; then
+        revision="${BASH_REMATCH[6]}"
+    fi
+    echo "${BASH_REMATCH[1]} ${BASH_REMATCH[2]} ${BASH_REMATCH[3]} $rank $revision"
+}
+
+compare() {
+    local left right index
+    read -ra left <<<"$(fields "$1")"
+    read -ra right <<<"$(fields "$2")"
+    for index in 0 1 2 3 4; do
+        if ((left[index] > right[index])); then
+            echo 1
+            return
+        fi
+        if ((left[index] < right[index])); then
+            echo -1
+            return
+        fi
+    done
+    echo 0
+}
+
+is_yanked() {
+    [ -n "$(git tag --list "yanked/$1")" ]
+}
+
+first_unused() {
+    local prefix="$1"
+    local number="$2"
+    while is_yanked "$prefix$number"; do
+        number=$((number + 1))
+    done
+    echo "$prefix$number"
+}
+
+latest_release() {
+    local only_final="$1"
+    local excluded="${2:-}"
+    local latest=""
+    local tag
+    while read -r tag; do
+        if [ -z "$tag" ] || [ "$tag" = "$excluded" ] || { [ "$only_final" = true ] && [[ $tag == *-* ]]; }; then
+            continue
+        fi
+        if [ -z "$latest" ] || [ "$(compare "$tag" "$latest")" = 1 ]; then
+            latest="$tag"
+        fi
+    done < <(git tag --list | grep -E "$version_pattern" || true)
+    echo "$latest"
+}
+
+plan() {
+    local flow="${1:-}"
+    local requested="${2:-}"
+    local current previous baseline version
+    current="$(bump-my-version show current_version)"
+    previous="$(latest_release false)"
+    baseline="$(latest_release true)"
+
+    fields "$current" >/dev/null || fail "current_version ($current) in .bumpversion.toml is not a valid version."
+    [ -n "$baseline" ] || fail "No final release tags found. Run \`git fetch --tags\` and try again."
+    [ "$current" = "$previous" ] || fail "current_version ($current) in .bumpversion.toml does not match the latest release ($previous)."
+    if [ "$flow" != new ] && [ "$flow" != unrelease ] && [ -n "$requested" ]; then
+        fail "The $flow flow does not take a version."
+    fi
+
+    local major minor patch rank revision
+    read -r major minor patch rank revision <<<"$(fields "$current")"
+
+    case "$flow" in
+    revision)
+        case "$rank" in
+        0) version="$(first_unused "$major.$minor.$patch-beta." $((revision + 1)))" ;;
+        1) version="$(first_unused "$major.$minor.$patch-rc." $((revision + 1)))" ;;
+        *) fail "The latest release ($current) is final. Only beta and rc releases have revisions." ;;
+        esac
+        ;;
+    train)
+        case "$rank" in
+        0) version="$(first_unused "$major.$minor.$patch-rc." 1)" ;;
+        1)
+            version="$major.$minor.$patch"
+            if is_yanked "$version"; then
+                fail "$version was unreleased and cannot be reused. Use the new flow to release a later version."
+            fi
+            ;;
+        *) fail "The latest release ($current) is final. Only beta and rc releases can move to the next train." ;;
+        esac
+        ;;
+    new)
+        [ -n "$requested" ] || fail "The new flow needs a version."
+        fields "$requested" >/dev/null || fail "$requested is not a valid version. Use X.Y.Z, X.Y.Z-beta.N or X.Y.Z-rc.N."
+        if is_yanked "$requested"; then
+            fail "$requested was unreleased and cannot be reused."
+        fi
+        if [[ $requested == *-* ]]; then
+            local expected
+            expected="$(first_unused "${requested%.*}." 1)"
+            if [ "$requested" != "$expected" ]; then
+                fail "$requested must use the first unused revision ($expected). Use the revision flow to increment a revision."
+            fi
+        fi
+        [ "$(compare "$requested" "$previous")" = 1 ] || fail "$requested is not greater than the latest release ($previous)."
+        version="$requested"
+        ;;
+    hotfix)
+        [ "$rank" = 2 ] || fail "The latest release ($current) is not final. Only final releases can have a hotfix."
+        version="$(first_unused "$major.$minor." $((patch + 1)))"
+        ;;
+    unrelease)
+        [ -n "$requested" ] || fail "The unrelease flow needs the version to unrelease, which must be the latest release ($previous)."
+        [ "$requested" = "$previous" ] || fail "Only the latest release ($previous) can be unreleased, not $requested."
+        local restore
+        restore="$(latest_release false "$previous")"
+        [ -n "$restore" ] || fail "$previous is the only release, so there is no earlier release to restore."
+        echo "version=$previous"
+        echo "restore=$restore"
+        return
+        ;;
+    *)
+        usage >&2
+        exit 1
+        ;;
+    esac
+
+    local version_major version_minor baseline_major baseline_minor kind prerelease notes_from
+    read -r version_major version_minor _ <<<"$(fields "$version")"
+    read -r baseline_major baseline_minor _ <<<"$(fields "$baseline")"
+    if [ "$version_major" != "$baseline_major" ]; then
+        kind="major"
+    elif [ "$version_minor" != "$baseline_minor" ]; then
+        kind="minor"
+    else
+        kind="patch"
+    fi
+    if [[ $version == *-* ]]; then
+        prerelease=true
+        notes_from="$previous"
+    else
+        prerelease=false
+        notes_from="$baseline"
+    fi
+
+    echo "version=$version"
+    echo "previous=$previous"
+    echo "baseline=$baseline"
+    echo "kind=$kind"
+    echo "prerelease=$prerelease"
+    echo "notes-from=$notes_from"
+}
+
+prepare() {
+    local version="${1:-}"
+    [ -n "$version" ] || {
+        usage >&2
+        exit 1
+    }
+    shift
+    if (($# > 0)); then
+        local base="$1"
+        shift
+        (($# > 0)) || fail "A hotfix needs at least one commit to cherry-pick."
+        git switch --quiet --detach "$base"
+        local commit
+        for commit in "$@"; do
+            git rev-parse --quiet --verify "$commit^{commit}" >/dev/null || fail "$commit is not a commit."
+            git merge-base --is-ancestor "$commit" origin/main || fail "$commit is not on main."
+            git cherry-pick -x "$commit" || fail "$commit does not apply cleanly to $base."
+        done
+    fi
+    bump-my-version bump --new-version "$version"
+    git commit --all --quiet --message "Update to version $version"
+}
+
+case "${1:-}" in
+plan)
+    shift
+    plan "$@"
+    ;;
+prepare)
+    shift
+    prepare "$@"
+    ;;
+*)
+    usage >&2
+    exit 1
+    ;;
+esac

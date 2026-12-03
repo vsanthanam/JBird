@@ -7,11 +7,15 @@ on:
   push:
     branches:
       - "main"
-      - "*release*"
   pull_request:
     branches:
       - "main"
-      - "*release*"
+  workflow_call:
+    inputs:
+      ref:
+        description: "The commit to validate"
+        type: string
+        required: true
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -28,6 +32,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.ref }}
       - name: Select Xcode Version
         run: ./.scripts/xcode-select 27.2
       - name: Build JBird for iOS ${{ matrix.version }}
@@ -43,6 +49,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.ref }}
       - name: Select Xcode Version
         run: ./.scripts/xcode-select 27.2
       - name: Build JBird for tvOS ${{ matrix.version }}
@@ -58,6 +66,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.ref }}
       - name: Select Xcode Version
         run: ./.scripts/xcode-select 27.2
       - name: Build JBird for watchOS ${{ matrix.version }}
@@ -80,6 +90,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.ref }}
       - name: Select Xcode Version
         run: ./.scripts/xcode-select ${{ matrix.xcode }}
       - name: List SDKs
@@ -104,6 +116,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.ref }}
       - name: Select Xcode Version
         run: ./.scripts/xcode-select ${{ matrix.xcode }}
       - name: List SDKs
@@ -121,6 +135,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.ref }}
       - name: Select Xcode Version
         run: ./.scripts/xcode-select 27.2
       - name: Build JBird for visionOS ${{ matrix.version }}
@@ -151,6 +167,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.ref }}
       - name: Select Xcode Version
         run: ./.scripts/xcode-select ${{ matrix.xcode }}
       - name: Install Swiftly
@@ -195,6 +213,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.ref }}
       - name: Select Xcode Version
         run: ./.scripts/xcode-select ${{ matrix.xcode }}
       - name: Install Swiftly
@@ -236,6 +256,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.ref }}
       - name: Build JBird
         run: swift build -v --build-tests --build-path .build
       - name: Install `zip`
@@ -268,6 +290,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.ref }}
       - name: Download Build
         uses: actions/download-artifact@v8
         with:
@@ -297,6 +321,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.ref }}
       - name: Setup Swift
         uses: compnerd/gha-setup-swift@main
         with:
@@ -332,6 +358,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.ref }}
       - name: Setup Swift
         uses: compnerd/gha-setup-swift@main
         with:
@@ -381,6 +409,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.ref }}
       - name: Setup Swift WASM (${{ matrix.swift }})
         run: |
           swift sdk install ${{ matrix.url }} \
@@ -417,6 +447,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.ref }}
       - name: Setup Swift WASM (${{ matrix.swift }})
         run: |
           swift sdk install ${{ matrix.url }} \
@@ -464,6 +496,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.ref }}
       - name: Setup Swift Android (${{ matrix.swift }})
         run: |
           swift sdk install ${{ matrix.url }} \
@@ -605,6 +639,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.ref }}
       - name: Install Toolchain
         uses: jdx/mise-action@v4
         with:
@@ -620,6 +656,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.ref }}
       - name: Install Toolchain
         uses: jdx/mise-action@v4
         with:
@@ -639,6 +677,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.ref }}
       - name: Install Toolchain
         uses: jdx/mise-action@v4
         with:
@@ -654,6 +694,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.ref }}
       - name: Select Xcode Version
         run: ./.scripts/xcode-select 27.2
       - name: Run llvm-cov
