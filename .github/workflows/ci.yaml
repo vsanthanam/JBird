@@ -16,6 +16,10 @@ on:
         description: "The commit to validate"
         type: string
         required: true
+    secrets:
+      CODECOV_TOKEN:
+        description: "The token used to upload coverage to Codecov"
+        required: false
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
