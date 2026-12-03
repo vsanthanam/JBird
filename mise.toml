@@ -3,7 +3,7 @@ swiftformat = "0.64.7"
 xcbeautify = "3.2.1"
 shfmt = "3.14.1"
 shellcheck = "0.11.0"
-actionlint = "1.7.12"
+jactionlint = "2.7.0"
 node = "24.23.0"
 cspell = "10.6.0"
 uv = "0.13.11"
@@ -15,10 +15,6 @@ hk = "2.15.0"
 [tasks.bootstrap]
 description = "Setup the developer environment"
 run = ["mise install", "hk install --mise"]
-
-[tasks.bump]
-description = "Bump the release version"
-run = "bump-my-version bump"
 
 [tasks.format]
 description = "Run every formatter and apply fixes with hk (usage: mise run format [--step <step>])"
