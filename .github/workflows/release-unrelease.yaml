@@ -59,7 +59,7 @@ jobs:
     runs-on: ubuntu-latest
     environment: release
     permissions:
-      contents: write
+      contents: read
     steps:
       - name: Create App Token
         id: app-token
@@ -79,7 +79,7 @@ jobs:
           cache_key_prefix: mise-release
       - name: Yank Release
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
           VERSION: ${{ needs.plan.outputs.version }}
         run: |
           if ! git ls-remote --exit-code --tags origin "refs/tags/yanked/$VERSION" >/dev/null; then
