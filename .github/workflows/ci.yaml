@@ -1,7 +1,6 @@
 name: JBird CI
 permissions:
   contents: read
-  pull-requests: write
 
 on:
   push:
@@ -99,6 +98,7 @@ jobs:
       - name: Select Xcode Version
         run: ./.scripts/xcode-select ${{ matrix.xcode }}
       - name: List SDKs
+        shell: bash
         run: xcodebuild -showsdks | grep macosx
       - name: Build JBird for macOS ${{ matrix.version }}
         run: ./.scripts/build-macos-xcode JBird ${{ matrix.version }}
@@ -125,6 +125,7 @@ jobs:
       - name: Select Xcode Version
         run: ./.scripts/xcode-select ${{ matrix.xcode }}
       - name: List SDKs
+        shell: bash
         run: xcodebuild -showsdks | grep macosx
       - name: Build JBird for Mac Catalyst ${{ matrix.version }}
         run: ./.scripts/build-maccatalyst-xcode JBird ${{ matrix.version }}
@@ -166,8 +167,6 @@ jobs:
             runner: "xcode-27"
             xcode: "27.2"
     runs-on: ${{ matrix.runner }}
-    outputs:
-      artifact-name: macos-build
     steps:
       - name: Checkout
         uses: actions/checkout@v6.1.0
@@ -253,8 +252,6 @@ jobs:
           - swift: "6.4"
             toolchain: "6.4.3"
     runs-on: ubuntu-latest
-    outputs:
-      artifact-name: ubuntu-build
     container:
       image: swift:${{ matrix.toolchain }}
     steps:
@@ -519,6 +516,7 @@ jobs:
         # The bundle's `ndk-sysroot` is a placeholder until this script points it at a real NDK.
         # SwiftPM installs SDKs under the passwd home directory, not `$HOME` (which Actions overrides
         # inside containers), so ask it where the bundle actually is.
+        shell: bash
         run: |
           SDK_DIR=$(swift sdk configure --show-configuration ${{ matrix.sdk }} x86_64-unknown-linux-android${{ matrix.android-api }} | sed -n 's/^sdkRootPath: //p' | xargs dirname)
           echo "SWIFT_ANDROID_SDK_DIR=$SDK_DIR" >> "$GITHUB_ENV"
@@ -652,7 +650,7 @@ jobs:
       - name: Select Xcode Version
         run: ./.scripts/xcode-select
       - name: Lint Sources
-        run: mise run lint
+        run: mise run check
 
   validate-docc:
     name: Validate Documentation

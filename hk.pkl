@@ -13,41 +13,41 @@ local bumpversionFiles = List(
 )
 
 steps {
-  ["swiftformat"] = new Step {
+  ["swift-lint"] = (Builtins.swiftlint) {
+    glob = "Sources/**/*.swift"
+    output_summary = "stdout"
+  }
+  ["swift-format"] = new Step {
     glob = "**/*.swift"
     exclude = "Sources/JBird/JBird.docc/**"
     batch = true
     check = "swiftformat --lint --quiet {{files}}"
     fix = "swiftformat --quiet {{files}}"
   }
-  ["swiftlint"] = (Builtins.swiftlint) {
-    glob = "Sources/**/*.swift"
-    output_summary = "stdout"
-  }
-  ["ruff"] = Builtins.ruff
-  ["ruff-format"] = Builtins.ruff_format
-  ["shellcheck"] = Builtins.shellcheck
-  ["shfmt"] = Builtins.shfmt
-  ["jactionlint"] = Builtins.jactionlint
-  ["tombi"] = (Builtins.tombi) {
+  ["python-lint"] = Builtins.ruff
+  ["python-format"] = Builtins.ruff_format
+  ["shell-lint"] = Builtins.shellcheck
+  ["shell-format"] = Builtins.shfmt
+  ["toml-lint"] = (Builtins.tombi) {
     exclude = "mise.toml"
     check = "tombi lint --quiet --error-on-warnings {{files}}"
   }
-  ["tombi-format"] = (Builtins.tombi_format) {
+  ["toml-format"] = (Builtins.tombi_format) {
     exclude = "mise.toml"
   }
-  ["mise-fmt"] = new Step {
+  ["mise-format"] = new Step {
     glob = "mise.toml"
     check = "mise fmt --check"
     fix = "mise fmt"
   }
+  ["actions-lint"] = Builtins.jactionlint
   ["version"] = new Step {
     glob = bumpversionFiles
     exclusive = true
     check = "./.scripts/lint-version"
     fix = #"bump-my-version replace --allow-dirty --new-version "$(bump-my-version show current_version)""#
   }
-  ["cspell"] = Builtins.cspell
+  ["spelling"] = Builtins.cspell
 }
 
 hooks {

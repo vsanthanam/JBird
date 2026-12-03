@@ -9,8 +9,6 @@ on:
         required: true
 permissions:
   contents: read
-  pages: write
-  id-token: write
 concurrency:
   group: "pages"
   cancel-in-progress: false
@@ -18,8 +16,6 @@ jobs:
   build-docc:
     name: Build Documentation
     runs-on: xcode-27
-    outputs:
-      artifact-name: docs
     steps:
       - name: Checkout
         uses: actions/checkout@v6.1.0
@@ -40,6 +36,9 @@ jobs:
     name: Build Website
     needs: build-docc
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read
     steps:
       - name: Checkout
         uses: actions/checkout@v6.1.0
@@ -79,6 +78,10 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     needs: build-jekyll
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     steps:
       - name: Deploy to GitHub Pages
         id: deployment

@@ -18,9 +18,9 @@ jobs:
     with:
       flow: hotfix
       commits: ${{ inputs.commits }}
-    secrets: inherit
+    secrets:
+      CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
     permissions:
       contents: write
-      pull-requests: write
       pages: write
       id-token: write

@@ -18,6 +18,13 @@ on:
         description: "The commits on main to cherry-pick, for the hotfix flow"
         type: string
         default: ""
+    secrets:
+      CODECOV_TOKEN:
+        description: "The token used to upload coverage to Codecov, passed on to CI"
+        required: false
+      RELEASE_APP_PRIVATE_KEY:
+        description: "The release app's private key. Callers do not pass it: the publish job reads it from the release environment, whose secrets take precedence"
+        required: false
 permissions:
   contents: read
 env:
@@ -30,7 +37,6 @@ jobs:
       contents: write
     outputs:
       version: ${{ steps.plan.outputs.version }}
-      previous: ${{ steps.plan.outputs.previous }}
       baseline: ${{ steps.plan.outputs.baseline }}
       kind: ${{ steps.plan.outputs.kind }}
       prerelease: ${{ steps.plan.outputs.prerelease }}
@@ -48,6 +54,7 @@ jobs:
         with:
           fetch-depth: 0
       - name: Delete Stale Release Branches
+        shell: bash
         run: |
           git ls-remote --heads origin 'refs/heads/release/*' | while read -r _ ref; do
             git push origin --delete "$ref"
@@ -152,7 +159,6 @@ jobs:
       CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
     permissions:
       contents: read
-      pull-requests: write
 
   artifacts:
     name: Artifacts
@@ -187,6 +193,7 @@ jobs:
         with:
           client-id: ${{ vars.RELEASE_APP_ID }}
           private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
       - name: Checkout
         uses: actions/checkout@v6.1.0
         with:
@@ -259,7 +266,7 @@ jobs:
         uses: jdx/mise-action@v4.3.0
         with:
           version: 2026.11.7
-          cache_key_prefix: mise-release
+          cache: false
       - name: Update Main to the Hotfix Version
         if: inputs.flow == 'hotfix'
         env:

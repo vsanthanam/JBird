@@ -17,12 +17,12 @@ hk = "2.15.0"
 description = "Setup the developer environment"
 run = ["mise install", "hk install --mise"]
 
-[tasks.format]
-description = "Run every formatter and apply fixes with hk (usage: mise run format [--step <step>])"
+[tasks.fix]
+description = "Run every formatter and apply fixes with hk (usage: mise run fix [--step <step>])"
 run = "hk fix --all"
 
-[tasks.lint]
-description = "Run every linter with hk (usage: mise run lint [--step <step>])"
+[tasks.check]
+description = "Run every linter with hk (usage: mise run check [--step <step>])"
 run = "hk check --all"
 
 [tasks."release:plan"]
