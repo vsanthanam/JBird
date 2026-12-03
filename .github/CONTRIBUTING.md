@@ -67,7 +67,7 @@ JBird maintains 100% test coverage for its codebase:
 
 - Tools are pinned with [mise](https://mise.jdx.dev), and linters and formatters are run by [hk](https://hk.jdx.dev). After cloning, run `$ mise run bootstrap` to install the pinned tool versions and the Git hooks. The pre-commit hook checks your staged changes, applies any fixes, and stages them.
 - Format everything with `$ mise run format`, or check without modifying files with `$ mise run lint`. Add `--step <step>` to run a single step, such as `$ mise run lint --step swiftformat`. The steps are defined in `hk.pkl`.
-- Run `$ mise run validate-docc` to build the documentation and fail on warnings, and `$ mise run breaking-changes [<treeish>]` to check for API breaking changes against a revision (the latest tag by default).
+- Run `$ mise run validate-docc` to build the documentation and fail on warnings, and `$ mise run breaking-changes [<treeish>]` to check for API breaking changes against a revision (the latest final release by default).
 - Internal facing APIs should be self-documenting, and should rarely use documentation unless it's absolutely necessary.
 - Similarly, code comments are usually not helpful. You should add them only when the decision you're making is not obvious or requires extra justification.
 

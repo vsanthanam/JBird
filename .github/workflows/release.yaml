@@ -47,6 +47,11 @@ jobs:
         uses: actions/checkout@v6
         with:
           fetch-depth: 0
+      - name: Delete Stale Release Branches
+        run: |
+          git ls-remote --heads origin 'refs/heads/release/*' | while read -r _ ref; do
+            git push origin --delete "$ref"
+          done
       - name: Install Toolchain
         uses: jdx/mise-action@v4
         with:
@@ -135,18 +140,27 @@ jobs:
 
   ci:
     name: CI
-    needs: plan
+    needs: [plan, breaking-changes]
+    if: >-
+      !cancelled()
+      && needs.plan.result == 'success'
+      && contains(fromJSON('["success", "skipped"]'), needs.breaking-changes.result)
     uses: ./.github/workflows/ci.yaml
     with:
       ref: ${{ needs.plan.outputs.sha }}
-    secrets: inherit
+    secrets:
+      CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
     permissions:
       contents: read
       pull-requests: write
 
   artifacts:
     name: Artifacts
-    needs: plan
+    needs: [plan, breaking-changes]
+    if: >-
+      !cancelled()
+      && needs.plan.result == 'success'
+      && contains(fromJSON('["success", "skipped"]'), needs.breaking-changes.result)
     uses: ./.github/workflows/release-artifacts.yaml
     with:
       ref: ${{ needs.plan.outputs.sha }}
@@ -163,8 +177,9 @@ jobs:
       && needs.artifacts.result == 'success'
       && contains(fromJSON('["success", "skipped"]'), needs.breaking-changes.result)
     runs-on: ubuntu-latest
+    environment: release
     permissions:
-      contents: write
+      contents: read
     steps:
       - name: Create App Token
         id: app-token
@@ -177,39 +192,68 @@ jobs:
         with:
           token: ${{ steps.app-token.outputs.token }}
           fetch-depth: 0
-      - name: Land on Main
-        if: inputs.flow != 'hotfix'
-        env:
-          SHA: ${{ needs.plan.outputs.sha }}
-        run: |
-          if ! git push origin "$SHA:refs/heads/main"; then
-            echo "::error::main moved while the release was being validated. Start the release again."
-            exit 1
-          fi
       - name: Download Artifacts
         uses: actions/download-artifact@v8
         with:
           pattern: release-*
           path: assets
           merge-multiple: true
-      - name: Create Release
+      - name: Create Draft Release
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
           VERSION: ${{ needs.plan.outputs.version }}
           SHA: ${{ needs.plan.outputs.sha }}
           NOTES_FROM: ${{ needs.plan.outputs.notes-from }}
           PRERELEASE: ${{ needs.plan.outputs.prerelease }}
         run: |
+          state="$(gh release view "$VERSION" --json isDraft --jq .isDraft 2>/dev/null || echo missing)"
+          if [ "$state" = false ]; then
+            echo "$VERSION is already published."
+            exit 0
+          fi
+          if [ "$state" = true ]; then
+            gh release delete "$VERSION" --yes
+          fi
           flags=()
           if [ "$PRERELEASE" = true ]; then
             flags+=(--prerelease)
           fi
           gh release create "$VERSION" assets/* \
+            --draft \
             --target "$SHA" \
             --title "$VERSION" \
             --generate-notes \
             --notes-start-tag "$NOTES_FROM" \
             "${flags[@]}"
+      - name: Land on Main
+        if: inputs.flow != 'hotfix'
+        env:
+          SHA: ${{ needs.plan.outputs.sha }}
+        run: |
+          git fetch --quiet origin main
+          if ! git cat-file -e "$SHA^{commit}" 2>/dev/null; then
+            echo "::error::The release commit $SHA is no longer on the remote. Start the release again."
+            exit 1
+          fi
+          if git merge-base --is-ancestor "$SHA" origin/main; then
+            echo "main already contains $SHA."
+            exit 0
+          fi
+          if ! git merge-base --is-ancestor origin/main "$SHA"; then
+            echo "::error::main moved while the release was being validated. Start the release again."
+            exit 1
+          fi
+          git push origin "$SHA:refs/heads/main"
+      - name: Publish Release
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: |
+          if [ "$(gh release view "$VERSION" --json isDraft --jq .isDraft)" = false ]; then
+            echo "$VERSION is already published."
+            exit 0
+          fi
+          gh release edit "$VERSION" --draft=false
       - name: Install Toolchain
         if: inputs.flow == 'hotfix'
         uses: jdx/mise-action@v4
@@ -223,13 +267,47 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git switch --detach origin/main
+          git fetch --quiet origin main
+          git switch --quiet --detach origin/main
+          if [ "$(bump-my-version show current_version)" = "$VERSION" ]; then
+            echo "main is already at $VERSION."
+            exit 0
+          fi
           ./.scripts/release prepare "$VERSION"
           git push origin HEAD:refs/heads/main
       - name: Delete Release Branch
         env:
           BRANCH: ${{ needs.plan.outputs.branch }}
-        run: git push origin --delete "$BRANCH"
+        run: |
+          if git ls-remote --exit-code --heads origin "$BRANCH" >/dev/null; then
+            git push origin --delete "$BRANCH"
+          fi
+      - name: Discard Draft Release
+        if: failure() || cancelled()
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: |
+          if [ "$(gh release view "$VERSION" --json isDraft --jq .isDraft 2>/dev/null)" = true ]; then
+            gh release delete "$VERSION" --yes
+          fi
+
+  cleanup:
+    name: Clean Up
+    needs: [plan, publish]
+    if: ${{ always() && needs.plan.result == 'success' && contains(fromJSON('["skipped", "cancelled"]'), needs.publish.result) }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Delete Release Branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ needs.plan.outputs.branch }}
+        run: |
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$BRANCH" >/dev/null 2>&1; then
+            gh api --method DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/$BRANCH"
+          fi
 
   website:
     name: Website
