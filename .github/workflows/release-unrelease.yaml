@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "The latest release, typed out to confirm that it should be unreleased"
+        description: "The latest release, typed out to confirm that it should be unreleased. Version strings on main return to the release before it; code on main is not reverted"
         type: string
         required: true
 permissions:
@@ -82,14 +82,27 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.plan.outputs.version }}
         run: |
-          git push origin "refs/tags/$VERSION:refs/tags/yanked/$VERSION"
-          gh release delete "$VERSION" --yes --cleanup-tag
+          if ! git ls-remote --exit-code --tags origin "refs/tags/yanked/$VERSION" >/dev/null; then
+            git push origin "refs/tags/$VERSION:refs/tags/yanked/$VERSION"
+          fi
+          if gh release view "$VERSION" >/dev/null 2>&1; then
+            gh release delete "$VERSION" --yes --cleanup-tag
+          fi
+          if git ls-remote --exit-code --tags origin "refs/tags/$VERSION" >/dev/null; then
+            git push origin --delete "refs/tags/$VERSION"
+          fi
       - name: Restore Main
         env:
           RESTORE: ${{ needs.plan.outputs.restore }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch --quiet origin main
+          git switch --quiet --detach origin/main
+          if [ "$(bump-my-version show current_version)" = "$RESTORE" ]; then
+            echo "main is already at $RESTORE."
+            exit 0
+          fi
           ./.scripts/release prepare "$RESTORE"
           git push origin HEAD:refs/heads/main
 
