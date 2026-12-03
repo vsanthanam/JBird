@@ -2,10 +2,22 @@ name: "Release: New Version"
 on:
   workflow_dispatch:
     inputs:
-      version:
-        description: "The version to release, such as 4.0.0, 4.0.0-beta.1 or 4.0.0-rc.1"
-        type: string
-        required: true
+      bump:
+        description: "The version to bump, relative to the latest final release"
+        type: choice
+        options:
+          - patch
+          - minor
+          - major
+        default: patch
+      train:
+        description: "The train to release on"
+        type: choice
+        options:
+          - none
+          - beta
+          - rc
+        default: none
 permissions:
   contents: read
 concurrency:
@@ -17,7 +29,8 @@ jobs:
     uses: ./.github/workflows/release.yaml
     with:
       flow: new
-      version: ${{ inputs.version }}
+      bump: ${{ inputs.bump }}
+      train: ${{ inputs.train }}
     secrets: inherit
     permissions:
       contents: write
