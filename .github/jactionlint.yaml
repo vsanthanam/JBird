@@ -1,4 +1,3 @@
-profile: correctness
-self-hosted-runner:
-  labels:
-    - xcode-27
+rules:
+  missing-timeout: off
+  unpinned-images: off

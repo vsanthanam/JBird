@@ -19,7 +19,7 @@ stale=$(echo "$output" | grep 'Would change file' || true)
 
 if [ -n "$stale" ]; then
     echo "$stale"
-    echo "❌ Version strings do not match .bumpversion.toml ($version). Run \`mise run format --step version\` to fix them."
+    echo "❌ Version strings do not match .bumpversion.toml ($version). Run \`mise run fix --step version\` to fix them."
     exit 1
 fi
 

@@ -1,7 +1,6 @@
 name: JBird CI
 permissions:
   contents: read
-  pull-requests: write
 
 on:
   push:
@@ -35,7 +34,7 @@ jobs:
     runs-on: xcode-27
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v6.1.0
         with:
           ref: ${{ inputs.ref }}
       - name: Select Xcode Version
@@ -52,7 +51,7 @@ jobs:
     runs-on: xcode-27
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v6.1.0
         with:
           ref: ${{ inputs.ref }}
       - name: Select Xcode Version
@@ -69,7 +68,7 @@ jobs:
     runs-on: xcode-27
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v6.1.0
         with:
           ref: ${{ inputs.ref }}
       - name: Select Xcode Version
@@ -93,12 +92,13 @@ jobs:
     runs-on: ${{ matrix.runner }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v6.1.0
         with:
           ref: ${{ inputs.ref }}
       - name: Select Xcode Version
         run: ./.scripts/xcode-select ${{ matrix.xcode }}
       - name: List SDKs
+        shell: bash
         run: xcodebuild -showsdks | grep macosx
       - name: Build JBird for macOS ${{ matrix.version }}
         run: ./.scripts/build-macos-xcode JBird ${{ matrix.version }}
@@ -119,12 +119,13 @@ jobs:
     runs-on: ${{ matrix.runner }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v6.1.0
         with:
           ref: ${{ inputs.ref }}
       - name: Select Xcode Version
         run: ./.scripts/xcode-select ${{ matrix.xcode }}
       - name: List SDKs
+        shell: bash
         run: xcodebuild -showsdks | grep macosx
       - name: Build JBird for Mac Catalyst ${{ matrix.version }}
         run: ./.scripts/build-maccatalyst-xcode JBird ${{ matrix.version }}
@@ -138,7 +139,7 @@ jobs:
     runs-on: xcode-27
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v6.1.0
         with:
           ref: ${{ inputs.ref }}
       - name: Select Xcode Version
@@ -166,11 +167,9 @@ jobs:
             runner: "xcode-27"
             xcode: "27.2"
     runs-on: ${{ matrix.runner }}
-    outputs:
-      artifact-name: macos-build
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v6.1.0
         with:
           ref: ${{ inputs.ref }}
       - name: Select Xcode Version
@@ -188,7 +187,7 @@ jobs:
       - name: Compress Build
         run: zip -r build.zip .build
       - name: Upload Build
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: macos-build-${{ matrix.swift }}
           path: build.zip
@@ -216,7 +215,7 @@ jobs:
     runs-on: ${{ matrix.runner }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v6.1.0
         with:
           ref: ${{ inputs.ref }}
       - name: Select Xcode Version
@@ -230,7 +229,7 @@ jobs:
       - name: Install Swift ${{ matrix.toolchain }}
         run: swiftly install ${{ matrix.toolchain }} --assume-yes
       - name: Download Build
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@v8.0.2
         with:
           name: macos-build-${{ matrix.swift }}
           path: .
@@ -253,13 +252,11 @@ jobs:
           - swift: "6.4"
             toolchain: "6.4.3"
     runs-on: ubuntu-latest
-    outputs:
-      artifact-name: ubuntu-build
     container:
       image: swift:${{ matrix.toolchain }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v6.1.0
         with:
           ref: ${{ inputs.ref }}
       - name: Build JBird
@@ -269,7 +266,7 @@ jobs:
       - name: Compress Build
         run: zip -r build.zip .build
       - name: Upload Build
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: ubuntu-build-${{ matrix.swift }}
           path: build.zip
@@ -293,11 +290,11 @@ jobs:
       image: swift:${{ matrix.toolchain }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v6.1.0
         with:
           ref: ${{ inputs.ref }}
       - name: Download Build
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@v8.0.2
         with:
           name: ubuntu-build-${{ matrix.swift }}
           path: .
@@ -324,7 +321,7 @@ jobs:
     runs-on: windows-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v6.1.0
         with:
           ref: ${{ inputs.ref }}
       - name: Setup Swift
@@ -339,7 +336,7 @@ jobs:
         run: |
           Compress-Archive -Path ".build" -DestinationPath "build.zip" -Force
       - name: Upload Build
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: windows-build-${{ matrix.swift }}
           path: build.zip
@@ -361,7 +358,7 @@ jobs:
     runs-on: windows-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v6.1.0
         with:
           ref: ${{ inputs.ref }}
       - name: Setup Swift
@@ -370,7 +367,7 @@ jobs:
           swift-version: swift-${{ matrix.toolchain }}-release
           swift-build: ${{ matrix.toolchain }}-RELEASE
       - name: Download Build
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@v8.0.2
         with:
           name: windows-build-${{ matrix.swift }}
           path: .
@@ -412,7 +409,7 @@ jobs:
       image: swift:${{ matrix.toolchain }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v6.1.0
         with:
           ref: ${{ inputs.ref }}
       - name: Setup Swift WASM (${{ matrix.swift }})
@@ -427,7 +424,7 @@ jobs:
       - name: Compress Build
         run: zip -r build.zip .build
       - name: Upload Build
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: wasm-build-${{ matrix.swift }}
           path: build.zip
@@ -450,7 +447,7 @@ jobs:
       image: swift:${{ matrix.toolchain }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v6.1.0
         with:
           ref: ${{ inputs.ref }}
       - name: Setup Swift WASM (${{ matrix.swift }})
@@ -459,7 +456,7 @@ jobs:
             --checksum ${{ matrix.checksum }}
           swift sdk list
       - name: Download Build
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@v8.0.2
         with:
           name: wasm-build-${{ matrix.swift }}
           path: .
@@ -499,7 +496,7 @@ jobs:
       image: swift:${{ matrix.toolchain }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v6.1.0
         with:
           ref: ${{ inputs.ref }}
       - name: Setup Swift Android (${{ matrix.swift }})
@@ -519,6 +516,7 @@ jobs:
         # The bundle's `ndk-sysroot` is a placeholder until this script points it at a real NDK.
         # SwiftPM installs SDKs under the passwd home directory, not `$HOME` (which Actions overrides
         # inside containers), so ask it where the bundle actually is.
+        shell: bash
         run: |
           SDK_DIR=$(swift sdk configure --show-configuration ${{ matrix.sdk }} x86_64-unknown-linux-android${{ matrix.android-api }} | sed -n 's/^sdkRootPath: //p' | xargs dirname)
           echo "SWIFT_ANDROID_SDK_DIR=$SDK_DIR" >> "$GITHUB_ENV"
@@ -539,7 +537,7 @@ jobs:
       - name: Compress Build
         run: zip -r build.zip .build
       - name: Upload Build
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: android-build-${{ matrix.swift }}
           path: build.zip
@@ -561,7 +559,7 @@ jobs:
       REMOTE_DIR: /data/local/tmp/jbird-tests
     steps:
       - name: Download Build
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@v8.0.2
         with:
           name: android-build-${{ matrix.swift }}
           path: .
@@ -632,7 +630,7 @@ jobs:
         run: tail -n 200 emulator.log || true
       - name: Upload Emulator Log
         if: failure()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: android-emulator-log-${{ matrix.swift }}
           path: emulator.log
@@ -642,28 +640,28 @@ jobs:
     runs-on: xcode-27
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v6.1.0
         with:
           ref: ${{ inputs.ref }}
       - name: Install Toolchain
-        uses: jdx/mise-action@v4
+        uses: jdx/mise-action@v4.3.0
         with:
           version: 2026.11.7
       - name: Select Xcode Version
         run: ./.scripts/xcode-select
       - name: Lint Sources
-        run: mise run lint
+        run: mise run check
 
   validate-docc:
     name: Validate Documentation
     runs-on: xcode-27
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v6.1.0
         with:
           ref: ${{ inputs.ref }}
       - name: Install Toolchain
-        uses: jdx/mise-action@v4
+        uses: jdx/mise-action@v4.3.0
         with:
           version: 2026.11.7
       - name: Select Xcode Version
@@ -680,11 +678,11 @@ jobs:
     runs-on: xcode-27
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v6.1.0
         with:
           ref: ${{ inputs.ref }}
       - name: Install Toolchain
-        uses: jdx/mise-action@v4
+        uses: jdx/mise-action@v4.3.0
         with:
           version: 2026.11.7
       - name: Select Xcode Version
@@ -697,7 +695,7 @@ jobs:
     runs-on: xcode-27
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v6.1.0
         with:
           ref: ${{ inputs.ref }}
       - name: Select Xcode Version
@@ -709,7 +707,7 @@ jobs:
           REPORT_DIR: "coverage"
         run: .scripts/coverage
       - name: Upload Coverage Report
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: coverage-${{ github.sha }}
           path: |
@@ -718,7 +716,7 @@ jobs:
           retention-days: 7
       - name: Upload to codecov.io
         if: ${{ always() }}
-        uses: codecov/codecov-action@v6
+        uses: codecov/codecov-action@v6.0.2
         with:
           files: coverage/coverage.lcov
           flags: swiftpm,llvm-cov

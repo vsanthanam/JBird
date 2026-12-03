@@ -12,9 +12,9 @@ jobs:
     uses: ./.github/workflows/release.yaml
     with:
       flow: revision
-    secrets: inherit
+    secrets:
+      CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
     permissions:
       contents: write
-      pull-requests: write
       pages: write
       id-token: write
