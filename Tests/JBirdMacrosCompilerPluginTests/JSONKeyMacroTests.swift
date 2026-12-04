@@ -39,6 +39,10 @@ import Testing
     ]
 #endif
 
+#if canImport(SwiftSyntax604)
+    import SwiftSyntaxMacrosTestSupport
+#endif
+
 @Suite("@JSONKey Tests")
 struct JSONKeyMacroTests {
 
@@ -58,9 +62,7 @@ struct JSONKeyMacroTests {
                 }
                 """,
                 macroSpecs: macroSpecs
-            ) { failures in
-                Issue.record("An unexpected failure occurred")
-            }
+            )
         #else
             Issue.record("macros are only supported when running tests for the host platform")
         #endif
@@ -89,9 +91,7 @@ struct JSONKeyMacroTests {
                     DiagnosticSpec(message: "@JSONKey can only be applied to stored properties", line: 2, column: 5)
                 ],
                 macroSpecs: macroSpecs
-            ) { failures in
-                Issue.record("An unexpected failure occurred")
-            }
+            )
         #else
             Issue.record("macros are only supported when running tests for the host platform")
         #endif
@@ -120,9 +120,7 @@ struct JSONKeyMacroTests {
                     DiagnosticSpec(message: "@JSONKey can only be applied to stored properties, not computed properties", line: 2, column: 5)
                 ],
                 macroSpecs: macroSpecs
-            ) { failures in
-                Issue.record("An unexpected failure occurred")
-            }
+            )
         #else
             Issue.record("macros are only supported when running tests for the host platform")
         #endif
@@ -147,9 +145,7 @@ struct JSONKeyMacroTests {
                     DiagnosticSpec(message: "peer macro can only be applied to a single variable", line: 2, column: 5)
                 ],
                 macroSpecs: macroSpecs
-            ) { failures in
-                Issue.record("An unexpected failure occurred")
-            }
+            )
         #else
             Issue.record("macros are only supported when running tests for the host platform")
         #endif
