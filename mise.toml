@@ -12,6 +12,7 @@ uv = "0.13.11"
 "pipx:ruff" = "0.17.6"
 tombi = "1.11.3"
 hk = "2.15.0"
+pkl = "0.33.1"
 
 [tasks.bootstrap]
 description = "Setup the developer environment"
