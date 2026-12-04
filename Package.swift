@@ -7,11 +7,7 @@ let swiftSettings: [SwiftSetting] = [
     .enableUpcomingFeature("NonisolatedNonsendingByDefault"),
     .enableUpcomingFeature("ExistentialAny"),
     .enableUpcomingFeature("MemberImportVisibility"),
-    .strictMemorySafety(),
-    .treatWarning(
-        "StrictMemorySafety",
-        as: .error
-    )
+    .strictMemorySafety()
 ]
 
 #if canImport(Darwin)
