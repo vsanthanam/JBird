@@ -30,6 +30,10 @@ import SwiftSyntaxMacros
 import SwiftSyntaxMacrosGenericTestSupport
 import Testing
 
+#if canImport(SwiftSyntax604)
+    import SwiftSyntaxMacrosTestSupport
+#endif
+
 // Macro implementations build for the host, so the corresponding module is not available when cross-compiling. Cross-compiled tests may still make use of the macro itself in end-to-end tests.
 #if canImport(JBirdMacrosCompilerPlugin)
     import JBirdMacrosCompilerPlugin
@@ -58,9 +62,7 @@ struct OmitIfNullMacroTestsV2 {
                 }
                 """,
                 macroSpecs: macroSpecs
-            ) { failures in
-                Issue.record("An unexpected failure occurred")
-            }
+            )
         #else
             Issue.record("macros are only supported when running tests for the host platform")
         #endif
@@ -82,9 +84,7 @@ struct OmitIfNullMacroTestsV2 {
                 }
                 """,
                 macroSpecs: macroSpecs
-            ) { failures in
-                Issue.record("An unexpected failure occurred")
-            }
+            )
         #else
             Issue.record("macros are only supported when running tests for the host platform")
         #endif
@@ -106,9 +106,7 @@ struct OmitIfNullMacroTestsV2 {
                 }
                 """,
                 macroSpecs: macroSpecs
-            ) { failures in
-                Issue.record("An unexpected failure occurred")
-            }
+            )
         #else
             Issue.record("macros are only supported when running tests for the host platform")
         #endif
@@ -133,9 +131,7 @@ struct OmitIfNullMacroTestsV2 {
                     DiagnosticSpec(message: "@OmitIfNil can only be applied to properties with optional types", line: 2, column: 5)
                 ],
                 macroSpecs: macroSpecs
-            ) { failures in
-                Issue.record("An unexpected failure occurred")
-            }
+            )
         #else
             Issue.record("macros are only supported when running tests for the host platform")
         #endif
@@ -164,9 +160,7 @@ struct OmitIfNullMacroTestsV2 {
                     DiagnosticSpec(message: "@OmitIfNil can only be applied to stored properties, not computed properties", line: 2, column: 5)
                 ],
                 macroSpecs: macroSpecs
-            ) { failures in
-                Issue.record("An unexpected failure occurred")
-            }
+            )
         #else
             Issue.record("macros are only supported when running tests for the host platform")
         #endif
@@ -191,9 +185,7 @@ struct OmitIfNullMacroTestsV2 {
                     DiagnosticSpec(message: "peer macro can only be applied to a single variable", line: 2, column: 5)
                 ],
                 macroSpecs: macroSpecs
-            ) { failures in
-                Issue.record("An unexpected failure occurred")
-            }
+            )
         #else
             Issue.record("macros are only supported when running tests for the host platform")
         #endif
@@ -218,9 +210,7 @@ struct OmitIfNullMacroTestsV2 {
                     DiagnosticSpec(message: "@OmitIfNil can only be applied to properties with explicit type annotations", line: 2, column: 5)
                 ],
                 macroSpecs: macroSpecs
-            ) { failures in
-                Issue.record("An unexpected failure occurred")
-            }
+            )
         #else
             Issue.record("macros are only supported when running tests for the host platform")
         #endif
@@ -249,9 +239,7 @@ struct OmitIfNullMacroTestsV2 {
                     DiagnosticSpec(message: "@OmitIfNil can only be applied to stored properties", line: 2, column: 5)
                 ],
                 macroSpecs: macroSpecs
-            ) { failures in
-                Issue.record("An unexpected failure occurred")
-            }
+            )
         #else
             Issue.record("macros are only supported when running tests for the host platform")
         #endif
@@ -273,9 +261,7 @@ struct OmitIfNullMacroTestsV2 {
                 }
                 """,
                 macroSpecs: macroSpecs
-            ) { failures in
-                Issue.record("An unexpected failure occurred")
-            }
+            )
         #else
             Issue.record("macros are only supported when running tests for the host platform")
         #endif

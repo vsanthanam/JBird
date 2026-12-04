@@ -39,6 +39,10 @@ import Testing
     ]
 #endif
 
+#if canImport(SwiftSyntax604)
+    import SwiftSyntaxMacrosTestSupport
+#endif
+
 @Suite("@JSONRepresentable Tests")
 struct JSONRepresentableMacroTests {
 
@@ -77,10 +81,7 @@ struct JSONRepresentableMacroTests {
                     extension Foo: JBirdCore::JSONInitializable {
                     }
                     """,
-                    macroSpecs: macroSpecs,
-                    failureHandler: { failure in
-                        Issue.record("\(failure.message)")
-                    }
+                    macroSpecs: macroSpecs
                 )
             #else
                 assertMacroExpansion(
@@ -114,10 +115,7 @@ struct JSONRepresentableMacroTests {
                     extension Foo: JBirdCore.JSONInitializable {
                     }
                     """,
-                    macroSpecs: macroSpecs,
-                    failureHandler: { failure in
-                        Issue.record("\(failure.message)")
-                    }
+                    macroSpecs: macroSpecs
                 )
             #endif
         #else
@@ -163,9 +161,7 @@ struct JSONRepresentableMacroTests {
                     }
                     """,
                     macroSpecs: macroSpecs
-                ) { failure in
-                    Issue.record("\(failure.message)")
-                }
+                )
             #else
                 assertMacroExpansion(
                     """
@@ -201,9 +197,7 @@ struct JSONRepresentableMacroTests {
                     }
                     """,
                     macroSpecs: macroSpecs
-                ) { failure in
-                    Issue.record("\(failure.message)")
-                }
+                )
             #endif
         #else
             Issue.record("macros are only supported when running tests for the host platform")
@@ -248,9 +242,7 @@ struct JSONRepresentableMacroTests {
                     }
                     """,
                     macroSpecs: macroSpecs
-                ) { failure in
-                    Issue.record("\(failure.message)")
-                }
+                )
             #else
                 assertMacroExpansion(
                     """
@@ -286,9 +278,7 @@ struct JSONRepresentableMacroTests {
                     }
                     """,
                     macroSpecs: macroSpecs
-                ) { failure in
-                    Issue.record("\(failure.message)")
-                }
+                )
             #endif
         #else
             Issue.record("macros are only supported when running tests for the host platform")
@@ -337,9 +327,7 @@ struct JSONRepresentableMacroTests {
                     }
                     """,
                     macroSpecs: macroSpecs
-                ) { failure in
-                    Issue.record("\(failure.message)")
-                }
+                )
             #else
                 assertMacroExpansion(
                     """
@@ -379,9 +367,7 @@ struct JSONRepresentableMacroTests {
                     }
                     """,
                     macroSpecs: macroSpecs
-                ) { failure in
-                    Issue.record("\(failure.message)")
-                }
+                )
             #endif
         #else
             Issue.record("macros are only supported when running tests for the host platform")
@@ -430,9 +416,7 @@ struct JSONRepresentableMacroTests {
                     }
                     """,
                     macroSpecs: macroSpecs
-                ) { failure in
-                    Issue.record("\(failure.message)")
-                }
+                )
             #else
                 assertMacroExpansion(
                     """
@@ -472,9 +456,7 @@ struct JSONRepresentableMacroTests {
                     }
                     """,
                     macroSpecs: macroSpecs
-                ) { failure in
-                    Issue.record("\(failure.message)")
-                }
+                )
             #endif
         #else
             Issue.record("macros are only supported when running tests for the host platform")
@@ -522,9 +504,7 @@ struct JSONRepresentableMacroTests {
                 }
                 """,
                 macroSpecs: macroSpecs
-            ) { failure in
-                Issue.record("\(failure.message)")
-            }
+            )
         #endif
     }
 
@@ -572,9 +552,7 @@ struct JSONRepresentableMacroTests {
                     }
                     """,
                     macroSpecs: macroSpecs
-                ) { failure in
-                    Issue.record("\(failure.message)")
-                }
+                )
             #else
                 assertMacroExpansion(
                     """
@@ -616,9 +594,7 @@ struct JSONRepresentableMacroTests {
                     }
                     """,
                     macroSpecs: macroSpecs
-                ) { failure in
-                    Issue.record("\(failure.message)")
-                }
+                )
             #endif
         #else
             Issue.record("macros are only supported when running tests for the host platform")
@@ -669,9 +645,7 @@ struct JSONRepresentableMacroTests {
                     }
                     """,
                     macroSpecs: macroSpecs
-                ) { failure in
-                    Issue.record("\(failure.message)")
-                }
+                )
             #else
                 assertMacroExpansion(
                     """
@@ -713,9 +687,7 @@ struct JSONRepresentableMacroTests {
                     }
                     """,
                     macroSpecs: macroSpecs
-                ) { failure in
-                    Issue.record("\(failure.message)")
-                }
+                )
             #endif
         #else
             Issue.record("macros are only supported when running tests for the host platform")
@@ -760,9 +732,7 @@ struct JSONRepresentableMacroTests {
                     }
                     """,
                     macroSpecs: macroSpecs
-                ) { failure in
-                    Issue.record("\(failure.message)")
-                }
+                )
             #else
                 assertMacroExpansion(
                     """
@@ -798,9 +768,7 @@ struct JSONRepresentableMacroTests {
                     }
                     """,
                     macroSpecs: macroSpecs
-                ) { failure in
-                    Issue.record("\(failure.message)")
-                }
+                )
             #endif
         #else
             Issue.record("macros are only supported when running tests for the host platform")
@@ -942,9 +910,7 @@ struct JSONRepresentableMacroTests {
                     }
                     """,
                     macroSpecs: macroSpecs
-                ) { failure in
-                    Issue.record("\(failure.message)")
-                }
+                )
             #else
                 assertMacroExpansion(
                     """
@@ -1077,9 +1043,7 @@ struct JSONRepresentableMacroTests {
                     }
                     """,
                     macroSpecs: macroSpecs
-                ) { failure in
-                    Issue.record("\(failure.message)")
-                }
+                )
             #endif
         #else
             Issue.record("macros are only supported when running tests for the host platform")
@@ -1122,9 +1086,7 @@ struct JSONRepresentableMacroTests {
                     }
                     """,
                     macroSpecs: macroSpecs
-                ) { failure in
-                    Issue.record("\(failure.message)")
-                }
+                )
             #else
                 assertMacroExpansion(
                     """
@@ -1158,9 +1120,7 @@ struct JSONRepresentableMacroTests {
                     }
                     """,
                     macroSpecs: macroSpecs
-                ) { failure in
-                    Issue.record("\(failure.message)")
-                }
+                )
             #endif
         #else
             Issue.record("macros are only supported when running tests for the host platform")
@@ -1203,9 +1163,7 @@ struct JSONRepresentableMacroTests {
                     }
                     """,
                     macroSpecs: macroSpecs
-                ) { failure in
-                    Issue.record("\(failure.message)")
-                }
+                )
             #else
                 assertMacroExpansion(
                     """
@@ -1239,9 +1197,7 @@ struct JSONRepresentableMacroTests {
                     }
                     """,
                     macroSpecs: macroSpecs
-                ) { failure in
-                    Issue.record("\(failure.message)")
-                }
+                )
             #endif
         #else
             Issue.record("macros are only supported when running tests for the host platform")
@@ -1311,9 +1267,7 @@ struct JSONRepresentableMacroTests {
                     }
                     """,
                     macroSpecs: macroSpecs
-                ) { failure in
-                    Issue.record("\(failure.message)")
-                }
+                )
             #else
                 assertMacroExpansion(
                     """
@@ -1374,9 +1328,7 @@ struct JSONRepresentableMacroTests {
                     }
                     """,
                     macroSpecs: macroSpecs
-                ) { failure in
-                    Issue.record("\(failure.message)")
-                }
+                )
             #endif
         #else
             Issue.record("macros are only supported when running tests for the host platform")
