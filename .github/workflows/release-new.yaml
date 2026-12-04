@@ -31,8 +31,7 @@ jobs:
       flow: new
       bump: ${{ inputs.bump }}
       train: ${{ inputs.train }}
-    secrets:
-      CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+    secrets: inherit
     permissions:
       contents: write
       pages: write
