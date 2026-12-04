@@ -209,9 +209,8 @@ extension JSON {
                     serializeNewLine(into: &bytes)
                 }
 
-                let indices = realArray.indices
-                let last = indices.last.unsafelyUnwrapped
-                for index in indices {
+                let last = realArray.count - 1
+                for index in realArray.indices {
                     let value = realArray[index]
                     if index == last {
                         if let level {
@@ -237,6 +236,38 @@ extension JSON {
                 }
 
                 serializeCloseBracket(into: &bytes)
+            }
+
+            func serializeMembers(
+                _ members: some Sequence<Object.Element>,
+                count: Int,
+                into bytes: inout [UInt8],
+                level: Int?,
+                options: SerializationOptions
+            ) throws {
+                var remaining = count
+                for (key, value) in members {
+                    remaining -= 1
+                    if let level {
+                        serializeIndentation(level: level + 1, into: &bytes)
+                        serializeString(key, options: options, into: &bytes)
+                        serializeSpace(into: &bytes)
+                        serializeColon(into: &bytes)
+                        serializeSpace(into: &bytes)
+                        try serializeValue(json: value, into: &bytes, level: level + 1, options: options)
+                        if remaining > 0 {
+                            serializeComma(into: &bytes)
+                        }
+                        serializeNewLine(into: &bytes)
+                    } else {
+                        serializeString(key, options: options, into: &bytes)
+                        serializeColon(into: &bytes)
+                        try serializeValue(json: value, into: &bytes, level: nil, options: options)
+                        if remaining > 0 {
+                            serializeComma(into: &bytes)
+                        }
+                    }
+                }
             }
 
             func serializeObject(
@@ -265,41 +296,22 @@ extension JSON {
                     serializeCloseBrace(into: &bytes)
                     return
                 }
-                let keys = options.contains(.sortedKeys) ? Swift.Array(usableObject.keys.sorted()) : Swift.Array(usableObject.keys)
-                let indices = keys.indices
-                let last = indices.last.unsafelyUnwrapped
-                for index in indices {
-                    let key = keys[index]
-                    let value = usableObject[key].unsafelyUnwrapped
-                    if index == last {
-                        if let level {
-                            serializeIndentation(level: level + 1, into: &bytes)
-                            serializeString(key, options: options, into: &bytes)
-                            serializeSpace(into: &bytes)
-                            serializeColon(into: &bytes)
-                            serializeSpace(into: &bytes)
-                            try serializeValue(json: value, into: &bytes, level: level + 1, options: options)
-                            serializeNewLine(into: &bytes)
-                        } else {
-                            serializeString(key, options: options, into: &bytes)
-                            serializeColon(into: &bytes)
-                            try serializeValue(json: value, into: &bytes, level: nil, options: options)
-                        }
-                    } else if let level {
-                        serializeIndentation(level: level + 1, into: &bytes)
-                        serializeString(key, options: options, into: &bytes)
-                        serializeSpace(into: &bytes)
-                        serializeColon(into: &bytes)
-                        serializeSpace(into: &bytes)
-                        try serializeValue(json: value, into: &bytes, level: level + 1, options: options)
-                        serializeComma(into: &bytes)
-                        serializeNewLine(into: &bytes)
-                    } else {
-                        serializeString(key, options: options, into: &bytes)
-                        serializeColon(into: &bytes)
-                        try serializeValue(json: value, into: &bytes, level: level, options: options)
-                        serializeComma(into: &bytes)
-                    }
+                if options.contains(.sortedKeys) {
+                    try serializeMembers(
+                        usableObject.sorted { lhs, rhs in lhs.key < rhs.key },
+                        count: usableObject.count,
+                        into: &bytes,
+                        level: level,
+                        options: options
+                    )
+                } else {
+                    try serializeMembers(
+                        usableObject,
+                        count: usableObject.count,
+                        into: &bytes,
+                        level: level,
+                        options: options
+                    )
                 }
 
                 if let level {
@@ -523,8 +535,10 @@ extension JSON {
             case 0x09:
                 bytes.append(contentsOf: "\\t".utf8)
             case 0x00...0x1F:
-                let hex = String(format: "\\u%04X", scalar.value)
-                bytes.append(contentsOf: hex.utf8)
+                serializeUnicodeEscape(
+                    scalar.value,
+                    into: &bytes
+                )
             case 0x22:
                 bytes.append(contentsOf: "\\\"".utf8)
             case 0x2F:
@@ -539,8 +553,10 @@ extension JSON {
                 bytes.append(UInt8(scalar.value))
             case 0x80...0xFFFF:
                 if options.contains(.escapeNonASCII) {
-                    let hex = String(format: "\\u%04X", scalar.value)
-                    bytes.append(contentsOf: hex.utf8)
+                    serializeUnicodeEscape(
+                        scalar.value,
+                        into: &bytes
+                    )
                 } else {
                     bytes.append(contentsOf: String(scalar).utf8)
                 }
@@ -549,13 +565,41 @@ extension JSON {
                     let codepoint = scalar.value - 0x10000
                     let high = 0xD800 + (codepoint >> 10)
                     let low = 0xDC00 + (codepoint & 0x3FF)
-                    bytes.append(contentsOf: String(format: "\\u%04X\\u%04X", high, low).utf8)
+                    serializeUnicodeEscape(
+                        high,
+                        into: &bytes
+                    )
+                    serializeUnicodeEscape(
+                        low,
+                        into: &bytes
+                    )
                 } else {
                     bytes.append(contentsOf: String(scalar).utf8)
                 }
             }
         }
         bytes.append(UInt8(ascii: "\""))
+    }
+
+    @inline(__always)
+    private static func serializeUnicodeEscape(
+        _ codeUnit: UInt32,
+        into bytes: inout [UInt8]
+    ) {
+
+        func hexDigit(
+            _ shift: UInt32
+        ) -> UInt8 {
+            let nibble = UInt8(truncatingIfNeeded: (codeUnit >> shift) & 0xF)
+            return nibble < 10 ? 0x30 &+ nibble : 0x37 &+ nibble
+        }
+
+        bytes.append(0x5C)
+        bytes.append(0x75)
+        bytes.append(hexDigit(12))
+        bytes.append(hexDigit(8))
+        bytes.append(hexDigit(4))
+        bytes.append(hexDigit(0))
     }
 
     @inline(__always)
