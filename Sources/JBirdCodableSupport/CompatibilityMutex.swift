@@ -73,17 +73,17 @@ struct CompatibilityMutex<Value>: ~Copyable where Value: ~Copyable {
             _ body: (inout Value) throws(Failure) -> sending Result
         ) throws(Failure) -> sending Result where Result: ~Copyable, Failure: Error {
             if usesMutex, #available(macOS 15.0, macCatalyst 18.0, iOS 18.0, watchOS 11.0, tvOS 18.0, *) {
-                let pointer = storage.assumingMemoryBound(to: Mutex<Value>.self)
-                return try pointer.pointee.withLock { (value: inout sending Value) throws(Failure) -> sending Result in
+                let pointer = unsafe storage.assumingMemoryBound(to: Mutex<Value>.self)
+                return try unsafe pointer.pointee.withLock { (value: inout sending Value) throws(Failure) -> sending Result in
                     try body(&value)
                 }
             } else {
-                let pointer = storage.assumingMemoryBound(to: LockBox.self)
-                pointer.pointee.lock.lock()
+                let pointer = unsafe storage.assumingMemoryBound(to: LockBox.self)
+                unsafe pointer.pointee.lock.lock()
                 defer {
-                    pointer.pointee.lock.unlock()
+                    unsafe pointer.pointee.lock.unlock()
                 }
-                return try body(&pointer.pointee.value)
+                return try unsafe body(&pointer.pointee.value)
             }
         }
     #endif
@@ -121,12 +121,12 @@ struct CompatibilityMutex<Value>: ~Copyable where Value: ~Copyable {
                 #endif
             #elseif os(Windows)
                 #if compiler(>=6.4)
-                    pointer.deinitialize(count: 1)
+                    unsafe pointer.deinitialize(count: 1)
                 #else
-                    _ = pointer.move()
+                    _ = unsafe pointer.move()
                 #endif
             #else
-                pointer.deinitialize(count: 1)
+                unsafe pointer.deinitialize(count: 1)
             #endif
             unsafe pointer.deallocate()
         } else {

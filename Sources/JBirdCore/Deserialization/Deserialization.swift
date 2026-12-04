@@ -452,7 +452,7 @@ extension JSON {
         private static func calculateMaxDepth() -> Int {
             var low: ULONG_PTR = 0
             var high: ULONG_PTR = 0
-            GetCurrentThreadStackLimits(&low, &high)
+            unsafe GetCurrentThreadStackLimits(&low, &high)
 
             let stackBytes = Int(high &- low)
             return min(1024, max(16, stackBytes / 512))
