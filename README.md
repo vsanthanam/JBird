@@ -14,12 +14,12 @@ A blazing fast, type-safe library for working with JSON in Swift
 
 Between the Standard Library and Foundation, Swift developers have two standard methods to read JSON, neither of which are ideal:
 
-- `JSONSerialization` returns values of type `Any`. You must cast and unwrap each value before it can be used.
-- `Codable` is type-safe. But your Swift types must have the same structure as the JSON document. It is difficult to read one field from a document that has no matching Swift type.
+- If you just want to work with Swift types and know the structure of your document ahead of time, you can use `Codable`. But your Swift types must have the same structure as the JSON document. It is difficult to read one field from a document that has no matching Swift type.
+- For arbitrary JSON documents, developers can use `JSONSerialization`. This works for any payload, but returns values of type `Any`. You must cast and unwrap each value before it can be used.
 
-JBird is a complete, standardized way to work with JSON documents in Swift that solves both of these issues, and then some. It stores a JSON document as a Swift value of type `JSON`. You can read, move through, and change this value directly. The compiler checks the types at each step. A fast parser written in Swift reads the document into this value.
+JBird is a complete, standardized way to work with JSON documents in Swift that solves both of these issues, and then some. It stores a JSON document as a Swift value of type `JSON`. You can read, move through, and change this value directly while preserving type safety.
 
-JBird can also convert a `JSON` value to and from your own Swift types. This includes an encoder and a decoder that you can use in place of `JSONEncoder` and `JSONDecoder`.
+JBird can also convert a `JSON` value to and from your own Swift types. This can be done via the `JSONRepresentable` protocols, or through an encoder and a decoder that you can use in place of Foundation's `JSONEncoder` and `JSONDecoder` types.
 
 ```swift
 // Foundation: cast and unwrap at each level
@@ -87,7 +87,7 @@ try user.merge(["verified": true], uniquingKeysWith: { _, new in new })
 
 ### A blazing fast JSON serializer and deserializer
 
-Parsing and serialization are backed by a hand-written C. It works directly with the `JSON` model, with no intermediate `Any` representation to slow things down.
+Parsing and serialization are written in pure Swift and heavily optimized. They work directly with the `JSON` model, with no intermediate `Any` representation to slow things down.
 
 ```swift
 // Deserialize from Data or String
@@ -107,9 +107,9 @@ JBird defines a small protocol family for bridging typed `JSON` and other Swift 
 
 - `JSONConvertible` — a type can produce a `JSON` value (`var jsonValue: JSON`)
 - `JSONInitializable` — a type can be built from a `JSON` value (`init(json:) throws`)
-- `JSONRepresentable` — both of the above
+- `JSONRepresentable` — a typealias for both of the above
 
-Many standard library types already implement conformance for you out of the box.
+Many standard library types already conform to `JSONRepresentable`.
 
 ```swift
 let json = JSON(["a": 1, "b": 2])        // from a Swift dictionary
