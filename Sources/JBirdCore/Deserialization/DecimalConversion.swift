@@ -24,7 +24,7 @@
 // SOFTWARE.
 
 @available(macOS 14.0, macCatalyst 17.0, iOS 17.0, watchOS 10.0, tvOS 17.0, visionOS 2.0, *)
-@inline(__always)
+@inline(always)
 func decimal_to_double(
     _ mantissa: UInt64,
     _ exponent: Int

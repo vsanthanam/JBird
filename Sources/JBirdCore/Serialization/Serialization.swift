@@ -327,70 +327,70 @@ extension JSON {
 
     }
 
-    @inline(__always)
+    @inline(always)
     private static func serializeByteOrderMark(
         into bytes: inout [UInt8]
     ) {
         bytes += [0xEF, 0xBB, 0xBF]
     }
 
-    @inline(__always)
+    @inline(always)
     private static func serializeOpenBracket(
         into bytes: inout [UInt8]
     ) {
         bytes.append(0x5B)
     }
 
-    @inline(__always)
+    @inline(always)
     private static func serializeCloseBracket(
         into bytes: inout [UInt8]
     ) {
         bytes.append(0x5D)
     }
 
-    @inline(__always)
+    @inline(always)
     private static func serializeNewLine(
         into bytes: inout [UInt8]
     ) {
         bytes.append(0x0A)
     }
 
-    @inline(__always)
+    @inline(always)
     private static func serializeComma(
         into bytes: inout [UInt8]
     ) {
         bytes.append(0x2C)
     }
 
-    @inline(__always)
+    @inline(always)
     private static func serializeOpenBrace(
         into bytes: inout [UInt8]
     ) {
         bytes.append(0x7B)
     }
 
-    @inline(__always)
+    @inline(always)
     private static func serializeCloseBrace(
         into bytes: inout [UInt8]
     ) {
         bytes.append(0x7D)
     }
 
-    @inline(__always)
+    @inline(always)
     private static func serializeSpace(
         into bytes: inout [UInt8]
     ) {
         bytes.append(0x20)
     }
 
-    @inline(__always)
+    @inline(always)
     private static func serializeColon(
         into bytes: inout [UInt8]
     ) {
         bytes.append(0x3A)
     }
 
-    @inline(__always)
+    @inline(always)
     private static func serializeBool(
         _ bool: Bool,
         into bytes: inout [UInt8]
@@ -412,14 +412,14 @@ extension JSON {
         }
     }
 
-    @inline(__always)
+    @inline(always)
     private static func serializeNull(
         into bytes: inout [UInt8]
     ) {
         bytes += [0x6E, 0x75, 0x6C, 0x6C]
     }
 
-    @inline(__always)
+    @inline(always)
     private static func serializeNumber(
         _ number: Number,
         options: SerializationOptions,
@@ -503,7 +503,7 @@ extension JSON {
         }
     }
 
-    @inline(__always)
+    @inline(always)
     private static func serializeString(
         _ string: String,
         options: SerializationOptions,
@@ -558,7 +558,7 @@ extension JSON {
         bytes.append(UInt8(ascii: "\""))
     }
 
-    @inline(__always)
+    @inline(always)
     private static func serializeIndentation(
         level: Int,
         into bytes: inout [UInt8]

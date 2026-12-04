@@ -45,47 +45,23 @@ struct CompatibilityMutex<Value>: ~Copyable where Value: ~Copyable {
         }
     }
 
-    // Swift 6.2 toolchains on non-Apple platforms have slightly different region isolation rules that do not properly forward `sending` from the `inout`.
-    // Swift 6.2.4 in Xcode fixes this, and Swift 6.3 fixes it for non-Apple platforms, too.
-    // The body of these two functions are identical, save for this requirement.
-    // We will drop this when we drop support for Swift 6.2.x
-    #if compiler(>=6.3)
-        borrowing func withLock<Result, Failure>(
-            _ body: (inout sending Value) throws(Failure) -> sending Result
-        ) throws(Failure) -> sending Result where Result: ~Copyable, Failure: Error {
-            if usesMutex, #available(macOS 15.0, macCatalyst 18.0, iOS 18.0, watchOS 11.0, tvOS 18.0, *) {
-                let pointer = storage.assumingMemoryBound(to: Mutex<Value>.self)
-                return try pointer.pointee.withLock { (value: inout sending Value) throws(Failure) -> sending Result in
-                    try body(&value)
-                }
-            } else {
-                let pointer = storage.assumingMemoryBound(to: LockBox.self)
-                pointer.pointee.lock.lock()
-                defer {
-                    pointer.pointee.lock.unlock()
-                }
-                return try body(&pointer.pointee.value)
+    borrowing func withLock<Result, Failure>(
+        _ body: (inout sending Value) throws(Failure) -> sending Result
+    ) throws(Failure) -> sending Result where Result: ~Copyable, Failure: Error {
+        if usesMutex, #available(macOS 15.0, macCatalyst 18.0, iOS 18.0, watchOS 11.0, tvOS 18.0, *) {
+            let pointer = storage.assumingMemoryBound(to: Mutex<Value>.self)
+            return try pointer.pointee.withLock { (value: inout sending Value) throws(Failure) -> sending Result in
+                try body(&value)
             }
-        }
-    #else
-        borrowing func withLock<Result, Failure>(
-            _ body: (inout Value) throws(Failure) -> sending Result
-        ) throws(Failure) -> sending Result where Result: ~Copyable, Failure: Error {
-            if usesMutex, #available(macOS 15.0, macCatalyst 18.0, iOS 18.0, watchOS 11.0, tvOS 18.0, *) {
-                let pointer = storage.assumingMemoryBound(to: Mutex<Value>.self)
-                return try pointer.pointee.withLock { (value: inout sending Value) throws(Failure) -> sending Result in
-                    try body(&value)
-                }
-            } else {
-                let pointer = storage.assumingMemoryBound(to: LockBox.self)
-                pointer.pointee.lock.lock()
-                defer {
-                    pointer.pointee.lock.unlock()
-                }
-                return try body(&pointer.pointee.value)
+        } else {
+            let pointer = storage.assumingMemoryBound(to: LockBox.self)
+            pointer.pointee.lock.lock()
+            defer {
+                pointer.pointee.lock.unlock()
             }
+            return try body(&pointer.pointee.value)
         }
-    #endif
+    }
 
     private struct LockBox: ~Copyable {
         let lock = NSLock()
