@@ -50,39 +50,21 @@ public struct JSONRepresentableMacro: ExtensionMacro, MemberMacro {
             throw MacroExpansionErrorMessage("@JSONRepresentable macro can only be applied to structs, enums or classes.")
         }
 
-        #if compiler(>=6.3)
-            let convertible = try DeclSyntax(
-                """
-                extension \(raw: name): JBirdCore::JSONConvertible {}
-                """
-            )
-            .as(ExtensionDeclSyntax.self)
-            .mustExist()
+        let convertible = try DeclSyntax(
+            """
+            extension \(raw: name): JBirdCore::JSONConvertible {}
+            """
+        )
+        .as(ExtensionDeclSyntax.self)
+        .mustExist()
 
-            let initializable = try DeclSyntax(
-                """
-                extension \(raw: name): JBirdCore::JSONInitializable {}
-                """
-            )
-            .as(ExtensionDeclSyntax.self)
-            .mustExist()
-        #else
-            let convertible = try DeclSyntax(
-                """
-                extension \(raw: name): JBirdCore.JSONConvertible {}
-                """
-            )
-            .as(ExtensionDeclSyntax.self)
-            .mustExist()
-
-            let initializable = try DeclSyntax(
-                """
-                extension \(raw: name): JBirdCore.JSONInitializable {}
-                """
-            )
-            .as(ExtensionDeclSyntax.self)
-            .mustExist()
-        #endif
+        let initializable = try DeclSyntax(
+            """
+            extension \(raw: name): JBirdCore::JSONInitializable {}
+            """
+        )
+        .as(ExtensionDeclSyntax.self)
+        .mustExist()
 
         return [convertible, initializable]
     }
@@ -154,25 +136,14 @@ public struct JSONRepresentableMacro: ExtensionMacro, MemberMacro {
             }
             .joined(separator: "\n")
 
-        #if compiler(>=6.3)
-            let convertible = DeclSyntax(
-                """
-                @JBirdCore::JSON.Builder
-                public var jsonValue: JBirdCore::JSON {
-                    \(raw: encodeItems)
-                }
-                """
-            )
-        #else
-            let convertible = DeclSyntax(
-                """
-                @JBirdCore.JSON.Builder
-                public var jsonValue: JBirdCore.JSON {
-                    \(raw: encodeItems)
-                }
-                """
-            )
-        #endif
+        let convertible = DeclSyntax(
+            """
+            @JBirdCore::JSON.Builder
+            public var jsonValue: JBirdCore::JSON {
+                \(raw: encodeItems)
+            }
+            """
+        )
 
         let convertItems = stored
             .map { prop in
@@ -190,43 +161,23 @@ public struct JSONRepresentableMacro: ExtensionMacro, MemberMacro {
             }
             .joined(separator: "\n")
 
-        #if compiler(>=6.3)
-            let initializable = if useRequiredInit {
-                DeclSyntax(
-                    """
-                    public required init(json: JBirdCore::JSON) throws {
-                        \(raw: convertItems)
-                    }
-                    """
-                )
-            } else {
-                DeclSyntax(
-                    """
-                    public init(json: JBirdCore::JSON) throws {
-                        \(raw: convertItems)
-                    }
-                    """
-                )
-            }
-        #else
-            let initializable = if useRequiredInit {
-                DeclSyntax(
-                    """
-                    public required init(json: JBirdCore.JSON) throws {
-                        \(raw: convertItems)
-                    }
-                    """
-                )
-            } else {
-                DeclSyntax(
-                    """
-                    public init(json: JBirdCore.JSON) throws {
-                        \(raw: convertItems)
-                    }
-                    """
-                )
-            }
-        #endif
+        let initializable = if useRequiredInit {
+            DeclSyntax(
+                """
+                public required init(json: JBirdCore::JSON) throws {
+                    \(raw: convertItems)
+                }
+                """
+            )
+        } else {
+            DeclSyntax(
+                """
+                public init(json: JBirdCore::JSON) throws {
+                    \(raw: convertItems)
+                }
+                """
+            )
+        }
 
         return [convertible, initializable]
     }
@@ -364,29 +315,16 @@ public struct JSONRepresentableMacro: ExtensionMacro, MemberMacro {
                         return "\"\(key)\" => \(varName)"
                     }.joined(separator: "\n")
 
-                    #if compiler(>=6.3)
-                        encodeSwitchCases.append(
-                            """
-                            case let .\(element.name)(\(varsAsArgument)):
-                                JBirdCore::JSON {
-                                    "\(element.name.text)" => JBirdCore::JSON {
-                                        \(varsAsBody)
-                                    }
+                    encodeSwitchCases.append(
+                        """
+                        case let .\(element.name)(\(varsAsArgument)):
+                            JBirdCore::JSON {
+                                "\(element.name.text)" => JBirdCore::JSON {
+                                    \(varsAsBody)
                                 }
-                            """
-                        )
-                    #else
-                        encodeSwitchCases.append(
-                            """
-                            case let .\(element.name)(\(varsAsArgument)):
-                                JBirdCore.JSON {
-                                    "\(element.name.text)" => JBirdCore.JSON {
-                                        \(varsAsBody)
-                                    }
-                                }
-                            """
-                        )
-                    #endif
+                            }
+                        """
+                    )
 
                     let associatedDecode = vars.map { varName in
                         "let \(varName) = try associatedValues[\"\(keys[varName]!)\"]"
@@ -418,25 +356,14 @@ public struct JSONRepresentableMacro: ExtensionMacro, MemberMacro {
                     """)
                 } else {
                     if vars.count == 1, let only = vars.first {
-                        #if compiler(>=6.3)
-                            encodeSwitchCases.append(
-                                """
-                                case let .\(element.name)(\(varsAsArgument)):
-                                    JBirdCore::JSON {
-                                        \"\(element.name.text)\" => \(only)
-                                    }
-                                """
-                            )
-                        #else
-                            encodeSwitchCases.append(
-                                """
-                                case let .\(element.name)(\(varsAsArgument)):
-                                    JBirdCore.JSON {
-                                        \"\(element.name.text)\" => \(only)
-                                    }
-                                """
-                            )
-                        #endif
+                        encodeSwitchCases.append(
+                            """
+                            case let .\(element.name)(\(varsAsArgument)):
+                                JBirdCore::JSON {
+                                    \"\(element.name.text)\" => \(only)
+                                }
+                            """
+                        )
 
                         let fnName = "convert_case_\(element.name.text)"
                         let fn = """
@@ -454,29 +381,16 @@ public struct JSONRepresentableMacro: ExtensionMacro, MemberMacro {
                         """)
                     } else {
                         let varsAsBody = vars.joined(separator: "\n")
-                        #if compiler(>=6.3)
-                            encodeSwitchCases.append(
-                                """
-                                case let .\(element.name)(\(varsAsArgument)):
-                                    JBirdCore::JSON {
-                                        \"\(element.name.text)\" => JBirdCore::JSON {
-                                            \(varsAsBody)
-                                        }
+                        encodeSwitchCases.append(
+                            """
+                            case let .\(element.name)(\(varsAsArgument)):
+                                JBirdCore::JSON {
+                                    \"\(element.name.text)\" => JBirdCore::JSON {
+                                        \(varsAsBody)
                                     }
-                                """
-                            )
-                        #else
-                            encodeSwitchCases.append(
-                                """
-                                case let .\(element.name)(\(varsAsArgument)):
-                                    JBirdCore.JSON {
-                                        \"\(element.name.text)\" => JBirdCore.JSON {
-                                            \(varsAsBody)
-                                        }
-                                    }
-                                """
-                            )
-                        #endif
+                                }
+                            """
+                        )
 
                         let indices = Array(0..<vars.count)
                         let associatedDecode = indices.map { idx in
@@ -513,27 +427,15 @@ public struct JSONRepresentableMacro: ExtensionMacro, MemberMacro {
                 )
 
                 let fnName = "convert_case_\(element.name.text)"
-                #if compiler(>=6.3) && canImport(SwiftSyntax603)
-                    let fn = """
-                    func \(fnName)() throws -> Self {
-                        let raw = try json.convert(into: Swift::String.self)
-                        guard raw == \"\(element.name.text)\" else {
-                            throw JBirdMacros::JSONMacroDecodingError(\"Enum case decoding failure\")
-                        }
-                        return .\(element.name.text)
+                let fn = """
+                func \(fnName)() throws -> Self {
+                    let raw = try json.convert(into: Swift::String.self)
+                    guard raw == \"\(element.name.text)\" else {
+                        throw JBirdMacros::JSONMacroDecodingError(\"Enum case decoding failure\")
                     }
-                    """
-                #else
-                    let fn = """
-                    func \(fnName)() throws -> Self {
-                        let raw = try json.convert(into: Swift.String.self)
-                        guard raw == \"\(element.name.text)\" else {
-                            throw JBirdMacros.JSONMacroDecodingError(\"Enum case decoding failure\")
-                        }
-                        return .\(element.name.text)
-                    }
-                    """
-                #endif
+                    return .\(element.name.text)
+                }
+                """
                 convertFunctions.append(fn)
                 convertAttempts.append("""
                 if let value = try? \(fnName)() {
@@ -544,27 +446,15 @@ public struct JSONRepresentableMacro: ExtensionMacro, MemberMacro {
             }
         }
 
-        #if compiler(>=6.3) && canImport(SwiftSyntax603)
-            let convertible = DeclSyntax(
-                """
-                public var jsonValue: JBirdCore::JSON {
-                    switch self {
-                        \(raw: encodeSwitchCases.joined(separator: "\n"))
-                    }
+        let convertible = DeclSyntax(
+            """
+            public var jsonValue: JBirdCore::JSON {
+                switch self {
+                    \(raw: encodeSwitchCases.joined(separator: "\n"))
                 }
-                """
-            )
-        #else
-            let convertible = DeclSyntax(
-                """
-                public var jsonValue: JBirdCore.JSON {
-                    switch self {
-                        \(raw: encodeSwitchCases.joined(separator: "\n"))
-                    }
-                }
-                """
-            )
-        #endif
+            }
+            """
+        )
 
         var convertBodySections: [String] = []
         let convertFunctionsTogether = convertFunctions.joined(separator: "\n")
@@ -575,29 +465,15 @@ public struct JSONRepresentableMacro: ExtensionMacro, MemberMacro {
         if !convertAttemptsBody.isEmpty {
             convertBodySections.append(convertAttemptsBody)
         }
-        #if compiler(>=6.3) && canImport(SwiftSyntax603)
-            convertBodySections.append("throw JBirdMacros::JSONMacroDecodingError(\"Enum case decoding failure\")")
-        #else
-            convertBodySections.append("throw JBirdMacros.JSONMacroDecodingError(\"Enum case decoding failure\")")
-        #endif
+        convertBodySections.append("throw JBirdMacros::JSONMacroDecodingError(\"Enum case decoding failure\")")
 
-        #if compiler(>=6.3) && canImport(SwiftSyntax603)
-            let initializable = DeclSyntax(
-                """
-                public init(json: JBirdCore::JSON) throws {
-                    \(raw: convertBodySections.joined(separator: "\n\n"))
-                }
-                """
-            )
-        #else
-            let initializable = DeclSyntax(
-                """
-                public init(json: JBirdCore.JSON) throws {
-                    \(raw: convertBodySections.joined(separator: "\n\n"))
-                }
-                """
-            )
-        #endif
+        let initializable = DeclSyntax(
+            """
+            public init(json: JBirdCore::JSON) throws {
+                \(raw: convertBodySections.joined(separator: "\n\n"))
+            }
+            """
+        )
 
         return [convertible, initializable]
     }
@@ -729,46 +605,26 @@ public struct JSONRepresentableMacro: ExtensionMacro, MemberMacro {
         }
     }
 
-    #if compiler(>=6.3) && canImport(SwiftSyntax603)
-        private static func isSwiftQualified(
-            _ identifier: IdentifierTypeSyntax
-        ) -> Bool {
-            guard let selector = identifier.moduleSelector else {
-                return true
-            }
-            return selector.moduleName.text == "Swift"
+    private static func isSwiftQualified(
+        _ identifier: IdentifierTypeSyntax
+    ) -> Bool {
+        guard let selector = identifier.moduleSelector else {
+            return true
         }
+        return selector.moduleName.text == "Swift"
+    }
 
-        private static func isUnqualified(
-            _ identifier: IdentifierTypeSyntax
-        ) -> Bool {
-            identifier.moduleSelector == nil
-        }
+    private static func isUnqualified(
+        _ identifier: IdentifierTypeSyntax
+    ) -> Bool {
+        identifier.moduleSelector == nil
+    }
 
-        private static func isUnqualified(
-            _ member: MemberTypeSyntax
-        ) -> Bool {
-            member.moduleSelector == nil
-        }
-    #else
-        private static func isSwiftQualified(
-            _ identifier: IdentifierTypeSyntax
-        ) -> Bool {
-            true
-        }
-
-        private static func isUnqualified(
-            _ identifier: IdentifierTypeSyntax
-        ) -> Bool {
-            true
-        }
-
-        private static func isUnqualified(
-            _ member: MemberTypeSyntax
-        ) -> Bool {
-            true
-        }
-    #endif
+    private static func isUnqualified(
+        _ member: MemberTypeSyntax
+    ) -> Bool {
+        member.moduleSelector == nil
+    }
 
     private static func snakeCase(
         _ name: String

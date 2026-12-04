@@ -448,7 +448,7 @@ extension JSON {
     }
 
     #if os(Windows)
-        @inline(__always)
+        @inline(always)
         private static func calculateMaxDepth() -> Int {
             var low: ULONG_PTR = 0
             var high: ULONG_PTR = 0
@@ -459,13 +459,13 @@ extension JSON {
         }
 
     #elseif os(WASI) || arch(wasm32)
-        @inline(__always)
+        @inline(always)
         private static func calculateMaxDepth() -> Int {
             // There is no way to do this on Web Assembly. Makes sense.
             256
         }
     #else
-        @inline(__always)
+        @inline(always)
         private static func calculateMaxDepth() -> Int {
             // Allocated rather than created with `pthread_attr_t()`, which `MemberImportVisibility` rejects on Linux.
             let attr = UnsafeMutablePointer<pthread_attr_t>.allocate(capacity: 1)
