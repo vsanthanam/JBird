@@ -18,8 +18,7 @@ jobs:
     with:
       flow: hotfix
       commits: ${{ inputs.commits }}
-    secrets:
-      CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+    secrets: inherit
     permissions:
       contents: write
       pages: write

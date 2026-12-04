@@ -12,8 +12,7 @@ jobs:
     uses: ./.github/workflows/release.yaml
     with:
       flow: train
-    secrets:
-      CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+    secrets: inherit
     permissions:
       contents: write
       pages: write

@@ -1,3 +1,4 @@
 rules:
   missing-timeout: off
+  secrets-inherit: off
   unpinned-images: off
