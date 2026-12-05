@@ -1159,76 +1159,6 @@ extension JSON {
 
 }
 
-extension Int {
-
-    fileprivate static let exponentLimit = 100_000_000
-    fileprivate static let exactDigitLimit = 19
-    fileprivate static let maxShapes = 256
-    fileprivate static let shapeSlots = 512
-    fileprivate static let appendedArrayLimit = 32
-    fileprivate static let initialValueCapacity = 64
-    fileprivate static let initialKeyIDCapacity = 64
-    fileprivate static let initialFrameCapacity = 32
-    fileprivate static let initialSlotCapacity = 64
-    fileprivate static let minimumScratchCapacity = 25
-
-}
-
-extension UInt8 {
-
-    fileprivate static let quote: UInt8 = 0x22
-    fileprivate static let backslash: UInt8 = 0x5C
-    fileprivate static let leftBrace: UInt8 = 0x7B
-    fileprivate static let rightBrace: UInt8 = 0x7D
-    fileprivate static let leftBracket: UInt8 = 0x5B
-    fileprivate static let rightBracket: UInt8 = 0x5D
-    fileprivate static let comma: UInt8 = 0x2C
-    fileprivate static let colon: UInt8 = 0x3A
-    fileprivate static let slash: UInt8 = 0x2F
-    fileprivate static let digitNine: UInt8 = 0x39
-    fileprivate static let uppercaseA: UInt8 = 0x41
-    fileprivate static let uppercaseF: UInt8 = 0x46
-    fileprivate static let lowercaseA: UInt8 = 0x61
-    fileprivate static let lowercaseB: UInt8 = 0x62
-    fileprivate static let lowercaseF: UInt8 = 0x66
-    fileprivate static let lowercaseN: UInt8 = 0x6E
-    fileprivate static let lowercaseR: UInt8 = 0x72
-    fileprivate static let lowercaseT: UInt8 = 0x74
-    fileprivate static let lowercaseU: UInt8 = 0x75
-    fileprivate static let space: UInt8 = 0x20
-    fileprivate static let tab: UInt8 = 0x09
-    fileprivate static let newline: UInt8 = 0x0A
-    fileprivate static let carriageReturn: UInt8 = 0x0D
-    fileprivate static let backspace: UInt8 = 0x08
-    fileprivate static let formFeed: UInt8 = 0x0C
-    fileprivate static let byteOrderMark: (UInt8, UInt8, UInt8) = (0xEF, 0xBB, 0xBF)
-
-}
-
-extension UInt32 {
-
-    fileprivate static let literalTrue: UInt32 = 0x6575_7274
-    fileprivate static let literalFalseSuffix: UInt32 = 0x6573_6C61
-    fileprivate static let literalNull: UInt32 = 0x6C6C_756E
-    fileprivate static let highSurrogateStart: UInt32 = 0xD800
-    fileprivate static let highSurrogateEnd: UInt32 = 0xDBFF
-    fileprivate static let lowSurrogateStart: UInt32 = 0xDC00
-    fileprivate static let lowSurrogateEnd: UInt32 = 0xDFFF
-
-}
-
-extension UInt64 {
-
-    fileprivate static let ones: UInt64 = 0x0101_0101_0101_0101
-    fileprivate static let highBits: UInt64 = 0x8080_8080_8080_8080
-    fileprivate static let whitespaceMask: UInt64 = 0x1_0000_2600
-    fileprivate static let hashSeed: UInt64 = 0x9E37_79B9_7F4A_7C15
-    fileprivate static let hashMultiplier: UInt64 = 0xFF51_AFD7_ED55_8CCD
-    fileprivate static let hashFinalizer: UInt64 = 0xC4CE_B9FE_1A85_EC53
-    fileprivate static let signaturePrime: UInt64 = 0x100_0000_01B3
-
-}
-
 @available(macOS 14.0, macCatalyst 17.0, iOS 17.0, watchOS 10.0, tvOS 17.0, visionOS 2.0, *)
 @inline(__always)
 private func stops(
@@ -1242,7 +1172,7 @@ private func stops(
 
 @available(macOS 14.0, macCatalyst 17.0, iOS 17.0, watchOS 10.0, tvOS 17.0, visionOS 2.0, *)
 @inline(__always)
-private func is_whitespace(
+func is_whitespace(
     _ byte: UInt8
 ) -> Bool {
     byte <= .space && (UInt64.whitespaceMask >> UInt64(byte)) & 1 != 0

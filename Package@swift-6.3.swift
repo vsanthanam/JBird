@@ -61,12 +61,6 @@ let package = Package(
             targets: [
                 "JBirdCodableSupport"
             ]
-        ),
-        .library(
-            name: "JBirdStreamingSupport",
-            targets: [
-                "JBirdStreamingSupport"
-            ]
         )
     ],
     traits: [
@@ -74,8 +68,7 @@ let package = Package(
             enabledTraits: [
                 "DeclarativeAPI",
                 "ConformanceMacros",
-                "CodableSupport",
-                "StreamingSupport"
+                "CodableSupport"
             ]
         ),
         .trait(
@@ -97,13 +90,6 @@ let package = Package(
             description:
             """
             Adds encoders and decoders for Codable types, provided by the JBirdCodableSupport module.
-            """
-        ),
-        .trait(
-            name: "StreamingSupport",
-            description:
-            """
-            Adds incremental parsing of streamed JSON, provided by the JBirdStreamingSupport module.
             """
         )
     ],
@@ -134,12 +120,6 @@ let package = Package(
                     name: "JBirdCodableSupport",
                     condition: .when(
                         traits: ["CodableSupport"]
-                    )
-                ),
-                .target(
-                    name: "JBirdStreamingSupport",
-                    condition: .when(
-                        traits: ["StreamingSupport"]
                     )
                 )
             ],
@@ -250,23 +230,6 @@ let package = Package(
             name: "JBirdCodableSupportTests",
             dependencies: [
                 "JBirdCodableSupport",
-                "JBirdCore"
-            ],
-            swiftSettings: swiftSettings
-        ),
-        .target(
-            name: "JBirdStreamingSupport",
-            dependencies: [
-                "JBirdCore"
-            ],
-            exclude: exclude,
-            resources: resources,
-            swiftSettings: swiftSettings
-        ),
-        .testTarget(
-            name: "JBirdStreamingSupportTests",
-            dependencies: [
-                "JBirdStreamingSupport",
                 "JBirdCore"
             ],
             swiftSettings: swiftSettings
