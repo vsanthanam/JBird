@@ -37,16 +37,20 @@ final class ObjectDecoder<Key>: KeyedDecodingContainerProtocol where Key: Coding
     ) {
         self.decoder = decoder
         self.object = object
-        var mapping: [String: JSON.Key] = [:]
-        mapping.reserveCapacity(object.count)
-        for key in object.keys {
-            let decodedKey = JSON.Decoder.decodeKey(
-                path: decoder.codingPath,
-                key: key
-            )
-            mapping[decodedKey.stringValue] = key
+        if case .useDefaultKeys = JSON.Decoder.decodingStrategy.unsafelyUnwrapped.keyDecodingStrategy {
+            keyMapping = nil
+        } else {
+            var mapping: [String: JSON.Key] = [:]
+            mapping.reserveCapacity(object.count)
+            for key in object.keys {
+                let decodedKey = JSON.Decoder.decodeKey(
+                    path: decoder.codingPath,
+                    key: key
+                )
+                mapping[decodedKey.stringValue] = key
+            }
+            keyMapping = mapping
         }
-        keyMapping = mapping
     }
 
     // MARK: - KeyedDecodingContainerProtocol
@@ -56,13 +60,21 @@ final class ObjectDecoder<Key>: KeyedDecodingContainerProtocol where Key: Coding
     }
 
     var allKeys: [Key] {
-        keyMapping.keys.compactMap(Key.init(stringValue:))
+        if let keyMapping {
+            keyMapping.keys.compactMap(Key.init(stringValue:))
+        } else {
+            object.keys.compactMap(Key.init(stringValue:))
+        }
     }
 
     func contains(
         _ key: Key
     ) -> Bool {
-        keyMapping[key.stringValue] != nil
+        if let keyMapping {
+            keyMapping[key.stringValue] != nil
+        } else {
+            object[key.stringValue] != nil
+        }
     }
 
     func decodeNil(
@@ -463,7 +475,7 @@ final class ObjectDecoder<Key>: KeyedDecodingContainerProtocol where Key: Coding
 
     private let decoder: InternalDecoder
     private let object: JSON.Object
-    private let keyMapping: [String: JSON.Key]
+    private let keyMapping: [String: JSON.Key]?
 
     @inline(__always)
     private func decodePrimitive<T>(
@@ -588,10 +600,18 @@ final class ObjectDecoder<Key>: KeyedDecodingContainerProtocol where Key: Coding
         }
     }
 
-    private func value(forKey key: Key) throws -> JSON {
-        guard let objectKey = keyMapping[key.stringValue],
-              let value = object[objectKey]
-        else {
+    private func value(
+        forKey key: Key
+    ) throws -> JSON {
+        let value = if let keyMapping {
+            keyMapping[key.stringValue]
+                .flatMap { objectKey in
+                    object[objectKey]
+                }
+        } else {
+            object[key.stringValue]
+        }
+        guard let value else {
             throw DecodingError.keyNotFound(
                 key,
                 .init(
