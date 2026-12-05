@@ -65,6 +65,10 @@ let package = Package(
         .package(
             url: "https://github.com/orlandos-nl/swift-json.git",
             exact: "2.5.4"
+        ),
+        .package(
+            url: "https://github.com/mattt/swift-yyjson.git",
+            exact: "0.6.1"
         )
     ],
     targets: [
@@ -84,6 +88,10 @@ let package = Package(
                 .product(
                     name: "IkigaJSON",
                     package: "swift-json"
+                ),
+                .product(
+                    name: "YYJSON",
+                    package: "swift-yyjson"
                 )
             ],
             path: "JBirdBenchmark",

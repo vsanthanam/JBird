@@ -29,6 +29,7 @@ import Freddy
 import IkigaJSON
 import JBird
 import SwiftyJSON
+import YYJSON
 
 func load(benchmark name: String) -> (String, Data) {
     let resource = "benchmark-\(name)"
@@ -62,12 +63,13 @@ enum Library: String {
     case swiftyjson
     case freddy
     case ikigajson
+    case yyjson
 }
 
 func selectedLibrary() -> Library {
     let raw = ProcessInfo.processInfo.environment["BENCHMARK_TARGET"]
     guard let raw, let library = Library(rawValue: raw) else {
-        fatalError("Set BENCHMARK_TARGET to one of: foundation, jbird, swiftyjson, freddy, ikigajson")
+        fatalError("Set BENCHMARK_TARGET to one of: foundation, jbird, swiftyjson, freddy, ikigajson, yyjson")
     }
     return library
 }
@@ -105,6 +107,10 @@ nonisolated(unsafe) let benchmarks = {
                 _ = try IkigaJSON.JSONObject(data: data)
             }
         }
+        setup = nil
+
+    case .yyjson:
+        parse = { data in _ = try YYJSON.YYJSONValue(data: data) }
         setup = nil
     }
 
