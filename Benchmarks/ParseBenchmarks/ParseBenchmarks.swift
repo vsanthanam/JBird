@@ -1,5 +1,5 @@
 // JBird
-// JBirdBenchmark.swift
+// ParseBenchmarks.swift
 //
 // MIT License
 //
@@ -24,17 +24,12 @@
 // SOFTWARE.
 
 import Benchmark
+import BenchmarkSupport
 import Foundation
 import Freddy
 import IkigaJSON
 import JBird
 import SwiftyJSON
-
-func load(benchmark name: String) -> (String, Data) {
-    let resource = "benchmark-\(name)"
-    let url = Bundle.module.url(forResource: resource, withExtension: "json")!
-    return (name, try! Data(contentsOf: url))
-}
 
 let files: [(String, Data)] = [
     "64kb",
@@ -54,9 +49,9 @@ let files: [(String, Data)] = [
     "array",
     "canada",
     "twitter"
-].map(load)
+].map { name in (name, Fixture.data(named: name)) }
 
-enum Library: String {
+enum Library: String, CaseIterable {
     case foundation
     case jbird
     case swiftyjson
@@ -64,18 +59,10 @@ enum Library: String {
     case ikigajson
 }
 
-func selectedLibrary() -> Library {
-    let raw = ProcessInfo.processInfo.environment["BENCHMARK_TARGET"]
-    guard let raw, let library = Library(rawValue: raw) else {
-        fatalError("Set BENCHMARK_TARGET to one of: foundation, jbird, swiftyjson, freddy, ikigajson")
-    }
-    return library
-}
-
 nonisolated(unsafe) let benchmarks = {
     Benchmark.defaultConfiguration.maxIterations = 1_000_000_000
 
-    let library = selectedLibrary()
+    let library: Library = selectedLibrary()
 
     let parse: (Data) throws -> Void
     let setup: (() -> Void)?
