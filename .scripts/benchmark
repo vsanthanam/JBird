@@ -22,8 +22,8 @@
 #   mise run benchmark:compare [main|release] [<options>]
 #   mise run benchmark:record
 #
-# <library> is one of jbird (the default), foundation, freddy, swiftyjson, or
-# ikigajson.
+# <library> is one of jbird (the default), foundation, freddy, swiftyjson,
+# ikigajson, or yyjson.
 # <options> are passed to `swift package benchmark`. The useful ones are
 # --filter <regex> and --skip <regex>, which select fixtures by name, for
 # example `--filter canada` or `--filter 'pretty'`. Run
@@ -40,7 +40,7 @@ scripts_dir="$(cd "$(dirname "$0")" && pwd)"
 script="$scripts_dir/$(basename "$0")"
 cd "$scripts_dir/../Benchmarks"
 
-libraries="jbird foundation freddy swiftyjson ikigajson"
+libraries="jbird foundation freddy swiftyjson ikigajson yyjson"
 
 usage() {
     sed -n '/^# Usage:/,/^#$/p' "$script" | sed 's/^# \{0,1\}//'

@@ -40,7 +40,7 @@ usage = 'arg "[treeish]" help="The baseline revision to compare against"'
 run = 'swift package diagnose-api-breaking-changes "${usage_treeish:-$(git tag --list --sort=-version:refname | grep -E -m 1 "^[0-9]+\.[0-9]+\.[0-9]+$")}"'
 
 [tasks.benchmark]
-description = "Run the benchmark suite with the local checkout (usage: mise run benchmark [--library jbird|foundation|freddy|swiftyjson|ikigajson] [--filter <regex>])"
+description = "Run the benchmark suite with the local checkout (usage: mise run benchmark [--library jbird|foundation|freddy|swiftyjson|ikigajson|yyjson] [--filter <regex>])"
 run = "./.scripts/benchmark run"
 
 [tasks."benchmark:compare"]

@@ -24,6 +24,7 @@ NAMES = {
     "ikigajson": "IkigaJSON",
     "jbird": "JBird",
     "swiftyjson": "SwiftyJSON",
+    "yyjson": "YYJSON",
 }
 
 # JMH reports these as plain counts
