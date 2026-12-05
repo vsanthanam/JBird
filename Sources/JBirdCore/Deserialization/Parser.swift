@@ -86,7 +86,8 @@ extension JSON {
                         push(
                             frame: .init(
                                 valueStart: valueCount,
-                                keyStart: keyIDCount
+                                keyStart: keyIDCount,
+                                shape: predictedShape()
                             )
                         )
                         try parseKey()
@@ -103,7 +104,8 @@ extension JSON {
                         push(
                             frame: .init(
                                 valueStart: valueCount,
-                                keyStart: -1
+                                keyStart: -1,
+                                shape: predictedShape()
                             )
                         )
                         continue document
@@ -177,6 +179,24 @@ extension JSON {
         private struct Frame {
             var valueStart: Int
             var keyStart: Int
+            var shape: Int
+        }
+
+        private struct KeyToken {
+            var bytes: UnsafePointer<UInt8>?
+            var count: Int
+        }
+
+        private struct PredictedKey {
+            var bytes: UnsafePointer<UInt8>?
+            var count: Int
+            var id: UInt32
+            var child: Int32
+        }
+
+        private struct Prediction {
+            var keys: UnsafeMutablePointer<PredictedKey>
+            var count: Int
         }
 
         fileprivate struct KeySlot {
@@ -235,6 +255,8 @@ extension JSON {
         private var stamp = 0
         private var shapes = ContiguousArray<Shape?>()
         private var shapeCount = 0
+        private var keyTokens = ContiguousArray<KeyToken>()
+        private var predictions: UnsafeMutablePointer<Prediction>?
 
         @inline(__always)
         private mutating func parseByteOrderMark() {
@@ -584,42 +606,44 @@ extension JSON {
         @inline(__always)
         private mutating func parseKey() throws {
             skipWhitespace()
-            guard cursor < end, cursor.pointee == .quote else {
-                throw DeserializationError.missingObjectKey
-            }
-            let content = cursor + 1
-            var seen: UInt64 = 0
-            let stop = scanPlain(
-                from: content,
-                seen: &seen
-            )
-            guard stop < end else {
-                throw DeserializationError.unexpectedEndOfInput
-            }
-            if stop.pointee == .quote {
-                cursor = stop + 1
-                try push(
-                    keyID: intern(
-                        content,
-                        stop - content,
-                        seen,
-                        owned: false
-                    )
-                )
-            } else {
-                let count = try decodeEscapes(
+            if !parsePredictedKey() {
+                guard cursor < end, cursor.pointee == .quote else {
+                    throw DeserializationError.missingObjectKey
+                }
+                let content = cursor + 1
+                var seen: UInt64 = 0
+                let stop = scanPlain(
                     from: content,
-                    firstStop: stop,
                     seen: &seen
                 )
-                try push(
-                    keyID: intern(
-                        scratch.unsafelyUnwrapped,
-                        count,
-                        seen,
-                        owned: true
+                guard stop < end else {
+                    throw DeserializationError.unexpectedEndOfInput
+                }
+                if stop.pointee == .quote {
+                    cursor = stop + 1
+                    try push(
+                        keyID: intern(
+                            content,
+                            stop - content,
+                            seen,
+                            owned: false
+                        )
                     )
-                )
+                } else {
+                    let count = try decodeEscapes(
+                        from: content,
+                        firstStop: stop,
+                        seen: &seen
+                    )
+                    try push(
+                        keyID: intern(
+                            scratch.unsafelyUnwrapped,
+                            count,
+                            seen,
+                            owned: true
+                        )
+                    )
+                }
             }
             skipWhitespace()
             guard cursor < end,
@@ -628,6 +652,75 @@ extension JSON {
             }
             cursor += 1
             skipWhitespace()
+        }
+
+        @inline(__always)
+        private mutating func parsePredictedKey() -> Bool {
+            let top = frameCount &- 1
+            let shape = frames[top].shape
+            guard shape >= 0 else {
+                return false
+            }
+            let prediction = predictions.unsafelyUnwrapped[shape]
+            let index = keyIDCount - frames[top].keyStart
+            if index < prediction.count {
+                let key = prediction.keys[index]
+                if let bytes = key.bytes,
+                   matches(
+                       bytes,
+                       key.count
+                   ) {
+                    cursor += key.count
+                    push(keyID: key.id)
+                    return true
+                }
+            }
+            frames[top].shape = -1
+            return false
+        }
+
+        @inline(__always)
+        private func matches(
+            _ token: UnsafePointer<UInt8>,
+            _ count: Int
+        ) -> Bool {
+            if count <= 8,
+               end - cursor >= 8 {
+                let actual = UInt64(littleEndian: UnsafeRawPointer(cursor).loadUnaligned(as: UInt64.self))
+                let expected = UInt64(littleEndian: UnsafeRawPointer(token).loadUnaligned(as: UInt64.self))
+                return (actual ^ expected) & (UInt64.max >> UInt64(64 &- count &* 8)) == 0
+            }
+            return end - cursor >= count && memcmp(cursor, token, count) == 0
+        }
+
+        @inline(__always)
+        private func predictedShape() -> Int {
+            guard frameCount > 0 else {
+                return -1
+            }
+            let parent = frames[frameCount - 1]
+            if parent.keyStart < 0 {
+                return parent.shape
+            }
+            guard parent.shape >= 0 else {
+                return -1
+            }
+            return Int(predictions.unsafelyUnwrapped[parent.shape].keys[keyIDCount - parent.keyStart - 1].child)
+        }
+
+        @inline(__always)
+        private mutating func record(
+            shape: Int
+        ) {
+            guard frameCount > 0 else {
+                return
+            }
+            let parent = frames[frameCount - 1]
+            if parent.keyStart < 0 {
+                frames[frameCount - 1].shape = shape
+            } else if parent.shape >= 0 {
+                predictions.unsafelyUnwrapped[parent.shape].keys[keyIDCount - parent.keyStart - 1].child = Int32(truncatingIfNeeded: shape)
+            }
         }
 
         @inline(never)
@@ -666,7 +759,9 @@ extension JSON {
                 let escape = position.pointee
                 position += 1
                 switch escape {
-                case .quote, .backslash, .slash:
+                case .quote,
+                     .backslash,
+                     .slash:
                     buffer[written] = escape
                     written += 1
                 case .lowercaseB:
@@ -701,7 +796,8 @@ extension JSON {
                             throw DeserializationError.invalidUnicode
                         }
                         scalar = 0x10000 + (((first & 0x3FF) << 10) | (second & 0x3FF))
-                    } else if first >= .lowSurrogateStart, first <= .lowSurrogateEnd {
+                    } else if first >= .lowSurrogateStart,
+                              first <= .lowSurrogateEnd {
                         throw DeserializationError.invalidUnicode
                     }
                     written += encode_scalar(scalar, into: buffer + written)
@@ -758,7 +854,8 @@ extension JSON {
                 guard let existing = slot.bytes else {
                     break
                 }
-                if slot.hash == hash, slot.count == count,
+                if slot.hash == hash,
+                   slot.count == count,
                    memcmp(existing, bytes, count) == 0 {
                     return slot.id
                 }
@@ -801,6 +898,12 @@ extension JSON {
             }
             let id = UInt32(keys.count)
             keys.append(string)
+            keyTokens.append(
+                KeyToken(
+                    bytes: owned ? nil : bytes - 1,
+                    count: count + 2
+                )
+            )
             let mask = slotCapacity &- 1
             var index = Int(truncatingIfNeeded: hash) & mask
             while slots[index].bytes != nil {
@@ -839,6 +942,7 @@ extension JSON {
         private mutating func closeArray() {
             frameCount &-= 1
             let first = frames[frameCount].valueStart
+            let shape = frames[frameCount].shape
             let count = valueCount - first
             let source = values + first
             var array: [JSON]
@@ -856,6 +960,7 @@ extension JSON {
             }
             valueCount = first
             push(.array(array))
+            record(shape: shape)
         }
 
         private mutating func closeObject() throws {
@@ -879,11 +984,16 @@ extension JSON {
             let canUseShape = count >= 2 && !omitNullObjectValues
             var signature: UInt64 = 0
             if canUseShape {
-                signature = UInt64(truncatingIfNeeded: count) &* .hashSeed
-                for index in 0..<count {
-                    signature = (signature ^ UInt64(ids[index])) &* .signaturePrime
+                var resolved = frame.shape
+                if resolved < 0 || predictions.unsafelyUnwrapped[resolved].count != count {
+                    signature = UInt64(truncatingIfNeeded: count) &* .hashSeed
+                    for index in 0..<count {
+                        signature = (signature ^ UInt64(ids[index])) &* .signaturePrime
+                    }
+                    resolved = shape(matching: signature, ids, count)
                 }
-                if let shape = shape(matching: signature, ids, count) {
+                if resolved >= 0 {
+                    let shape = shapes[resolved].unsafelyUnwrapped
                     var object = shape.template
                     shape.indices.withUnsafeBufferPointer { indices in
                         fill_values(
@@ -894,6 +1004,7 @@ extension JSON {
                         )
                     }
                     push(.object(object))
+                    record(shape: resolved)
                     return
                 }
             }
@@ -913,12 +1024,14 @@ extension JSON {
                 }
             }
 
+            var cached = -1
             if canUseShape,
                object.count == count,
                shapeCount < .maxShapes {
-                cacheShape(signature, ids, count, object)
+                cached = cacheShape(signature, ids, count, object)
             }
             push(.object(object))
+            record(shape: cached)
         }
 
         private mutating func checkUnique(
@@ -961,9 +1074,9 @@ extension JSON {
             matching signature: UInt64,
             _ ids: UnsafeMutablePointer<UInt32>,
             _ count: Int
-        ) -> Shape? {
+        ) -> Int {
             guard shapeCount > 0 else {
-                return nil
+                return -1
             }
             let mask = .shapeSlots &- 1
             var index = Int(truncatingIfNeeded: signature >> 40) & mask
@@ -985,12 +1098,12 @@ extension JSON {
                         #endif
                     }
                     if matches {
-                        return shape
+                        return index
                     }
                 }
                 index = (index &+ 1) & mask
             }
-            return nil
+            return -1
         }
 
         @inline(never)
@@ -999,7 +1112,7 @@ extension JSON {
             _ ids: UnsafeMutablePointer<UInt32>,
             _ count: Int,
             _ object: Object
-        ) {
+        ) -> Int {
             var template = object
             for index in template.indices {
                 template.values[index] = .null
@@ -1024,6 +1137,7 @@ extension JSON {
                     repeating: nil,
                     count: .shapeSlots
                 )
+                predictions = .allocate(capacity: .shapeSlots)
             }
             let mask = .shapeSlots &- 1
             var index = Int(truncatingIfNeeded: signature >> 40) & mask
@@ -1032,6 +1146,26 @@ extension JSON {
             }
             shapes[index] = shape
             shapeCount += 1
+            let predicted = UnsafeMutablePointer<PredictedKey>.allocate(capacity: count)
+            for position in 0..<count {
+                let id = ids[position]
+                let token = keyTokens[Int(id)]
+                (predicted + position).initialize(
+                    to: PredictedKey(
+                        bytes: token.bytes,
+                        count: token.count,
+                        id: id,
+                        child: -1
+                    )
+                )
+            }
+            (predictions.unsafelyUnwrapped + index).initialize(
+                to: Prediction(
+                    keys: predicted,
+                    count: count
+                )
+            )
+            return index
         }
 
         @inline(__always)
@@ -1152,6 +1286,12 @@ extension JSON {
             stamps?.deallocate()
             for bytes in ownedKeyBytes {
                 bytes.deallocate()
+            }
+            if let predictions {
+                for index in 0..<shapes.count where shapes[index] != nil {
+                    predictions[index].keys.deallocate()
+                }
+                predictions.deallocate()
             }
         }
 
