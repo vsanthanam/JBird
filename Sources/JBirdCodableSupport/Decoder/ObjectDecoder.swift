@@ -355,6 +355,12 @@ final class ObjectDecoder<Key>: KeyedDecodingContainerProtocol where Key: Coding
         _ type: T.Type,
         forKey key: Key
     ) throws -> T where T: Decodable {
+        if let primitive = try decodePrimitive(
+            type,
+            forKey: key
+        ) {
+            return primitive
+        }
         let value = try value(forKey: key)
         if type == JSON.Number.self,
            case let .number(number) = value {
@@ -370,31 +376,32 @@ final class ObjectDecoder<Key>: KeyedDecodingContainerProtocol where Key: Coding
             userInfo: decoder.userInfo,
             parent: decoder
         )
-        if type == Date.self {
+        switch ObjectIdentifier(type) {
+        case ObjectIdentifier(Date.self):
             let date = try JSON.Decoder.decodeDate(decoder: nestedDecoder)
             return unsafeBitCast(
                 date,
                 to: type
             )
-        } else if type == Data.self {
+        case ObjectIdentifier(Data.self):
             let data = try JSON.Decoder.decodeData(decoder: nestedDecoder)
             return unsafeBitCast(
                 data,
                 to: type
             )
-        } else if type == URL.self {
+        case ObjectIdentifier(URL.self):
             let url = try JSON.Decoder.decodeURL(decoder: nestedDecoder)
             return unsafeBitCast(
                 url,
                 to: type
             )
-        } else if type == Decimal.self {
+        case ObjectIdentifier(Decimal.self):
             let decimal = try JSON.Decoder.decodeDecimal(decoder: nestedDecoder)
             return unsafeBitCast(
                 decimal,
                 to: type
             )
-        } else {
+        default:
             return try T(from: nestedDecoder)
         }
     }
@@ -457,6 +464,129 @@ final class ObjectDecoder<Key>: KeyedDecodingContainerProtocol where Key: Coding
     private let decoder: InternalDecoder
     private let object: JSON.Object
     private let keyMapping: [String: JSON.Key]
+
+    @inline(__always)
+    private func decodePrimitive<T>(
+        _ type: T.Type,
+        forKey key: Key
+    ) throws -> T? {
+        switch ObjectIdentifier(type) {
+        case ObjectIdentifier(String.self):
+            try unsafeBitCast(
+                decode(
+                    String.self,
+                    forKey: key
+                ),
+                to: type
+            )
+        case ObjectIdentifier(Int.self):
+            try unsafeBitCast(
+                decode(
+                    Int.self,
+                    forKey: key
+                ),
+                to: type
+            )
+        case ObjectIdentifier(Double.self):
+            try unsafeBitCast(
+                decode(
+                    Double.self,
+                    forKey: key
+                ),
+                to: type
+            )
+        case ObjectIdentifier(Bool.self):
+            try unsafeBitCast(
+                decode(
+                    Bool.self,
+                    forKey: key
+                ),
+                to: type
+            )
+        case ObjectIdentifier(Float.self):
+            try unsafeBitCast(
+                decode(
+                    Float.self,
+                    forKey: key
+                ),
+                to: type
+            )
+        case ObjectIdentifier(Int8.self):
+            try unsafeBitCast(
+                decode(
+                    Int8.self,
+                    forKey: key
+                ),
+                to: type
+            )
+        case ObjectIdentifier(Int16.self):
+            try unsafeBitCast(
+                decode(
+                    Int16.self,
+                    forKey: key
+                ),
+                to: type
+            )
+        case ObjectIdentifier(Int32.self):
+            try unsafeBitCast(
+                decode(
+                    Int32.self,
+                    forKey: key
+                ),
+                to: type
+            )
+        case ObjectIdentifier(Int64.self):
+            try unsafeBitCast(
+                decode(
+                    Int64.self,
+                    forKey: key
+                ),
+                to: type
+            )
+        case ObjectIdentifier(UInt.self):
+            try unsafeBitCast(
+                decode(
+                    UInt.self,
+                    forKey: key
+                ),
+                to: type
+            )
+        case ObjectIdentifier(UInt8.self):
+            try unsafeBitCast(
+                decode(
+                    UInt8.self,
+                    forKey: key
+                ),
+                to: type
+            )
+        case ObjectIdentifier(UInt16.self):
+            try unsafeBitCast(
+                decode(
+                    UInt16.self,
+                    forKey: key
+                ),
+                to: type
+            )
+        case ObjectIdentifier(UInt32.self):
+            try unsafeBitCast(
+                decode(
+                    UInt32.self,
+                    forKey: key
+                ),
+                to: type
+            )
+        case ObjectIdentifier(UInt64.self):
+            try unsafeBitCast(
+                decode(
+                    UInt64.self,
+                    forKey: key
+                ),
+                to: type
+            )
+        default:
+            nil
+        }
+    }
 
     private func value(forKey key: Key) throws -> JSON {
         guard let objectKey = keyMapping[key.stringValue],
