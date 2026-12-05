@@ -28,7 +28,7 @@ jobs:
     #   - https://gh.io/supported-runners-and-hardware-resources
     #   - https://gh.io/using-larger-runners (GitHub.com only)
     # Consider using larger runners or machines with greater resources for possible analysis time improvements.
-    runs-on: ${{ (matrix.language == 'swift' && 'xcode-27') || 'ubuntu-latest' }}
+    runs-on: ${{ (matrix.language == 'swift' && 'macos-26') || 'ubuntu-latest' }}
     permissions:
       # required for all workflows
       security-events: write
@@ -89,18 +89,12 @@ jobs:
         name: Xcode Select
         shell: bash
         run: |
-          sudo xcode-select --switch /Applications/Xcode_27.2.app
+          sudo xcode-select --switch /Applications/Xcode_26.5.app
       - if: matrix.build-mode == 'manual' && matrix.language == 'swift'
         name: Build JBird
         shell: bash
-        # `--disable-sandbox` is a workaround: on macOS 27 GA, /usr/bin/sandbox-exec is
-        # arm64e-only and the CodeQL build tracer cannot re-spawn it, so SwiftPM's
-        # sandboxed manifest evaluation fails with "Bad CPU type in executable (86)".
-        # This workflow only runs on pushes to main and on a schedule, never on fork
-        # pull requests, so the sandbox is not load-bearing here. Remove once CodeQL
-        # can trace sandboxed SwiftPM builds on macOS 27.
         run: |
-          /usr/bin/swift build -v --disable-sandbox --package-path /Users/runner/work/JBird/JBird/
+          swift build -v --package-path /Users/runner/work/JBird/JBird/
 
       - name: Perform CodeQL Analysis
         uses: github/codeql-action/analyze@v4.39.5
