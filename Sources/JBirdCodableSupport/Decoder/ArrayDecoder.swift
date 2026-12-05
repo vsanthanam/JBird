@@ -357,17 +357,29 @@ final class ArrayDecoder: UnkeyedDecodingContainer {
             parent: decoder
         )
         if type == Date.self {
-            let date = try JSON.Decoder.decodeDate(decoder: decoder)
-            return unsafeBitCast(date, to: type)
+            let date = try JSON.Decoder.decodeDate(decoder: nestedDecoder)
+            return unsafeBitCast(
+                date,
+                to: type
+            )
         } else if type == Data.self {
-            let data = try JSON.Decoder.decodeData(decoder: decoder)
-            return unsafeBitCast(data, to: type)
+            let data = try JSON.Decoder.decodeData(decoder: nestedDecoder)
+            return unsafeBitCast(
+                data,
+                to: type
+            )
         } else if type == URL.self {
-            let url = try JSON.Decoder.decodeURL(decoder: decoder)
-            return unsafeBitCast(url, to: type)
+            let url = try JSON.Decoder.decodeURL(decoder: nestedDecoder)
+            return unsafeBitCast(
+                url,
+                to: type
+            )
         } else if type == Decimal.self {
-            let decimal = try JSON.Decoder.decodeDecimal(decoder: decoder)
-            return unsafeBitCast(decimal, to: type)
+            let decimal = try JSON.Decoder.decodeDecimal(decoder: nestedDecoder)
+            return unsafeBitCast(
+                decimal,
+                to: type
+            )
         } else {
             return try T(from: nestedDecoder)
         }

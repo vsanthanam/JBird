@@ -393,7 +393,13 @@ extension JSON {
             while end - position >= 16 {
                 let chunk = UnsafeRawPointer(position).loadUnaligned(as: SIMD16<UInt8>.self)
                 let whitespace = (chunk .== space) .| (chunk .== newline) .| (chunk .== carriageReturn) .| (chunk .== tab)
-                let lanes = unsafeBitCast(full.replacing(with: zero, where: whitespace), to: SIMD2<UInt64>.self)
+                let lanes = unsafeBitCast(
+                    full.replacing(
+                        with: zero,
+                        where: whitespace
+                    ),
+                    to: SIMD2<UInt64>.self
+                )
                 let low = UInt64(littleEndian: lanes[0])
                 if low != 0 {
                     return position + (low.trailingZeroBitCount >> 3)
