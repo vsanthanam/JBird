@@ -19,9 +19,6 @@ on:
         type: string
         default: ""
     secrets:
-      CODECOV_TOKEN:
-        description: "The token used to upload coverage to Codecov, passed on to CI"
-        required: false
       RELEASE_APP_PRIVATE_KEY:
         description: "The release app's private key, a secret of the release environment. The publish job receives it only when the caller uses secrets: inherit"
         required: false
@@ -155,8 +152,6 @@ jobs:
     uses: ./.github/workflows/ci.yaml
     with:
       ref: ${{ needs.plan.outputs.sha }}
-    secrets:
-      CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
     permissions:
       contents: read
 

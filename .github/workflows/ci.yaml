@@ -15,10 +15,6 @@ on:
         description: "The commit to validate"
         type: string
         required: true
-    secrets:
-      CODECOV_TOKEN:
-        description: "The token used to upload coverage to Codecov"
-        required: false
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -714,17 +710,6 @@ jobs:
             coverage/
           if-no-files-found: error
           retention-days: 7
-      - name: Upload to codecov.io
-        if: ${{ always() }}
-        uses: codecov/codecov-action@v6.0.2
-        with:
-          files: coverage/coverage.lcov
-          flags: swiftpm,llvm-cov
-          name: ${{ github.workflow }}-${{ github.run_id }}
-          fail_ci_if_error: false
-          verbose: true
-        env:
-          CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
 
   validate-pr:
     name: Validate Pull Request
