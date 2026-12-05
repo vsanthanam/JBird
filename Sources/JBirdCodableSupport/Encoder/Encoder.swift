@@ -315,7 +315,13 @@ extension JSON {
         }
 
         @TaskLocal
-        private static var encodingStrategy: EncodingStrategy? = nil
+        private static var encodingStrategy = EncodingStrategy(
+            keyEncodingStrategy: .useDefaultKeys,
+            dateEncodingStrategy: .deferredToDate,
+            dataEncodingStrategy: .base64,
+            nonConformingFloatEncodingStrategy: .throw,
+            outputFormatting: []
+        )
 
         private func snapshotStrategy<T>(
             _ fn: () throws -> T
@@ -337,13 +343,13 @@ extension JSON {
         ) throws -> Data {
             var options: JSON.SerializationOptions = [.fragmentsAllowed, .truncateWholeFloatingPointValues, .escapeForwardSlash]
 
-            if Encoder.encodingStrategy.unsafelyUnwrapped.outputFormatting.contains(.prettyPrinted) {
+            if Encoder.encodingStrategy.outputFormatting.contains(.prettyPrinted) {
                 options.insert(.prettyPrinted)
             }
-            if Encoder.encodingStrategy.unsafelyUnwrapped.outputFormatting.contains(.sortedKeys) {
+            if Encoder.encodingStrategy.outputFormatting.contains(.sortedKeys) {
                 options.insert(.sortedKeys)
             }
-            if Encoder.encodingStrategy.unsafelyUnwrapped.outputFormatting.contains(.withoutEscapingSlashes) {
+            if Encoder.encodingStrategy.outputFormatting.contains(.withoutEscapingSlashes) {
                 options.remove(.escapeForwardSlash)
             }
 
@@ -364,7 +370,7 @@ extension JSON {
             _ data: Data,
             to encoder: any Swift.Encoder
         ) throws {
-            switch encodingStrategy.unsafelyUnwrapped.dataEncodingStrategy {
+            switch encodingStrategy.dataEncodingStrategy {
             case .deferredToData:
                 try data.encode(to: encoder)
             case .base64:
@@ -392,7 +398,7 @@ extension JSON {
             _ date: Date,
             to encoder: any Swift.Encoder
         ) throws {
-            switch encodingStrategy.unsafelyUnwrapped.dateEncodingStrategy {
+            switch encodingStrategy.dateEncodingStrategy {
             case .deferredToDate:
                 try date.encode(to: encoder)
             case .iso8601:
@@ -462,7 +468,7 @@ extension JSON {
             _ double: Double,
             codingPath: [any CodingKey]
         ) throws -> JSON {
-            switch encodingStrategy.unsafelyUnwrapped.nonConformingFloatEncodingStrategy {
+            switch encodingStrategy.nonConformingFloatEncodingStrategy {
             case let .convertToString(positiveInfinity, negativeInfinity, nan):
                 if double.isNaN {
                     return JSON(nan)
@@ -495,7 +501,7 @@ extension JSON {
             _ float: Float,
             codingPath: [any CodingKey]
         ) throws -> JSON {
-            switch encodingStrategy.unsafelyUnwrapped.nonConformingFloatEncodingStrategy {
+            switch encodingStrategy.nonConformingFloatEncodingStrategy {
             case let .convertToString(positiveInfinity, negativeInfinity, nan):
                 if float.isNaN {
                     return JSON(nan)
@@ -528,7 +534,7 @@ extension JSON {
             path: [any CodingKey],
             key: any CodingKey
         ) -> any CodingKey {
-            switch encodingStrategy.unsafelyUnwrapped.keyEncodingStrategy {
+            switch encodingStrategy.keyEncodingStrategy {
             case .convertToSnakeCase:
                 return SnakeCaseCodingKey(key)
             case .useDefaultKeys:

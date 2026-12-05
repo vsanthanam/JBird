@@ -358,10 +358,7 @@ final class ObjectDecoder<Key>: KeyedDecodingContainerProtocol where Key: Coding
         let value = try value(forKey: key)
         if type == JSON.Number.self,
            case let .number(number) = value {
-            return unsafeBitCast(
-                number,
-                to: type
-            )
+            return number as! T // swiftlint:disable:this force_cast
         }
         let nestedDecoder = InternalDecoder(
             storage: decoder.storage,
@@ -371,29 +368,13 @@ final class ObjectDecoder<Key>: KeyedDecodingContainerProtocol where Key: Coding
             parent: decoder
         )
         if type == Date.self {
-            let date = try JSON.Decoder.decodeDate(decoder: nestedDecoder)
-            return unsafeBitCast(
-                date,
-                to: type
-            )
+            return try JSON.Decoder.decodeDate(decoder: nestedDecoder) as! T // swiftlint:disable:this force_cast
         } else if type == Data.self {
-            let data = try JSON.Decoder.decodeData(decoder: nestedDecoder)
-            return unsafeBitCast(
-                data,
-                to: type
-            )
+            return try JSON.Decoder.decodeData(decoder: nestedDecoder) as! T // swiftlint:disable:this force_cast
         } else if type == URL.self {
-            let url = try JSON.Decoder.decodeURL(decoder: nestedDecoder)
-            return unsafeBitCast(
-                url,
-                to: type
-            )
+            return try JSON.Decoder.decodeURL(decoder: nestedDecoder) as! T // swiftlint:disable:this force_cast
         } else if type == Decimal.self {
-            let decimal = try JSON.Decoder.decodeDecimal(decoder: nestedDecoder)
-            return unsafeBitCast(
-                decimal,
-                to: type
-            )
+            return try JSON.Decoder.decodeDecimal(decoder: nestedDecoder) as! T // swiftlint:disable:this force_cast
         } else {
             return try T(from: nestedDecoder)
         }

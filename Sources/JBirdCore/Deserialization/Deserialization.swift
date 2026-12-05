@@ -420,11 +420,11 @@ extension JSON {
             throw DeserializationError.inputSizeLimitExceeded
         }
         let maxDepth = options.contains(.ignoreRecursionDepthLimit) ? 0 : recursionDepthLimit
-        let json = try data.withUnsafeBytes { buffer in
-            guard let start = buffer.baseAddress?.assumingMemoryBound(to: UInt8.self) else {
+        let json = try unsafe data.withUnsafeBytes { buffer in
+            guard let start = unsafe buffer.baseAddress?.assumingMemoryBound(to: UInt8.self) else {
                 throw DeserializationError.invalidJSON
             }
-            let parser = Parser(
+            let parser = unsafe Parser(
                 start,
                 buffer.count,
                 options,
@@ -452,7 +452,7 @@ extension JSON {
         private static func calculateMaxDepth() -> Int {
             var low: ULONG_PTR = 0
             var high: ULONG_PTR = 0
-            GetCurrentThreadStackLimits(&low, &high)
+            unsafe GetCurrentThreadStackLimits(&low, &high)
 
             let stackBytes = Int(high &- low)
             return min(1024, max(16, stackBytes / 512))
@@ -470,15 +470,15 @@ extension JSON {
             // Allocated rather than created with `pthread_attr_t()`, which `MemberImportVisibility` rejects on Linux.
             let attr = UnsafeMutablePointer<pthread_attr_t>.allocate(capacity: 1)
             defer {
-                attr.deallocate()
+                unsafe attr.deallocate()
             }
-            pthread_attr_init(attr)
+            unsafe pthread_attr_init(attr)
             defer {
-                pthread_attr_destroy(attr)
+                unsafe pthread_attr_destroy(attr)
             }
 
             var size: size_t = 0
-            pthread_attr_getstacksize(attr, &size)
+            unsafe pthread_attr_getstacksize(attr, &size)
             return min(1024, max(16, size / 512))
         }
     #endif

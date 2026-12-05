@@ -344,10 +344,7 @@ final class ArrayDecoder: UnkeyedDecodingContainer {
         let (value, index) = try next(type)
         if type == JSON.Number.self,
            case let .number(number) = value {
-            return unsafeBitCast(
-                number,
-                to: type
-            )
+            return number as! T // swiftlint:disable:this force_cast
         }
         let nestedDecoder = InternalDecoder(
             storage: decoder.storage,
@@ -357,17 +354,13 @@ final class ArrayDecoder: UnkeyedDecodingContainer {
             parent: decoder
         )
         if type == Date.self {
-            let date = try JSON.Decoder.decodeDate(decoder: decoder)
-            return unsafeBitCast(date, to: type)
+            return try JSON.Decoder.decodeDate(decoder: decoder) as! T // swiftlint:disable:this force_cast
         } else if type == Data.self {
-            let data = try JSON.Decoder.decodeData(decoder: decoder)
-            return unsafeBitCast(data, to: type)
+            return try JSON.Decoder.decodeData(decoder: decoder) as! T // swiftlint:disable:this force_cast
         } else if type == URL.self {
-            let url = try JSON.Decoder.decodeURL(decoder: decoder)
-            return unsafeBitCast(url, to: type)
+            return try JSON.Decoder.decodeURL(decoder: decoder) as! T // swiftlint:disable:this force_cast
         } else if type == Decimal.self {
-            let decimal = try JSON.Decoder.decodeDecimal(decoder: decoder)
-            return unsafeBitCast(decimal, to: type)
+            return try JSON.Decoder.decodeDecimal(decoder: decoder) as! T // swiftlint:disable:this force_cast
         } else {
             return try T(from: nestedDecoder)
         }

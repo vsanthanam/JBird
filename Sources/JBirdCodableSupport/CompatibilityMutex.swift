@@ -27,6 +27,7 @@ import Foundation
 import Synchronization
 
 @available(macOS 14.0, macCatalyst 17.0, iOS 17.0, watchOS 10.0, tvOS 17.0, visionOS 2.0, *)
+@safe
 struct CompatibilityMutex<Value>: ~Copyable where Value: ~Copyable {
 
     init(
@@ -34,13 +35,13 @@ struct CompatibilityMutex<Value>: ~Copyable where Value: ~Copyable {
     ) {
         if #available(macOS 15.0, macCatalyst 18.0, iOS 18.0, watchOS 11.0, tvOS 18.0, *) {
             let pointer = UnsafeMutablePointer<Mutex<Value>>.allocate(capacity: 1)
-            pointer.initialize(to: Mutex(initialValue))
-            storage = UnsafeMutableRawPointer(pointer)
+            unsafe pointer.initialize(to: Mutex(initialValue))
+            unsafe storage = UnsafeMutableRawPointer(pointer)
             usesMutex = true
         } else {
             let pointer = UnsafeMutablePointer<LockBox>.allocate(capacity: 1)
-            pointer.initialize(to: LockBox(value: initialValue))
-            storage = UnsafeMutableRawPointer(pointer)
+            unsafe pointer.initialize(to: LockBox(value: initialValue))
+            unsafe storage = UnsafeMutableRawPointer(pointer)
             usesMutex = false
         }
     }
@@ -54,17 +55,17 @@ struct CompatibilityMutex<Value>: ~Copyable where Value: ~Copyable {
             _ body: (inout sending Value) throws(Failure) -> sending Result
         ) throws(Failure) -> sending Result where Result: ~Copyable, Failure: Error {
             if usesMutex, #available(macOS 15.0, macCatalyst 18.0, iOS 18.0, watchOS 11.0, tvOS 18.0, *) {
-                let pointer = storage.assumingMemoryBound(to: Mutex<Value>.self)
-                return try pointer.pointee.withLock { (value: inout sending Value) throws(Failure) -> sending Result in
+                let pointer = unsafe storage.assumingMemoryBound(to: Mutex<Value>.self)
+                return try unsafe pointer.pointee.withLock { (value: inout sending Value) throws(Failure) -> sending Result in
                     try body(&value)
                 }
             } else {
-                let pointer = storage.assumingMemoryBound(to: LockBox.self)
-                pointer.pointee.lock.lock()
+                let pointer = unsafe storage.assumingMemoryBound(to: LockBox.self)
+                unsafe pointer.pointee.lock.lock()
                 defer {
-                    pointer.pointee.lock.unlock()
+                    unsafe pointer.pointee.lock.unlock()
                 }
-                return try body(&pointer.pointee.value)
+                return try unsafe body(&pointer.pointee.value)
             }
         }
     #else
@@ -72,17 +73,17 @@ struct CompatibilityMutex<Value>: ~Copyable where Value: ~Copyable {
             _ body: (inout Value) throws(Failure) -> sending Result
         ) throws(Failure) -> sending Result where Result: ~Copyable, Failure: Error {
             if usesMutex, #available(macOS 15.0, macCatalyst 18.0, iOS 18.0, watchOS 11.0, tvOS 18.0, *) {
-                let pointer = storage.assumingMemoryBound(to: Mutex<Value>.self)
-                return try pointer.pointee.withLock { (value: inout sending Value) throws(Failure) -> sending Result in
+                let pointer = unsafe storage.assumingMemoryBound(to: Mutex<Value>.self)
+                return try unsafe pointer.pointee.withLock { (value: inout sending Value) throws(Failure) -> sending Result in
                     try body(&value)
                 }
             } else {
-                let pointer = storage.assumingMemoryBound(to: LockBox.self)
-                pointer.pointee.lock.lock()
+                let pointer = unsafe storage.assumingMemoryBound(to: LockBox.self)
+                unsafe pointer.pointee.lock.lock()
                 defer {
-                    pointer.pointee.lock.unlock()
+                    unsafe pointer.pointee.lock.unlock()
                 }
-                return try body(&pointer.pointee.value)
+                return try unsafe body(&pointer.pointee.value)
             }
         }
     #endif
@@ -97,7 +98,7 @@ struct CompatibilityMutex<Value>: ~Copyable where Value: ~Copyable {
 
     deinit {
         if usesMutex, #available(macOS 15.0, macCatalyst 18.0, iOS 18.0, watchOS 11.0, tvOS 18.0, *) {
-            let pointer = storage.assumingMemoryBound(to: Mutex<Value>.self)
+            let pointer = unsafe storage.assumingMemoryBound(to: Mutex<Value>.self)
             // Some Synchronization runtimes mark `Mutex` as trivially destructible, even when its value is not.
             // `deinitialize(count:)` trusts that and skips destroying the value, so on those runtimes, move the mutex out and let it drop instead.
             // On Apple platforms this follows the OS the process runs on, and is fixed in the 27.0 releases.
@@ -107,31 +108,31 @@ struct CompatibilityMutex<Value>: ~Copyable where Value: ~Copyable {
             #if os(macOS) || os(iOS) || os(watchOS) || os(tvOS) || os(visionOS)
                 #if compiler(>=6.4)
                     if #available(anyAppleOS 27.0, *) {
-                        pointer.deinitialize(count: 1)
+                        unsafe pointer.deinitialize(count: 1)
                     } else {
-                        _ = pointer.move()
+                        _ = unsafe pointer.move()
                     }
                 #else
                     if #available(macOS 27.0, macCatalyst 27.0, iOS 27.0, watchOS 27.0, tvOS 27.0, visionOS 27.0, *) {
-                        pointer.deinitialize(count: 1)
+                        unsafe pointer.deinitialize(count: 1)
                     } else {
-                        _ = pointer.move()
+                        _ = unsafe pointer.move()
                     }
                 #endif
             #elseif os(Windows)
                 #if compiler(>=6.4)
-                    pointer.deinitialize(count: 1)
+                    unsafe pointer.deinitialize(count: 1)
                 #else
-                    _ = pointer.move()
+                    _ = unsafe pointer.move()
                 #endif
             #else
-                pointer.deinitialize(count: 1)
+                unsafe pointer.deinitialize(count: 1)
             #endif
-            pointer.deallocate()
+            unsafe pointer.deallocate()
         } else {
-            let pointer = storage.assumingMemoryBound(to: LockBox.self)
-            pointer.deinitialize(count: 1)
-            pointer.deallocate()
+            let pointer = unsafe storage.assumingMemoryBound(to: LockBox.self)
+            unsafe pointer.deinitialize(count: 1)
+            unsafe pointer.deallocate()
         }
     }
 

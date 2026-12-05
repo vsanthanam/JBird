@@ -369,10 +369,10 @@ public enum JSON: Equatable, Hashable, Sendable, ExpressibleByBooleanLiteral, Ex
             guard case let .object(object) = self else {
                 throw OperationError.invalidSubscript(`subscript`)
             }
-            guard object.keys.contains(key) else {
+            guard let value = object[key] else {
                 throw OperationError.keyNotFound(key)
             }
-            return object[key].unsafelyUnwrapped
+            return value
         case let .index(index):
             guard case let .array(array) = self else {
                 throw OperationError.invalidSubscript(`subscript`)

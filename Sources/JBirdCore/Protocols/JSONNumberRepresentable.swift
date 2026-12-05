@@ -84,7 +84,7 @@ extension Double: JSONNumberRepresentable {
             }
             self = value
         case .text:
-            let exact = jsonNumber.exact.unsafelyUnwrapped
+            let exact = jsonNumber.exact!
             let value = exact.nearestDouble
             guard value.isFinite,
                   value != 0 || exact.isZero else {
