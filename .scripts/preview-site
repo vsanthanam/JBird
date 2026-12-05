@@ -109,9 +109,10 @@ trap 'exit 130' INT TERM HUP
 
 echo "Assembling website…"
 cp README.md "$site_dir/"
-mkdir -p "$site_dir/.github" "$site_dir/Benchmarks/Results"
+mkdir -p "$site_dir/.github" "$site_dir/Benchmarks"
 cp .github/*.md "$site_dir/.github/"
-cp Benchmarks/Results/results.json "$site_dir/Benchmarks/Results/"
+cp Benchmarks/suites.json "$site_dir/Benchmarks/"
+cp -R Benchmarks/Results "$site_dir/Benchmarks/"
 (cd "$site_dir" && "$repo_dir/.scripts/setup-theme" && "$repo_dir/.scripts/setup-pages" && "$repo_dir/.scripts/setup-benchmarks")
 
 if [ -n "$theme_ref" ]; then

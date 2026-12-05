@@ -1,0 +1,57 @@
+{
+  "parse": {
+    "target": "ParseBenchmarks",
+    "title": "Parsing",
+    "verb": "parse",
+    "description": "How long each library takes to parse JSON data into its own value type. The inputs include documents from 64 KB to 5 MB in minified and pretty-printed formats, real-world documents, and documents made up mostly of one kind of value.",
+    "libraries": {
+      "jbird": "JBird",
+      "foundation": "Foundation",
+      "freddy": "Freddy",
+      "swiftyjson": "SwiftyJSON",
+      "ikigajson": "IkigaJSON"
+    },
+    "inputs": [
+      "64kb",
+      "64kb-pretty",
+      "256kb",
+      "256kb-pretty",
+      "512kb",
+      "512kb-pretty",
+      "1mb",
+      "1mb-pretty",
+      "5mb",
+      "5mb-pretty",
+      "twitter",
+      "canada",
+      "array",
+      "deeply-nested",
+      "integers",
+      "numeric",
+      "strings"
+    ]
+  },
+  "decode": {
+    "target": "DecodeBenchmarks",
+    "title": "Decoding",
+    "verb": "decode",
+    "description": "How long JBird's `JSON.Decoder` and Foundation's `JSONDecoder` take to decode JSON data into `Codable` types. The inputs include arrays of records from 64 KB to 5 MB, real-world documents with nested and optional values, and arrays of one kind of value.",
+    "libraries": {
+      "jbird": "JBird",
+      "foundation": "Foundation"
+    },
+    "inputs": [
+      "64kb",
+      "256kb",
+      "512kb",
+      "1mb",
+      "5mb",
+      "twitter",
+      "canada",
+      "array",
+      "integers",
+      "numeric",
+      "strings"
+    ]
+  }
+}

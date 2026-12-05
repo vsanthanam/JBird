@@ -68,9 +68,17 @@ let package = Package(
         )
     ],
     targets: [
+        .target(
+            name: "BenchmarkSupport",
+            path: "Support",
+            resources: [
+                .copy("Fixtures")
+            ]
+        ),
         .executableTarget(
-            name: "JBirdBenchmark",
+            name: "ParseBenchmarks",
             dependencies: [
+                "BenchmarkSupport",
                 .product(
                     name: "Benchmark",
                     package: "benchmark"
@@ -86,26 +94,28 @@ let package = Package(
                     package: "swift-json"
                 )
             ],
-            path: "JBirdBenchmark",
-            resources: [
-                .copy("benchmark-64kb.json"),
-                .copy("benchmark-64kb-pretty.json"),
-                .copy("benchmark-256kb.json"),
-                .copy("benchmark-256kb-pretty.json"),
-                .copy("benchmark-512kb.json"),
-                .copy("benchmark-512kb-pretty.json"),
-                .copy("benchmark-1mb.json"),
-                .copy("benchmark-1mb-pretty.json"),
-                .copy("benchmark-5mb.json"),
-                .copy("benchmark-5mb-pretty.json"),
-                .copy("benchmark-strings.json"),
-                .copy("benchmark-numeric.json"),
-                .copy("benchmark-integers.json"),
-                .copy("benchmark-deeply-nested.json"),
-                .copy("benchmark-array.json"),
-                .copy("benchmark-canada.json"),
-                .copy("benchmark-twitter.json")
+            path: "ParseBenchmarks",
+            plugins: [
+                .plugin(
+                    name: "BenchmarkPlugin",
+                    package: "benchmark"
+                )
+            ]
+        ),
+        .executableTarget(
+            name: "DecodeBenchmarks",
+            dependencies: [
+                "BenchmarkSupport",
+                .product(
+                    name: "Benchmark",
+                    package: "benchmark"
+                ),
+                .product(
+                    name: "JBird",
+                    package: "JBird"
+                )
             ],
+            path: "DecodeBenchmarks",
             plugins: [
                 .plugin(
                     name: "BenchmarkPlugin",

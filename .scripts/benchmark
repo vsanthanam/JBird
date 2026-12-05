@@ -1,32 +1,39 @@
 #!/bin/bash
 #
-# Run the benchmark suite in Benchmarks.
+# Run the benchmark suites in Benchmarks.
 #
-# The suite parses every fixture in Benchmarks/JBirdBenchmark with one JSON
-# library, chosen with BENCHMARK_TARGET, linking the JBird chosen with
-# JBIRD_SOURCE (see Benchmarks/Package.swift). This script wraps the three ways
-# the suite is used:
+# Each suite is a target in the Benchmarks package that measures one operation
+# with one library at a time, chosen with BENCHMARK_LIBRARY, linking the JBird
+# chosen with JBIRD_SOURCE (see Benchmarks/Package.swift). The suites, their
+# libraries, and their inputs are listed in Benchmarks/suites.json:
 #
-#   run      Run the suite once with the local checkout and print the results.
+#   parse    Parse every fixture into each library's own value type.
+#   decode   Decode fixtures into Codable types.
+#
+# This script wraps the three ways the suites are used:
+#
+#   run      Run one suite once with the local checkout and print the results.
 #            For a quick look at the numbers, for one library or one fixture.
 #   compare  Benchmark the local checkout against main or the pinned release,
 #            and write the comparison to Benchmarks/results.txt. For checking a
 #            change for regressions before opening a pull request.
 #   record   Benchmark the local checkout and every other library, and write the
-#            results to Benchmarks/Results. These are checked in, and the
-#            website's benchmark pages are generated from Results/results.json
-#            (see .scripts/setup-benchmarks).
+#            results to Benchmarks/Results/<suite>. These are checked in, and
+#            the website's benchmark pages are generated from each suite's
+#            results.json (see .scripts/setup-benchmarks).
 #
 # Usage:
-#   mise run benchmark [--library <library>] [<options>]
-#   mise run benchmark:compare [main|release] [<options>]
-#   mise run benchmark:record
+#   mise run benchmark [--suite <suite>] [--library <library>] [<options>]
+#   mise run benchmark:compare [main|release] [--suite <suite>] [<options>]
+#   mise run benchmark:record [--suite <suite>]
 #
-# <library> is one of jbird (the default), foundation, freddy, swiftyjson, or
-# ikigajson.
+# <suite> is one of the suites in Benchmarks/suites.json. run uses parse unless
+# told otherwise; compare and record use every suite.
+# <library> is one of the suite's libraries, and jbird by default.
 # <options> are passed to `swift package benchmark`. The useful ones are
-# --filter <regex> and --skip <regex>, which select fixtures by name, for
-# example `--filter canada` or `--filter 'pretty'`. Run
+# --filter <regex> and --skip <regex>, which select benchmarks by name. The
+# regex has to match the whole name, such as "Parse (canada)", so use
+# `--filter '.*canada.*'` or `--filter '.*pretty.*'`. Run
 # `swift package benchmark --help` in Benchmarks for the full list.
 #
 # Switching JBIRD_SOURCE changes the package graph, so compare resets the
@@ -40,13 +47,43 @@ scripts_dir="$(cd "$(dirname "$0")" && pwd)"
 script="$scripts_dir/$(basename "$0")"
 cd "$scripts_dir/../Benchmarks"
 
-libraries="jbird foundation freddy swiftyjson ikigajson"
-
 usage() {
     sed -n '/^# Usage:/,/^#$/p' "$script" | sed 's/^# \{0,1\}//'
 }
 
-# Select the JBird the suite links against. SwiftPM pins remote JBird sources in
+# Read Benchmarks/suites.json: `manifest suites` lists the suites, and
+# `manifest target <suite>` and `manifest libraries <suite>` describe one.
+manifest() {
+    python3 - "$@" <<'PYTHON'
+import json
+import sys
+
+with open("suites.json", encoding="utf-8") as file:
+    suites = json.load(file)
+
+query = sys.argv[1]
+if query == "suites":
+    print(" ".join(suites))
+elif query == "target":
+    print(suites[sys.argv[2]]["target"])
+elif query == "libraries":
+    print(" ".join(suites[sys.argv[2]]["libraries"]))
+PYTHON
+}
+
+suites="$(manifest suites)"
+
+require_suite() {
+    case " $suites " in
+    *" $1 "*) ;;
+    *)
+        echo "error: unknown suite '$1'. Expected one of: ${suites// /, }." >&2
+        exit 1
+        ;;
+    esac
+}
+
+# Select the JBird the suites link against. SwiftPM pins remote JBird sources in
 # Package.resolved and caches their checkouts, so changing the source needs a
 # clean resolution.
 use_source() {
@@ -71,15 +108,24 @@ record_baseline() {
     local baseline="$2"
     shift 2
     echo "📏 Benchmarking $library ($JBIRD_SOURCE) into baseline '$baseline'…"
-    BENCHMARK_TARGET="$library" swift package --allow-writing-to-package-directory \
+    BENCHMARK_LIBRARY="$library" swift package --allow-writing-to-package-directory \
         benchmark baseline update "$baseline" "$@"
 }
 
 cmd_run() {
+    local suite=parse
     local library=jbird
     local args=()
     while [ $# -gt 0 ]; do
         case "$1" in
+        --suite)
+            suite="$2"
+            shift 2
+            ;;
+        --suite=*)
+            suite="${1#*=}"
+            shift
+            ;;
         --library)
             library="$2"
             shift 2
@@ -99,16 +145,20 @@ cmd_run() {
         esac
     done
 
+    require_suite "$suite"
+    local libraries
+    libraries="$(manifest libraries "$suite")"
     case " $libraries " in
     *" $library "*) ;;
     *)
-        echo "error: unknown library '$library'. Expected one of: ${libraries// /, }." >&2
+        echo "error: unknown library '$library' for the $suite suite. Expected one of: ${libraries// /, }." >&2
         exit 1
         ;;
     esac
 
     use_local
-    BENCHMARK_TARGET="$library" swift package benchmark run ${args[@]+"${args[@]}"}
+    BENCHMARK_LIBRARY="$library" swift package benchmark run \
+        --target "$(manifest target "$suite")" ${args[@]+"${args[@]}"}
 }
 
 cmd_compare() {
@@ -129,46 +179,95 @@ cmd_compare() {
         ;;
     esac
 
+    local target=()
+    local args=()
+    while [ $# -gt 0 ]; do
+        case "$1" in
+        --suite)
+            require_suite "$2"
+            target=(--target "$(manifest target "$2")")
+            shift 2
+            ;;
+        --suite=*)
+            require_suite "${1#*=}"
+            target=(--target "$(manifest target "${1#*=}")")
+            shift
+            ;;
+        *)
+            args+=("$1")
+            shift
+            ;;
+        esac
+    done
+
     use_source "$reference"
-    record_baseline jbird "$reference" "$@"
+    record_baseline jbird "$reference" ${target[@]+"${target[@]}"} ${args[@]+"${args[@]}"}
 
     use_source local
-    record_baseline jbird local "$@"
+    record_baseline jbird local ${target[@]+"${target[@]}"} ${args[@]+"${args[@]}"}
 
-    swift package benchmark baseline compare "$reference" local >results.txt
+    swift package benchmark baseline compare "$reference" local ${target[@]+"${target[@]}"} >results.txt
     echo "✅ Wrote Benchmarks/results.txt comparing the local checkout against $reference."
 }
 
-cmd_record() {
-    if [ $# -gt 0 ]; then
-        echo "error: record takes no arguments; it always benchmarks every fixture with every library." >&2
-        exit 1
-    fi
+record_suite() {
+    local suite="$1"
+    local target
+    local libraries
+    target="$(manifest target "$suite")"
+    libraries="$(manifest libraries "$suite")"
 
-    use_local
     for library in $libraries; do
-        record_baseline "$library" "$library"
+        record_baseline "$library" "$library" --target "$target"
     done
 
-    rm -rf Results
-    mkdir Results
+    rm -rf "Results/$suite"
+    mkdir -p "Results/$suite"
     for library in $libraries; do
         if [ "$library" != jbird ]; then
-            swift package benchmark baseline compare "$library" jbird --format markdown >"Results/$library.md"
+            swift package benchmark baseline compare "$library" jbird \
+                --target "$target" --format markdown >"Results/$suite/$library.md"
         fi
     done
 
     local jmh_dir
     jmh_dir="$(mktemp -d)"
-    # Expand the path now: the trap runs after this function returns, when the
-    # local variable is out of scope.
-    # shellcheck disable=SC2064
-    trap "rm -rf '$jmh_dir'" EXIT
     # shellcheck disable=SC2086
     swift package --allow-writing-to-directory "$jmh_dir" \
-        benchmark baseline read $libraries --format jmh --path "$jmh_dir"
-    # shellcheck disable=SC2086
-    "$scripts_dir/export-benchmarks" "$jmh_dir" $libraries >Results/results.json
+        benchmark baseline read $libraries --target "$target" --format jmh --path "$jmh_dir"
+    "$scripts_dir/export-benchmarks" "$jmh_dir" "$suite" >"Results/$suite/results.json"
+    rm -rf "$jmh_dir"
+}
+
+cmd_record() {
+    local selected="$suites"
+    while [ $# -gt 0 ]; do
+        case "$1" in
+        --suite)
+            require_suite "$2"
+            selected="$2"
+            shift 2
+            ;;
+        --suite=*)
+            require_suite "${1#*=}"
+            selected="${1#*=}"
+            shift
+            ;;
+        -h | --help)
+            usage
+            exit 0
+            ;;
+        *)
+            echo "error: record takes only --suite; it always benchmarks every fixture with every library." >&2
+            exit 1
+            ;;
+        esac
+    done
+
+    use_local
+    for suite in $selected; do
+        record_suite "$suite"
+    done
 
     echo "✅ Wrote Benchmarks/Results. Commit it to update the website's benchmark pages."
 }

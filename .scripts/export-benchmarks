@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 #
-# Usage: ./.scripts/export-benchmarks <jmh-directory> <baseline> [<baseline> ...] > Results/results.json
+# Usage: ./.scripts/export-benchmarks <jmh-directory> <suite> > Results/<suite>/results.json
 #
-# Combines the JMH exports of the given baselines (written by
+# Combines the JMH exports of a suite's baselines (written by
 # `swift package benchmark baseline read <baseline> --format jmh`) into one
 # compact JSON file with every metric's percentiles, mean, and sample count.
+# The suite's target and libraries are read from suites.json.
 # It is run from the Benchmarks directory by `mise run benchmark:record` (see
 # .scripts/benchmark), and the website's benchmark pages are generated from its
 # output by .scripts/setup-benchmarks.
@@ -18,13 +19,7 @@ import os
 import re
 import sys
 
-NAMES = {
-    "foundation": "Foundation",
-    "freddy": "Freddy",
-    "ikigajson": "IkigaJSON",
-    "jbird": "JBird",
-    "swiftyjson": "SwiftyJSON",
-}
+MANIFEST = "suites.json"
 
 # JMH reports these as plain counts
 BYTES = {"Memory (resident peak)", "Malloc (bytes total)", "Malloc / free Δ (bytes)"}
@@ -47,7 +42,7 @@ def results(path):
 
     inputs = {}
     for element in elements:
-        match = re.search(r"Parse_\((.+)\)$", element["benchmark"])
+        match = re.search(r"_\((.+)\)$", element["benchmark"])
         if not match:
             sys.exit(f"error: unexpected benchmark name '{element['benchmark']}' in {path}.")
         samples = element["measurementIterations"]
@@ -58,8 +53,8 @@ def results(path):
     return dict(sorted(inputs.items()))
 
 
-def machine(baseline):
-    path = os.path.join(".benchmarkBaselines", "JBirdBenchmark", baseline, "results.json")
+def machine(target, baseline):
+    path = os.path.join(".benchmarkBaselines", target, baseline, "results.json")
     with open(path, encoding="utf-8") as file:
         info = json.load(file)["machine"]
     kernel = re.match(r"Darwin Kernel Version ([\d.]+)", info["kernelVersion"])
@@ -72,18 +67,24 @@ def machine(baseline):
 
 
 def main():
-    if len(sys.argv) < 3:
-        sys.exit("usage: ./.scripts/export-benchmarks <jmh-directory> <baseline> [<baseline> ...]")
+    if len(sys.argv) != 3:
+        sys.exit("usage: ./.scripts/export-benchmarks <jmh-directory> <suite>")
 
-    directory, baselines = sys.argv[1], sys.argv[2:]
+    directory, name = sys.argv[1], sys.argv[2]
+    with open(MANIFEST, encoding="utf-8") as file:
+        suites = json.load(file)
+    if name not in suites:
+        sys.exit(f"error: unknown suite '{name}'. Expected one of: {', '.join(suites)}.")
+    suite = suites[name]
+
     export = {
-        "machine": machine(baselines[0]),
+        "machine": machine(suite["target"], next(iter(suite["libraries"]))),
         "libraries": {
             baseline: {
-                "name": NAMES.get(baseline, baseline),
+                "name": title,
                 "results": results(os.path.join(directory, f"{baseline}.jmh.json")),
             }
-            for baseline in baselines
+            for baseline, title in suite["libraries"].items()
         },
     }
     json.dump(export, sys.stdout, ensure_ascii=False, indent=2)

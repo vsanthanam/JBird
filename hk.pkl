@@ -51,7 +51,7 @@ steps {
   }
   ["merge-conflicts"] = Builtins.check_merge_conflict
   ["large-files"] = (Builtins.check_added_large_files) {
-    exclude = "Benchmarks/JBirdBenchmark/*.json"
+    exclude = "Benchmarks/Support/Fixtures/*.json"
   }
   ["shebangs"] = Builtins.check_executables_have_shebangs
   ["hk-config"] = (Builtins.hk_validate) {
@@ -60,7 +60,8 @@ steps {
     }
   }
   ["newlines"] = (Builtins.newlines) {
-    exclude = List("Benchmarks/JBirdBenchmark/*.json", "Benchmarks/Results/**", "Fuzzer/corpus/**")
+    exclude =
+      List("Benchmarks/Support/Fixtures/*.json", "Benchmarks/Results/**", "Fuzzer/corpus/**")
   }
   ["version"] = new Step {
     glob = bumpversionFiles
