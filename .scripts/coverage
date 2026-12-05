@@ -44,8 +44,8 @@ if [ -z "${PROFDATA}" ]; then
         echo "error: no coverage data found under .build/" >&2
         exit 1
     fi
-    mkdir -p .build/codecov
-    PROFDATA=".build/codecov/merged.profdata"
+    mkdir -p .build/coverage
+    PROFDATA=".build/coverage/merged.profdata"
     # shellcheck disable=SC2086
     find .build -type f -name '*.profraw' -print0 |
         xargs -0 ${LLVM_PROFDATA_BIN} merge -sparse -o "${PROFDATA}"
