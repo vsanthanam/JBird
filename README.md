@@ -234,11 +234,11 @@ JBird is designed with performance and memory efficiency in mind, with benchmark
 
 On realistic JSON documents ranging from 64KB to 5MB, in both minified and pretty-printed formats, JBird compares favorably to other popular Swift JSON parsing libraries:
 
-- **Speed**: JBird parses about 2.5x faster than Foundation's `JSONSerialization`, about 3x faster than Freddy, 8-9x faster than SwiftyJSON, and about 2x faster than IkigaJSON
+- **Speed**: JBird parses about 2.5x faster than Foundation's `JSONSerialization`, about 3x faster than Freddy, 8-10x faster than SwiftyJSON, and about 2x faster than IkigaJSON
 - **CPU Work**: JBird executes roughly 40% of the CPU instructions of Foundation and Freddy, about half the instructions of IkigaJSON, and about one tenth the instructions of SwiftyJSON, for equivalent payloads
 - **Memory Efficiency**: JBird's peak memory use is about 90% lower than Foundation's and 70-75% lower than SwiftyJSON's, and on par with Freddy's and IkigaJSON's
 - **Allocations**: JBird performs about 30% fewer heap allocations than Foundation and about 50% fewer than SwiftyJSON. IkigaJSON, which indexes a document instead of building its values, allocates only a handful of times
-- **Consistent Performance**: JBird's advantage holds steady across file sizes and formats, and grows on string-heavy inputs, where it is 9-17x faster than Foundation, Freddy, and SwiftyJSON, and on number-heavy inputs, where it is 5-6x faster than IkigaJSON
+- **Consistent Performance**: JBird's advantage holds steady across file sizes and formats, and grows on string-heavy inputs, where it is 9-18x faster than Foundation, Freddy, and SwiftyJSON, and on number-heavy inputs, where it is 5-6x faster than IkigaJSON
 
 You can explore the full comparisons with Foundation, Freddy, SwiftyJSON, and IkigaJSON, including percentile breakdowns for wall clock time, throughput, instructions, memory, and allocations, on [the benchmarks page](https://www.usejbird.com/benchmarks/).
 
