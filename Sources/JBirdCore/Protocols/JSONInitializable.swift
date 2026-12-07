@@ -117,3 +117,19 @@ extension Set: JSONInitializable where Element: JSONInitializable {
     }
 
 }
+
+#if compiler(>=6.4)
+    @available(anyAppleOS 27.0, *)
+    extension UniqueArray: JSONInitializable where Element: JSONInitializable {
+        public init(json: JSON) throws {
+            self = try .init(json.arrayValue.map(Element.init))
+        }
+    }
+#else
+    @available(macOS 27.0, macCatalyst 27.0, iOS 27.0, watchOS 27.0, tvOS 27.0, visionOS 27.0, *)
+    extension UniqueArray: JSONInitializable where Element: JSONInitializable {
+        public init(json: JSON) throws {
+            self = try .init(json.arrayValue.map(Element.init))
+        }
+    }
+#endif
