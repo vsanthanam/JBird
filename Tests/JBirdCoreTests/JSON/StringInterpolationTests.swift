@@ -59,6 +59,39 @@ struct StringInterpolationTests {
         #expect("\(json: [true, false])" == "[true,false]")
     }
 
+    @Test("Accepts noncopyable values")
+    func noncopyable() throws {
+        let value = NoncopyableValue(raw: "raw")
+        let plain = "\(json: value)"
+        let withOptions = try "\(json: value, options: [.fragmentsAllowed])"
+        #expect(plain == "\"raw\"")
+        #expect(withOptions == "\"raw\"")
+    }
+
+    #if compiler(>=6.4)
+        @available(anyAppleOS 26.0, *)
+        @Test("Accepts nonescapable values")
+        func nonescapable() throws {
+            let text = "raw"
+            let span = text.utf8Span
+            let plain = "\(json: span)"
+            let withOptions = try "\(json: span, options: [.fragmentsAllowed])"
+            #expect(plain == "\"raw\"")
+            #expect(withOptions == "\"raw\"")
+        }
+    #else
+        @available(macOS 26.0, macCatalyst 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
+        @Test("Accepts nonescapable values")
+        func nonescapable() throws {
+            let text = "raw"
+            let span = text.utf8Span
+            let plain = "\(json: span)"
+            let withOptions = try "\(json: span, options: [.fragmentsAllowed])"
+            #expect(plain == "\"raw\"")
+            #expect(withOptions == "\"raw\"")
+        }
+    #endif
+
     @Test(
         "Serializes non-conforming floating-point values as strings",
         arguments: [

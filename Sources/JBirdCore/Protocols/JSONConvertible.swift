@@ -104,3 +104,23 @@ extension Set: JSONConvertible where Element: JSONConvertible {
     }
 
 }
+
+#if compiler(>=6.4)
+    @available(anyAppleOS 26.0, *)
+    extension UTF8Span: JSONConvertible {
+
+        public var jsonValue: JSON {
+            .string(String(copying: self))
+        }
+
+    }
+#else
+    @available(macOS 26.0, macCatalyst 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
+    extension UTF8Span: JSONConvertible {
+
+        public var jsonValue: JSON {
+            .string(String(copying: self))
+        }
+
+    }
+#endif

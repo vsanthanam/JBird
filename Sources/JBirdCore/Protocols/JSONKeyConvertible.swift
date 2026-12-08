@@ -52,3 +52,23 @@ extension JSON.Key {
     }
 
 }
+
+#if compiler(>=6.4)
+    @available(anyAppleOS 26.0, *)
+    extension UTF8Span: JSONKeyConvertible {
+
+        public var jsonKey: JSON.Key {
+            String(copying: self)
+        }
+
+    }
+#else
+    @available(macOS 26.0, macCatalyst 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
+    extension UTF8Span: JSONKeyConvertible {
+
+        public var jsonKey: JSON.Key {
+            String(copying: self)
+        }
+
+    }
+#endif

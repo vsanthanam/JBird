@@ -58,3 +58,23 @@ extension JSONSubscriptConvertible where Self: RawRepresentable, RawValue: JSONS
     }
 
 }
+
+#if compiler(>=6.4)
+    @available(anyAppleOS 26.0, *)
+    extension UTF8Span: JSONSubscriptConvertible {
+
+        public var jsonSubscript: JSON.Subscript {
+            .key(String(copying: self))
+        }
+
+    }
+#else
+    @available(macOS 26.0, macCatalyst 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
+    extension UTF8Span: JSONSubscriptConvertible {
+
+        public var jsonSubscript: JSON.Subscript {
+            .key(String(copying: self))
+        }
+
+    }
+#endif

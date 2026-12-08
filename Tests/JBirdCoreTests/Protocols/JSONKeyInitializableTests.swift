@@ -31,6 +31,24 @@ enum RawRepKey: String, JSONKeyInitializable, Equatable {
     case bar
 }
 
+struct NoncopyableKey: ~Copyable, JSONKeyConvertible, JSONKeyInitializable {
+
+    init(raw: String) {
+        self.raw = raw
+    }
+
+    init(jsonKey: JSON.Key) throws {
+        raw = jsonKey
+    }
+
+    let raw: String
+
+    var jsonKey: JSON.Key {
+        raw
+    }
+
+}
+
 @Test("Test Raw Representable Key")
 func rawRepKey() throws {
     let foo = try RawRepKey(jsonKey: "foo")
@@ -81,3 +99,37 @@ func substringKeyedDictionary() throws {
     #expect(dictionary == ["foo": true, "bar": false])
     #expect(dictionary.jsonValue == json)
 }
+
+@Test("Test Noncopyable Key Round Trip")
+func noncopyableKey() throws {
+    let key = NoncopyableKey(raw: "foo")
+    let jsonKey = JSON.Key(key)
+    #expect(jsonKey == "foo")
+    let decoded = try NoncopyableKey(jsonKey: "héllo 🌍")
+    #expect(decoded.raw == "héllo 🌍")
+    #expect(decoded.jsonKey == "héllo 🌍")
+}
+
+#if compiler(>=6.4)
+    @available(anyAppleOS 26.0, *)
+    @Test("Test UTF8Span Key")
+    func utf8SpanKey() {
+        let text = "héllo 🌍"
+        let span = text.utf8Span
+        let jsonKey = span.jsonKey
+        let converted = JSON.Key(span)
+        #expect(jsonKey == "héllo 🌍")
+        #expect(converted == "héllo 🌍")
+    }
+#else
+    @available(macOS 26.0, macCatalyst 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
+    @Test("Test UTF8Span Key")
+    func utf8SpanKey() {
+        let text = "héllo 🌍"
+        let span = text.utf8Span
+        let jsonKey = span.jsonKey
+        let converted = JSON.Key(span)
+        #expect(jsonKey == "héllo 🌍")
+        #expect(converted == "héllo 🌍")
+    }
+#endif

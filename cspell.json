@@ -78,6 +78,7 @@
     "mktemp",
     "multibyte",
     "noncopyable",
+    "nonescapable",
     "nonsending",
     "nullglob",
     "nullnull",

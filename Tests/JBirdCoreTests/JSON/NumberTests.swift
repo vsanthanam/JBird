@@ -41,6 +41,40 @@ struct NumberTests {
         #expect(double == .init(.double(4.2)))
     }
 
+    @Test("Noncopyable Convertible Initializer")
+    func noncopyableConvertibleInitializer() throws {
+        let value = NoncopyableNumber(raw: 42)
+        let number = JSON.Number(value)
+        #expect(number == .init(.int(42)))
+
+        let converted = try number.convert(into: NoncopyableNumber.self)
+        #expect(converted.raw == 42)
+    }
+
+    #if compiler(>=6.4)
+        @available(anyAppleOS 26.0, *)
+        @Test("Nonescapable Convertible Initializer")
+        func nonescapableConvertibleInitializer() {
+            let bytes: [UInt8] = [1, 2, 3]
+            let span = bytes.span.bytes
+            let number = JSON.Number(span)
+            let json = JSON(span)
+            #expect(number == .init(.int(3)))
+            #expect(json == 3)
+        }
+    #else
+        @available(macOS 26.0, macCatalyst 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
+        @Test("Nonescapable Convertible Initializer")
+        func nonescapableConvertibleInitializer() {
+            let bytes: [UInt8] = [1, 2, 3]
+            let span = bytes.span.bytes
+            let number = JSON.Number(span)
+            let json = JSON(span)
+            #expect(number == .init(.int(3)))
+            #expect(json == 3)
+        }
+    #endif
+
     @Test("Mismatched Equivalence")
     func mismatchedEquivalence() {
         #expect(JSON.Number(42) == JSON.Number(42.0))
@@ -1004,3 +1038,41 @@ struct NumberTests {
 
     }
 }
+
+struct NoncopyableNumber: ~Copyable, JSONNumberConvertible, JSONNumberInitializable, JSONConvertible, JSONInitializable {
+
+    init(raw: Int) {
+        self.raw = raw
+    }
+
+    init(jsonNumber: JSON.Number) throws {
+        raw = try jsonNumber.convert()
+    }
+
+    let raw: Int
+
+    var jsonNumber: JSON.Number {
+        JSON.Number(raw)
+    }
+
+}
+
+#if compiler(>=6.4)
+    @available(anyAppleOS 26.0, *)
+    extension RawSpan: JSONNumberConvertible, JSONConvertible {
+
+        public var jsonNumber: JSON.Number {
+            JSON.Number(byteCount)
+        }
+
+    }
+#else
+    @available(macOS 26.0, macCatalyst 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
+    extension RawSpan: JSONNumberConvertible, JSONConvertible {
+
+        public var jsonNumber: JSON.Number {
+            JSON.Number(byteCount)
+        }
+
+    }
+#endif
