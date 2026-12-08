@@ -25,7 +25,7 @@
 
 /// A type that can be initialized from an external typed `JSON` value.
 @available(macOS 14.0, macCatalyst 17.0, iOS 17.0, watchOS 10.0, tvOS 17.0, visionOS 2.0, *)
-public protocol JSONInitializable {
+public protocol JSONInitializable: ~Copyable {
 
     /// Create an instance of the type from an external typed `JSON` value.,
     /// - Parameter json: The `JSON` value use for the initializer
@@ -34,7 +34,7 @@ public protocol JSONInitializable {
 }
 
 @available(macOS 14.0, macCatalyst 17.0, iOS 17.0, watchOS 10.0, tvOS 17.0, visionOS 2.0, *)
-extension JSONInitializable where Self: JSONNumberInitializable {
+extension JSONInitializable where Self: JSONNumberInitializable & ~Copyable {
 
     public init(json: JSON) throws {
         let number = try json.numberValue
@@ -53,19 +53,15 @@ extension Array: JSONInitializable where Element: JSONInitializable {
 }
 
 @available(macOS 26.0, macCatalyst 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
-extension InlineArray: JSONInitializable where Element: JSONInitializable {
+extension InlineArray: JSONInitializable where Element: JSONInitializable & ~Copyable {
 
     public init(json: JSON) throws {
         let arr = try json.arrayValue
         guard count == arr.count else {
             throw JSON.OperationError.illegalCollectionConversion
         }
-        let mapped = try arr[0..<count]
-            .map { value in
-                try value.convert(into: Element.self)
-            }
-        self = .init { index in
-            mapped[index]
+        try self.init { index in
+            try Element(json: arr[index])
         }
     }
 
@@ -97,7 +93,7 @@ extension JSONInitializable where Self: RawRepresentable, RawValue: JSONInitiali
 }
 
 @available(macOS 14.0, macCatalyst 17.0, iOS 17.0, watchOS 10.0, tvOS 17.0, visionOS 2.0, *)
-extension Optional: JSONInitializable where Wrapped: JSONInitializable {
+extension Optional: JSONInitializable where Wrapped: JSONInitializable & ~Copyable {
 
     public init(json: JSON) throws {
         if json == nil {

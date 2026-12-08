@@ -60,6 +60,37 @@ struct SubscriptTests {
         #expect(two == .index(2))
     }
 
+    @Test("NoncopyableSubscriptConvertibleInit")
+    func noncopyableSubscriptConvertibleInit() {
+        let key = NoncopyableSubscript(jsonSubscript: .key("foo"))
+        let keySubscript = JSON.Subscript(key)
+        #expect(keySubscript == .key("foo"))
+
+        let index = NoncopyableSubscript(jsonSubscript: .index(12))
+        let indexSubscript = JSON.Subscript(index)
+        #expect(indexSubscript == .index(12))
+    }
+
+    #if compiler(>=6.4)
+        @available(anyAppleOS 26.0, *)
+        @Test("UTF8SpanSubscriptConvertibleInit")
+        func utf8SpanSubscriptConvertibleInit() {
+            let text = "foo"
+            let span = text.utf8Span
+            let key = JSON.Subscript(span)
+            #expect(key == .key("foo"))
+        }
+    #else
+        @available(macOS 26.0, macCatalyst 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
+        @Test("UTF8SpanSubscriptConvertibleInit")
+        func utf8SpanSubscriptConvertibleInit() {
+            let text = "foo"
+            let span = text.utf8Span
+            let key = JSON.Subscript(span)
+            #expect(key == .key("foo"))
+        }
+    #endif
+
     @Test("Key Description")
     func keyDescription() {
         let key = JSON.Subscript("foo")
@@ -71,5 +102,11 @@ struct SubscriptTests {
         let index = JSON.Subscript(12)
         #expect(index.description == "12")
     }
+
+}
+
+struct NoncopyableSubscript: ~Copyable, JSONSubscriptConvertible {
+
+    let jsonSubscript: JSON.Subscript
 
 }

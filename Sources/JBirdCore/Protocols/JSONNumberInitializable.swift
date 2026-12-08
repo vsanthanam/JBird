@@ -25,7 +25,7 @@
 
 /// A type that can be initialized from an external `JSON.Number` value.
 @available(macOS 14.0, macCatalyst 17.0, iOS 17.0, watchOS 10.0, tvOS 17.0, visionOS 2.0, *)
-public protocol JSONNumberInitializable {
+public protocol JSONNumberInitializable: ~Copyable {
 
     /// Create an instance of the type from an external typed `JSON.Number` value.,
     /// - Parameter jsonNumber: The `JSON.Number` value use for the initializer

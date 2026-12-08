@@ -307,6 +307,35 @@ struct JSONRepresentableTests {
 
     }
 
+    @Suite("UTF8Span Conformance Tests")
+    struct UTF8SpanTests {
+
+        #if compiler(>=6.4)
+            @available(anyAppleOS 26.0, *)
+            @Test("UTF8Span JSON Value")
+            func utf8SpanJSONValue() {
+                let text = "héllo, wörld 🌍"
+                let span = text.utf8Span
+                let json = span.jsonValue
+                let converted = JSON(span)
+                #expect(json == .string("héllo, wörld 🌍"))
+                #expect(converted == .string("héllo, wörld 🌍"))
+            }
+        #else
+            @available(macOS 26.0, macCatalyst 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
+            @Test("UTF8Span JSON Value")
+            func utf8SpanJSONValue() {
+                let text = "héllo, wörld 🌍"
+                let span = text.utf8Span
+                let json = span.jsonValue
+                let converted = JSON(span)
+                #expect(json == .string("héllo, wörld 🌍"))
+                #expect(converted == .string("héllo, wörld 🌍"))
+            }
+        #endif
+
+    }
+
     @Suite("Array Conformance Tests")
     struct ArrayTests {
 
@@ -430,6 +459,43 @@ struct JSONRepresentableTests {
                     _ = try json.convert(into: InlineArray<3, Int>.self)
                 }
             }
+
+            @available(anyAppleOS 26.0, *)
+            @Test("Noncopyable InlineArray JSON Value")
+            func noncopyableInlineArrayJSONValue() {
+                let array = InlineArray<2, NoncopyableValue> { index in
+                    NoncopyableValue(raw: index == 0 ? "foo" : "bar")
+                }
+                let json = array.jsonValue
+                #expect(json == .array([.string("foo"), .string("bar")]))
+            }
+
+            @available(anyAppleOS 26.0, *)
+            @Test("Noncopyable InlineArray Convert")
+            func noncopyableInlineArrayConvert() throws {
+                let json = JSON.array([.string("foo"), .string("bar")])
+                let array = try json.convert(into: InlineArray<2, NoncopyableValue>.self)
+                #expect(array[0].raw == "foo")
+                #expect(array[1].raw == "bar")
+            }
+
+            @available(anyAppleOS 26.0, *)
+            @Test("Noncopyable InlineArray Convert Fails With Too Few Elements")
+            func noncopyableInlineArrayConvertTooFew() {
+                let json = JSON.array([.string("foo"), .string("bar")])
+                #expect(throws: JSON.OperationError.illegalCollectionConversion) {
+                    _ = try json.convert(into: InlineArray<3, NoncopyableValue>.self)
+                }
+            }
+
+            @available(anyAppleOS 26.0, *)
+            @Test("Noncopyable InlineArray Convert Fails For Mismatched Element Type")
+            func noncopyableInlineArrayConvertElementFailure() {
+                let json = JSON.array([.string("foo"), .number(2), .string("baz")])
+                #expect(throws: JSON.OperationError.illegalStringConversion) {
+                    _ = try json.convert(into: InlineArray<3, NoncopyableValue>.self)
+                }
+            }
         #else
             @available(macOS 26.0, macCatalyst 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
             @Test("InlineArray JSON Value")
@@ -531,6 +597,43 @@ struct JSONRepresentableTests {
                     _ = try json.convert(into: InlineArray<3, Int>.self)
                 }
             }
+
+            @available(macOS 26.0, macCatalyst 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
+            @Test("Noncopyable InlineArray JSON Value")
+            func noncopyableInlineArrayJSONValue() {
+                let array = InlineArray<2, NoncopyableValue> { index in
+                    NoncopyableValue(raw: index == 0 ? "foo" : "bar")
+                }
+                let json = array.jsonValue
+                #expect(json == .array([.string("foo"), .string("bar")]))
+            }
+
+            @available(macOS 26.0, macCatalyst 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
+            @Test("Noncopyable InlineArray Convert")
+            func noncopyableInlineArrayConvert() throws {
+                let json = JSON.array([.string("foo"), .string("bar")])
+                let array = try json.convert(into: InlineArray<2, NoncopyableValue>.self)
+                #expect(array[0].raw == "foo")
+                #expect(array[1].raw == "bar")
+            }
+
+            @available(macOS 26.0, macCatalyst 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
+            @Test("Noncopyable InlineArray Convert Fails With Too Few Elements")
+            func noncopyableInlineArrayConvertTooFew() {
+                let json = JSON.array([.string("foo"), .string("bar")])
+                #expect(throws: JSON.OperationError.illegalCollectionConversion) {
+                    _ = try json.convert(into: InlineArray<3, NoncopyableValue>.self)
+                }
+            }
+
+            @available(macOS 26.0, macCatalyst 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
+            @Test("Noncopyable InlineArray Convert Fails For Mismatched Element Type")
+            func noncopyableInlineArrayConvertElementFailure() {
+                let json = JSON.array([.string("foo"), .number(2), .string("baz")])
+                #expect(throws: JSON.OperationError.illegalStringConversion) {
+                    _ = try json.convert(into: InlineArray<3, NoncopyableValue>.self)
+                }
+            }
         #endif
 
     }
@@ -590,6 +693,51 @@ struct JSONRepresentableTests {
 
     }
 
+    @Suite("Noncopyable Conformance Tests")
+    struct NoncopyableTests {
+
+        @Test("Noncopyable JSON Value")
+        func noncopyableJSONValue() {
+            let value = NoncopyableValue(raw: "foo")
+            let json = value.jsonValue
+            let converted = JSON(value)
+            #expect(json == .string("foo"))
+            #expect(converted == .string("foo"))
+        }
+
+        @Test("Noncopyable Convert")
+        func noncopyableConvert() throws {
+            let json = JSON.string("foo")
+            let value = try json.convert(into: NoncopyableValue.self)
+            #expect(value.raw == "foo")
+        }
+
+        @Test("Noncopyable Convert Fails For Non-String JSON")
+        func noncopyableConvertFailsForNonString() {
+            #expect(throws: JSON.OperationError.illegalStringConversion) {
+                _ = try JSON.number(1).convert(into: NoncopyableValue.self)
+            }
+        }
+
+        @Test("Noncopyable Number JSON Value")
+        func noncopyableNumberJSONValue() {
+            let value = NoncopyableNumber(raw: 42)
+            let json = value.jsonValue
+            #expect(json == 42)
+        }
+
+        @Test("Noncopyable Number Convert")
+        func noncopyableNumberConvert() throws {
+            let json: JSON = 42
+            let value = try json.convert(into: NoncopyableNumber.self)
+            #expect(value.raw == 42)
+            #expect(throws: JSON.OperationError.illegalNumberConversion) {
+                _ = try JSON.string("foo").convert(into: NoncopyableNumber.self)
+            }
+        }
+
+    }
+
     @Suite("Optional Conformance Tests")
     struct OptionalTests {
 
@@ -620,6 +768,72 @@ struct JSONRepresentableTests {
             let optional = try json.convert(into: Int?.self)
             #expect(optional == nil)
         }
+
+        @Test("Noncopyable Some JSON Value")
+        func noncopyableSomeJSONValue() {
+            let some: NoncopyableValue? = NoncopyableValue(raw: "foo")
+            let json = some.jsonValue
+            #expect(json == "foo")
+        }
+
+        @Test("Noncopyable Some Convert")
+        func noncopyableSomeConvert() throws {
+            let json: JSON = "foo"
+            let optional = try json.convert(into: NoncopyableValue?.self)
+            let converted = optional.jsonValue
+            #expect(converted == "foo")
+        }
+
+        @Test("Noncopyable None JSON Value")
+        func noncopyableNoneJSONValue() {
+            let none: NoncopyableValue? = nil
+            let json = none.jsonValue
+            #expect(json == .null)
+        }
+
+        @Test("Noncopyable None Convert")
+        func noncopyableNoneConvert() throws {
+            let json: JSON = .null
+            let optional = try json.convert(into: NoncopyableValue?.self)
+            let isNone = optional == nil
+            #expect(isNone)
+        }
+
+        #if compiler(>=6.4)
+            @available(anyAppleOS 26.0, *)
+            @Test("Nonescapable Some JSON Value")
+            func nonescapableSomeJSONValue() {
+                let text = "foo"
+                let some: UTF8Span? = text.utf8Span
+                let json = some.jsonValue
+                #expect(json == "foo")
+            }
+
+            @available(anyAppleOS 26.0, *)
+            @Test("Nonescapable None JSON Value")
+            func nonescapableNoneJSONValue() {
+                let none: UTF8Span? = nil
+                let json = none.jsonValue
+                #expect(json == .null)
+            }
+        #else
+            @available(macOS 26.0, macCatalyst 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
+            @Test("Nonescapable Some JSON Value")
+            func nonescapableSomeJSONValue() {
+                let text = "foo"
+                let some: UTF8Span? = text.utf8Span
+                let json = some.jsonValue
+                #expect(json == "foo")
+            }
+
+            @available(macOS 26.0, macCatalyst 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
+            @Test("Nonescapable None JSON Value")
+            func nonescapableNoneJSONValue() {
+                let none: UTF8Span? = nil
+                let json = none.jsonValue
+                #expect(json == .null)
+            }
+        #endif
 
     }
 
@@ -919,4 +1133,22 @@ struct JSONRepresentableTests {
             #expect(decimal == 2.1)
         }
     }
+}
+
+struct NoncopyableValue: ~Copyable, JSONConvertible, JSONInitializable {
+
+    init(raw: String) {
+        self.raw = raw
+    }
+
+    init(json: JSON) throws {
+        raw = try json.stringValue
+    }
+
+    let raw: String
+
+    var jsonValue: JSON {
+        .string(raw)
+    }
+
 }

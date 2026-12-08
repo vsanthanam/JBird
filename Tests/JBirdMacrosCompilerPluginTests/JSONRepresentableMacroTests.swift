@@ -1335,4 +1335,401 @@ struct JSONRepresentableMacroTests {
         #endif
     }
 
+    @Test("Noncopyable Struct")
+    func noncopyableStruct() {
+        #if canImport(JBirdMacrosCompilerPlugin)
+            #if compiler(>=6.3)
+                assertMacroExpansion(
+                    """
+                    @JSONRepresentable
+                    struct Foo: ~Copyable {
+
+                        let name: String
+
+                        let bar: Bar
+
+                        let baz: Bar?
+
+                    }
+                    """,
+                    expandedSource: """
+                    struct Foo: ~Copyable {
+
+                        let name: String
+
+                        let bar: Bar
+
+                        let baz: Bar?
+
+                        @JBirdCore::JSON.Builder
+                        public var jsonValue: JBirdCore::JSON {
+                            "name" => name
+                            "bar" => bar
+                            if baz != nil {
+                                "baz" => baz
+                            }
+                        }
+
+                        public init(json: JBirdCore::JSON) throws {
+                            let _name: String = try json["name"].convert()
+                            let _bar: Bar = try json["bar"].convert()
+                            let _baz: Bar?
+                            if let baz = try? json["baz"] {
+                                _baz = try baz.convert()
+                            } else {
+                                _baz = nil
+                            }
+                            self.name = _name
+                            self.bar = _bar
+                            self.baz = _baz
+                        }
+
+                    }
+
+                    extension Foo: JBirdCore::JSONConvertible {
+                    }
+
+                    extension Foo: JBirdCore::JSONInitializable {
+                    }
+                    """,
+                    macroSpecs: macroSpecs
+                )
+            #else
+                assertMacroExpansion(
+                    """
+                    @JSONRepresentable
+                    struct Foo: ~Copyable {
+
+                        let name: String
+
+                        let bar: Bar
+
+                        let baz: Bar?
+
+                    }
+                    """,
+                    expandedSource: """
+                    struct Foo: ~Copyable {
+
+                        let name: String
+
+                        let bar: Bar
+
+                        let baz: Bar?
+
+                        @JBirdCore.JSON.Builder
+                        public var jsonValue: JBirdCore.JSON {
+                            "name" => name
+                            "bar" => bar
+                            if baz != nil {
+                                "baz" => baz
+                            }
+                        }
+
+                        public init(json: JBirdCore.JSON) throws {
+                            let _name: String = try json["name"].convert()
+                            let _bar: Bar = try json["bar"].convert()
+                            let _baz: Bar?
+                            if let baz = try? json["baz"] {
+                                _baz = try baz.convert()
+                            } else {
+                                _baz = nil
+                            }
+                            self.name = _name
+                            self.bar = _bar
+                            self.baz = _baz
+                        }
+
+                    }
+
+                    extension Foo: JBirdCore.JSONConvertible {
+                    }
+
+                    extension Foo: JBirdCore.JSONInitializable {
+                    }
+                    """,
+                    macroSpecs: macroSpecs
+                )
+            #endif
+        #else
+            Issue.record("macros are only supported when running tests for the host platform")
+        #endif
+    }
+
+    @Test("Noncopyable Struct Without Type Annotation")
+    func noncopyableStructWithoutTypeAnnotation() {
+        #if canImport(JBirdMacrosCompilerPlugin)
+            #if compiler(>=6.3)
+                assertMacroExpansion(
+                    """
+                    @JSONRepresentable
+                    struct Foo: ~Copyable {
+
+                        var count = 0
+
+                    }
+                    """,
+                    expandedSource: """
+                    struct Foo: ~Copyable {
+
+                        var count = 0
+
+                    }
+
+                    extension Foo: JBirdCore::JSONConvertible {
+                    }
+
+                    extension Foo: JBirdCore::JSONInitializable {
+                    }
+                    """,
+                    diagnostics: [
+                        DiagnosticSpec(message: "@JSONRepresentable requires stored properties of a noncopyable type to declare their types explicitly", line: 1, column: 1)
+                    ],
+                    macroSpecs: macroSpecs
+                )
+            #else
+                assertMacroExpansion(
+                    """
+                    @JSONRepresentable
+                    struct Foo: ~Copyable {
+
+                        var count = 0
+
+                    }
+                    """,
+                    expandedSource: """
+                    struct Foo: ~Copyable {
+
+                        var count = 0
+
+                    }
+
+                    extension Foo: JBirdCore.JSONConvertible {
+                    }
+
+                    extension Foo: JBirdCore.JSONInitializable {
+                    }
+                    """,
+                    diagnostics: [
+                        DiagnosticSpec(message: "@JSONRepresentable requires stored properties of a noncopyable type to declare their types explicitly", line: 1, column: 1)
+                    ],
+                    macroSpecs: macroSpecs
+                )
+            #endif
+        #else
+            Issue.record("macros are only supported when running tests for the host platform")
+        #endif
+    }
+
+    @Test("Noncopyable Enum")
+    func noncopyableEnum() {
+        #if canImport(JBirdMacrosCompilerPlugin)
+            #if compiler(>=6.3)
+                assertMacroExpansion(
+                    """
+                    @JSONRepresentable
+                    enum Foo: ~Copyable {
+
+                        case foo
+                        case bar(Bar)
+                        case baz(Bar, Int)
+                        case qux(bar: Bar, count: Int)
+
+                    }
+                    """,
+                    expandedSource: """
+                    enum Foo: ~Copyable {
+
+                        case foo
+                        case bar(Bar)
+                        case baz(Bar, Int)
+                        case qux(bar: Bar, count: Int)
+
+                        public var jsonValue: JBirdCore::JSON {
+                            switch self {
+                                case .foo:
+                            "foo"
+                            case let .bar(bar):
+                                JBirdCore::JSON {
+                                    "bar" => bar
+                                }
+                            case let .baz(bar, int):
+                                JBirdCore::JSON {
+                                    "baz" => JBirdCore::JSON {
+                                        bar
+                                    int
+                                    }
+                                }
+                            case let .qux(bar, count):
+                                JBirdCore::JSON {
+                                    "qux" => JBirdCore::JSON {
+                                        "bar" => bar
+                                    "count" => count
+                                    }
+                                }
+                            }
+                        }
+
+                        public init(json: JBirdCore::JSON) throws {
+                            func convert_case_foo() throws -> Self {
+                            let raw = try json.convert(into: Swift::String.self)
+                            guard raw == "foo" else {
+                                throw JBirdMacros::JSONMacroDecodingError("Enum case decoding failure")
+                            }
+                            return .foo
+                            }
+                            func convert_case_bar() throws -> Self {
+                                let value = try json["bar"]
+                                return .bar(try value.convert())
+                            }
+                            func convert_case_baz() throws -> Self {
+                                let associatedValues = try json["baz"]
+                                let bar = try associatedValues[0]
+                            let int = try associatedValues[1]
+                                return .baz(try bar.convert(), try int.convert())
+                            }
+                            func convert_case_qux() throws -> Self {
+                                let associatedValues = try json["qux"]
+                                let bar = try associatedValues["bar"]
+                            let count = try associatedValues["count"]
+                                return .qux(bar: try bar.convert(), count: try count.convert())
+                            }
+
+                            if let value = try? convert_case_foo() {
+                                self = value
+                                return
+                            }
+                            if let value = try? convert_case_bar() {
+                                self = value
+                                return
+                            }
+                            if let value = try? convert_case_baz() {
+                                self = value
+                                return
+                            }
+                            if let value = try? convert_case_qux() {
+                                self = value
+                                return
+                            }
+
+                            throw JBirdMacros::JSONMacroDecodingError("Enum case decoding failure")
+                        }
+
+                    }
+
+                    extension Foo: JBirdCore::JSONConvertible {
+                    }
+
+                    extension Foo: JBirdCore::JSONInitializable {
+                    }
+                    """,
+                    macroSpecs: macroSpecs
+                )
+            #else
+                assertMacroExpansion(
+                    """
+                    @JSONRepresentable
+                    enum Foo: ~Copyable {
+
+                        case foo
+                        case bar(Bar)
+                        case baz(Bar, Int)
+                        case qux(bar: Bar, count: Int)
+
+                    }
+                    """,
+                    expandedSource: """
+                    enum Foo: ~Copyable {
+
+                        case foo
+                        case bar(Bar)
+                        case baz(Bar, Int)
+                        case qux(bar: Bar, count: Int)
+
+                        public var jsonValue: JBirdCore.JSON {
+                            switch self {
+                                case .foo:
+                            "foo"
+                            case let .bar(bar):
+                                JBirdCore.JSON {
+                                    "bar" => bar
+                                }
+                            case let .baz(bar, int):
+                                JBirdCore.JSON {
+                                    "baz" => JBirdCore.JSON {
+                                        bar
+                                    int
+                                    }
+                                }
+                            case let .qux(bar, count):
+                                JBirdCore.JSON {
+                                    "qux" => JBirdCore.JSON {
+                                        "bar" => bar
+                                    "count" => count
+                                    }
+                                }
+                            }
+                        }
+
+                        public init(json: JBirdCore.JSON) throws {
+                            func convert_case_foo() throws -> Self {
+                            let raw = try json.convert(into: Swift.String.self)
+                            guard raw == "foo" else {
+                                throw JBirdMacros.JSONMacroDecodingError("Enum case decoding failure")
+                            }
+                            return .foo
+                            }
+                            func convert_case_bar() throws -> Self {
+                                let value = try json["bar"]
+                                return .bar(try value.convert())
+                            }
+                            func convert_case_baz() throws -> Self {
+                                let associatedValues = try json["baz"]
+                                let bar = try associatedValues[0]
+                            let int = try associatedValues[1]
+                                return .baz(try bar.convert(), try int.convert())
+                            }
+                            func convert_case_qux() throws -> Self {
+                                let associatedValues = try json["qux"]
+                                let bar = try associatedValues["bar"]
+                            let count = try associatedValues["count"]
+                                return .qux(bar: try bar.convert(), count: try count.convert())
+                            }
+
+                            if let value = try? convert_case_foo() {
+                                self = value
+                                return
+                            }
+                            if let value = try? convert_case_bar() {
+                                self = value
+                                return
+                            }
+                            if let value = try? convert_case_baz() {
+                                self = value
+                                return
+                            }
+                            if let value = try? convert_case_qux() {
+                                self = value
+                                return
+                            }
+
+                            throw JBirdMacros.JSONMacroDecodingError("Enum case decoding failure")
+                        }
+
+                    }
+
+                    extension Foo: JBirdCore.JSONConvertible {
+                    }
+
+                    extension Foo: JBirdCore.JSONInitializable {
+                    }
+                    """,
+                    macroSpecs: macroSpecs
+                )
+            #endif
+        #else
+            Issue.record("macros are only supported when running tests for the host platform")
+        #endif
+    }
+
 }

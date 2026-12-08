@@ -25,7 +25,7 @@
 
 /// A type that can convert itself into a `JSON.Number` instance.
 @available(macOS 14.0, macCatalyst 17.0, iOS 17.0, watchOS 10.0, tvOS 17.0, visionOS 2.0, *)
-public protocol JSONNumberConvertible {
+public protocol JSONNumberConvertible: ~Copyable, ~Escapable {
 
     /// The `JSON.Number` value representing this instance.
     var jsonNumber: JSON.Number { get }

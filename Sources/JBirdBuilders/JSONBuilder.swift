@@ -69,9 +69,9 @@ extension JSON {
 
         /// Converts a `JSONConvertible` value into a one-element array of array elements.
         @_disfavoredOverload
-        public static func buildExpression(
-            _ expression: some JSONConvertible
-        ) -> Array {
+        public static func buildExpression<Expression>(
+            _ expression: borrowing Expression
+        ) -> Array where Expression: JSONConvertible & ~Copyable & ~Escapable {
             [JSON(expression)]
         }
 
@@ -226,6 +226,16 @@ public func => <Key, Value>(
 
 /// An infix operator allowing key value assignment, for use with a ``JBirdCore/JSON/Builder``
 @available(macOS 14.0, macCatalyst 17.0, iOS 17.0, watchOS 10.0, tvOS 17.0, visionOS 2.0, *)
+@_disfavoredOverload
+public func => <Key, Value>(
+    lhs: borrowing Key,
+    rhs: borrowing Value
+) -> (JSON.Key, JSON.Value) where Key: JSONKeyConvertible & ~Copyable & ~Escapable, Value: JSONConvertible & ~Copyable & ~Escapable {
+    (JSON.Key(lhs), JSON(rhs))
+}
+
+/// An infix operator allowing key value assignment, for use with a ``JBirdCore/JSON/Builder``
+@available(macOS 14.0, macCatalyst 17.0, iOS 17.0, watchOS 10.0, tvOS 17.0, visionOS 2.0, *)
 public func => (
     lhs: JSON.Key,
     @JSON.Builder rhs: () -> JSON
@@ -241,4 +251,14 @@ public func => <Key>(
     @JSON.Builder rhs: () -> JSON
 ) -> (Key, JSON.Value) where Key: JSONKeyConvertible {
     (lhs, rhs())
+}
+
+/// An infix operator allowing key value assignment, for use with a ``JBirdCore/JSON/Builder``
+@available(macOS 14.0, macCatalyst 17.0, iOS 17.0, watchOS 10.0, tvOS 17.0, visionOS 2.0, *)
+@_disfavoredOverload
+public func => <Key>(
+    lhs: borrowing Key,
+    @JSON.Builder rhs: () -> JSON
+) -> (JSON.Key, JSON.Value) where Key: JSONKeyConvertible & ~Copyable & ~Escapable {
+    (JSON.Key(lhs), rhs())
 }

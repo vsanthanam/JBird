@@ -113,6 +113,54 @@ struct PatchTests {
             #expect(JSON.Patch().replace(at: ["a"], with: "s").operations == [.replace(path: ["a"], value: "s")])
             #expect(JSON.Patch().test(for: 4, at: ["a"]).operations == [.test(path: ["a"], value: 4)])
         }
+
+        @Test("Value builders accept noncopyable values")
+        func noncopyableValues() {
+            let value = NoncopyableValue(raw: "s")
+            let patch = JSON.Patch()
+                .add(value, to: ["a"])
+                .replace(at: ["b"], with: value)
+                .test(for: value, at: ["c"])
+            #expect(patch.operations == [
+                .add(path: ["a"], value: "s"),
+                .replace(path: ["b"], value: "s"),
+                .test(path: ["c"], value: "s")
+            ])
+        }
+
+        #if compiler(>=6.4)
+            @available(anyAppleOS 26.0, *)
+            @Test("Value builders accept nonescapable values")
+            func nonescapableValues() {
+                let text = "s"
+                let span = text.utf8Span
+                let patch = JSON.Patch()
+                    .add(span, to: ["a"])
+                    .replace(at: ["b"], with: span)
+                    .test(for: span, at: ["c"])
+                #expect(patch.operations == [
+                    .add(path: ["a"], value: "s"),
+                    .replace(path: ["b"], value: "s"),
+                    .test(path: ["c"], value: "s")
+                ])
+            }
+        #else
+            @available(macOS 26.0, macCatalyst 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
+            @Test("Value builders accept nonescapable values")
+            func nonescapableValues() {
+                let text = "s"
+                let span = text.utf8Span
+                let patch = JSON.Patch()
+                    .add(span, to: ["a"])
+                    .replace(at: ["b"], with: span)
+                    .test(for: span, at: ["c"])
+                #expect(patch.operations == [
+                    .add(path: ["a"], value: "s"),
+                    .replace(path: ["b"], value: "s"),
+                    .test(path: ["c"], value: "s")
+                ])
+            }
+        #endif
     }
 
     @Suite("String Pointer Builders")
@@ -133,6 +181,54 @@ struct PatchTests {
             #expect(try JSON.Patch().add(1, to: "/a/0") == JSON.Patch().add(1, to: ["a", "0"]))
             #expect(try JSON.Patch().remove(at: "/a~1b") == JSON.Patch().remove(at: ["a/b"]))
         }
+
+        @Test("Builders accept noncopyable values")
+        func noncopyableValues() throws {
+            let value = NoncopyableValue(raw: "s")
+            let patch = try JSON.Patch()
+                .add(value, to: "/a")
+                .replace(at: "/b", with: value)
+                .test(for: value, at: "/c")
+            #expect(patch.operations == [
+                .add(path: ["a"], value: "s"),
+                .replace(path: ["b"], value: "s"),
+                .test(path: ["c"], value: "s")
+            ])
+        }
+
+        #if compiler(>=6.4)
+            @available(anyAppleOS 26.0, *)
+            @Test("Builders accept nonescapable values")
+            func nonescapableValues() throws {
+                let text = "s"
+                let span = text.utf8Span
+                let patch = try JSON.Patch()
+                    .add(span, to: "/a")
+                    .replace(at: "/b", with: span)
+                    .test(for: span, at: "/c")
+                #expect(patch.operations == [
+                    .add(path: ["a"], value: "s"),
+                    .replace(path: ["b"], value: "s"),
+                    .test(path: ["c"], value: "s")
+                ])
+            }
+        #else
+            @available(macOS 26.0, macCatalyst 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
+            @Test("Builders accept nonescapable values")
+            func nonescapableValues() throws {
+                let text = "s"
+                let span = text.utf8Span
+                let patch = try JSON.Patch()
+                    .add(span, to: "/a")
+                    .replace(at: "/b", with: span)
+                    .test(for: span, at: "/c")
+                #expect(patch.operations == [
+                    .add(path: ["a"], value: "s"),
+                    .replace(path: ["b"], value: "s"),
+                    .test(path: ["c"], value: "s")
+                ])
+            }
+        #endif
 
         @Test("Invalid add pointer string throws")
         func invalidAdd() {

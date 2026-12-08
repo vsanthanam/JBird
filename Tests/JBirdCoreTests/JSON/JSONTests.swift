@@ -381,6 +381,44 @@ struct JSONTests {
         #expect(try json["foo"][1, as: Int.self] == 2)
     }
 
+    #if compiler(>=6.4)
+        @available(anyAppleOS 26.0, *)
+        @Test("UTF8Span Subscript Tests")
+        func utf8SpanSubscriptAccess() throws {
+            let json: JSON = [
+                "foo": [1, 2, 3],
+                "bar": 4
+            ]
+
+            let foo = "foo"
+            let bar = "bar"
+            let fooSpan = foo.utf8Span
+            let barSpan = bar.utf8Span
+            let value = try json[fooSpan]
+            let typed = try json[barSpan, as: Int.self]
+            #expect(value == [1, 2, 3])
+            #expect(typed == 4)
+        }
+    #else
+        @available(macOS 26.0, macCatalyst 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
+        @Test("UTF8Span Subscript Tests")
+        func utf8SpanSubscriptAccess() throws {
+            let json: JSON = [
+                "foo": [1, 2, 3],
+                "bar": 4
+            ]
+
+            let foo = "foo"
+            let bar = "bar"
+            let fooSpan = foo.utf8Span
+            let barSpan = bar.utf8Span
+            let value = try json[fooSpan]
+            let typed = try json[barSpan, as: Int.self]
+            #expect(value == [1, 2, 3])
+            #expect(typed == 4)
+        }
+    #endif
+
     @Test("Map array to a JSON array")
     func mapToJSONArray() throws {
         let array: JSON = [1, 2, 3]
@@ -476,6 +514,76 @@ struct JSONTests {
             #expect(!jsonObject.containsValue(atIndex: 0))
             #expect(!jsonArray.containsValue(forKey: "foo"))
         }
+
+        @Test("Noncopyable subscript tests")
+        func noncopyableSubscript() throws {
+            let jsonObject: JSON = ["foo": "bar"]
+            let jsonArray: JSON = [1, "bar", true]
+
+            let key = NoncopyableSubscript(jsonSubscript: .key("foo"))
+            let missingKey = NoncopyableSubscript(jsonSubscript: .key("baz"))
+            let index = NoncopyableSubscript(jsonSubscript: .index(1))
+            let missingIndex = NoncopyableSubscript(jsonSubscript: .index(5))
+
+            let keyed = try jsonObject.value(forSubscript: key)
+            let indexed = try jsonArray.value(forSubscript: index)
+            #expect(keyed == "bar")
+            #expect(indexed == "bar")
+
+            let containsKey = jsonObject.containsValue(forSubscript: key)
+            let containsMissingKey = jsonObject.containsValue(forSubscript: missingKey)
+            let containsIndex = jsonArray.containsValue(forSubscript: index)
+            let containsMissingIndex = jsonArray.containsValue(forSubscript: missingIndex)
+            #expect(containsKey)
+            #expect(!containsMissingKey)
+            #expect(containsIndex)
+            #expect(!containsMissingIndex)
+
+            #expect(throws: JSON.OperationError.invalidSubscript(.key("foo"))) {
+                let key = NoncopyableSubscript(jsonSubscript: .key("foo"))
+                _ = try jsonArray.value(forSubscript: key)
+            }
+        }
+
+        #if compiler(>=6.4)
+            @available(anyAppleOS 26.0, *)
+            @Test("UTF8Span subscript tests")
+            func utf8SpanSubscript() throws {
+                let jsonObject: JSON = ["foo": "bar"]
+
+                let foo = "foo"
+                let baz = "baz"
+                let key = foo.utf8Span
+                let missingKey = baz.utf8Span
+
+                let keyed = try jsonObject.value(forSubscript: key)
+                #expect(keyed == "bar")
+
+                let containsKey = jsonObject.containsValue(forSubscript: key)
+                let containsMissingKey = jsonObject.containsValue(forSubscript: missingKey)
+                #expect(containsKey)
+                #expect(!containsMissingKey)
+            }
+        #else
+            @available(macOS 26.0, macCatalyst 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
+            @Test("UTF8Span subscript tests")
+            func utf8SpanSubscript() throws {
+                let jsonObject: JSON = ["foo": "bar"]
+
+                let foo = "foo"
+                let baz = "baz"
+                let key = foo.utf8Span
+                let missingKey = baz.utf8Span
+
+                let keyed = try jsonObject.value(forSubscript: key)
+                #expect(keyed == "bar")
+
+                let containsKey = jsonObject.containsValue(forSubscript: key)
+                let containsMissingKey = jsonObject.containsValue(forSubscript: missingKey)
+                #expect(containsKey)
+                #expect(!containsMissingKey)
+            }
+        #endif
 
     }
 
@@ -594,6 +702,57 @@ struct JSONTests {
                 try stringJson.removeValue(forKey: "key")
             }
         }
+
+        @Test("Noncopyable subscript mutation tests")
+        func noncopyableSubscriptMutation() throws {
+            var jsonObject: JSON = ["foo": "bar"]
+            var jsonArray: JSON = [1, 2, 3]
+
+            let key = NoncopyableSubscript(jsonSubscript: .key("baz"))
+            let index = NoncopyableSubscript(jsonSubscript: .index(1))
+
+            try jsonObject.setValue("qux", forSubscript: key)
+            #expect(jsonObject == ["foo": "bar", "baz": "qux"])
+            try jsonArray.setValue(4, forSubscript: index)
+            #expect(jsonArray == [1, 4, 3])
+
+            try jsonObject.removeValue(forSubscript: key)
+            #expect(jsonObject == ["foo": "bar"])
+            try jsonArray.removeValue(forSubscript: index)
+            #expect(jsonArray == [1, 3])
+        }
+
+        #if compiler(>=6.4)
+            @available(anyAppleOS 26.0, *)
+            @Test("UTF8Span subscript mutation tests")
+            func utf8SpanSubscriptMutation() throws {
+                var jsonObject: JSON = ["foo": "bar"]
+
+                let baz = "baz"
+                let key = baz.utf8Span
+
+                try jsonObject.setValue("qux", forSubscript: key)
+                #expect(jsonObject == ["foo": "bar", "baz": "qux"])
+
+                try jsonObject.removeValue(forSubscript: key)
+                #expect(jsonObject == ["foo": "bar"])
+            }
+        #else
+            @available(macOS 26.0, macCatalyst 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
+            @Test("UTF8Span subscript mutation tests")
+            func utf8SpanSubscriptMutation() throws {
+                var jsonObject: JSON = ["foo": "bar"]
+
+                let baz = "baz"
+                let key = baz.utf8Span
+
+                try jsonObject.setValue("qux", forSubscript: key)
+                #expect(jsonObject == ["foo": "bar", "baz": "qux"])
+
+                try jsonObject.removeValue(forSubscript: key)
+                #expect(jsonObject == ["foo": "bar"])
+            }
+        #endif
     }
 
     #if canImport(Darwin)

@@ -25,7 +25,7 @@
 
 /// A type that can be converted into a JSON subscript
 @available(macOS 14.0, macCatalyst 17.0, iOS 17.0, watchOS 10.0, tvOS 17.0, visionOS 2.0, *)
-public protocol JSONSubscriptConvertible {
+public protocol JSONSubscriptConvertible: ~Copyable, ~Escapable {
 
     /// The JSON subscript representation of this instance
     var jsonSubscript: JSON.Subscript { get }
@@ -58,3 +58,23 @@ extension JSONSubscriptConvertible where Self: RawRepresentable, RawValue: JSONS
     }
 
 }
+
+#if compiler(>=6.4)
+    @available(anyAppleOS 26.0, *)
+    extension UTF8Span: JSONSubscriptConvertible {
+
+        public var jsonSubscript: JSON.Subscript {
+            .key(String(copying: self))
+        }
+
+    }
+#else
+    @available(macOS 26.0, macCatalyst 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
+    extension UTF8Span: JSONSubscriptConvertible {
+
+        public var jsonSubscript: JSON.Subscript {
+            .key(String(copying: self))
+        }
+
+    }
+#endif

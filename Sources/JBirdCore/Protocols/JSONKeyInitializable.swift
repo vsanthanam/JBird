@@ -25,7 +25,7 @@
 
 /// A type that can be initialized from an external `JSON.Key` value.
 @available(macOS 14.0, macCatalyst 17.0, iOS 17.0, watchOS 10.0, tvOS 17.0, visionOS 2.0, *)
-public protocol JSONKeyInitializable {
+public protocol JSONKeyInitializable: ~Copyable {
 
     /// Create an instance of the type from an external `JSON.Key` representation.
     /// - Parameter jsonKey: The `JSON.Key` value to use for the initializer.
