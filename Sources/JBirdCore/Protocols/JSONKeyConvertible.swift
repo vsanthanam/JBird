@@ -25,7 +25,7 @@
 
 /// A type that can convert itself into a `JSON.Key`
 @available(macOS 14.0, macCatalyst 17.0, iOS 17.0, watchOS 10.0, tvOS 17.0, visionOS 2.0, *)
-public protocol JSONKeyConvertible {
+public protocol JSONKeyConvertible: ~Copyable, ~Escapable {
 
     /// The `JSON.Key` value representing this instance.
     var jsonKey: JSON.Key { get }
@@ -45,9 +45,9 @@ extension JSONKeyConvertible where Self: RawRepresentable, RawValue: JSONKeyConv
 extension JSON.Key {
 
     @_disfavoredOverload
-    public init(
-        _ convertible: some JSONKeyConvertible
-    ) {
+    public init<T>(
+        _ convertible: borrowing T
+    ) where T: JSONKeyConvertible & ~Copyable & ~Escapable {
         self = convertible.jsonKey
     }
 

@@ -25,7 +25,7 @@
 
 /// A type that can be converted into a JSON subscript
 @available(macOS 14.0, macCatalyst 17.0, iOS 17.0, watchOS 10.0, tvOS 17.0, visionOS 2.0, *)
-public protocol JSONSubscriptConvertible {
+public protocol JSONSubscriptConvertible: ~Copyable, ~Escapable {
 
     /// The JSON subscript representation of this instance
     var jsonSubscript: JSON.Subscript { get }

@@ -150,7 +150,7 @@ extension JSON {
         ///   - pointer: The location to add the value.
         /// - Returns: A new patch containing this patch's operations followed by the new operation.
         public func add(
-            _ value: some JSONConvertible,
+            _ value: borrowing some JSONConvertible & ~Copyable & ~Escapable,
             to pointer: JSON.Pointer
         ) -> Patch {
             appending(
@@ -171,7 +171,7 @@ extension JSON {
         /// - Returns: A new patch containing this patch's operations followed by the new operation.
         /// - Throws: A ``JSON/PointerError`` if `pointer` is not a valid JSON Pointer string.
         public func add(
-            _ value: some JSONConvertible,
+            _ value: borrowing some JSONConvertible & ~Copyable & ~Escapable,
             to pointer: String
         ) throws -> Patch {
             let pointer = try JSON.Pointer(pointer)
@@ -220,10 +220,10 @@ extension JSON {
         ///   - pointer: The location of the value to replace.
         ///   - value: The replacement value.
         /// - Returns: A new patch containing this patch's operations followed by the new operation.
-        public func replace(
+        public func replace<T>(
             at pointer: JSON.Pointer,
-            with value: some JSONConvertible
-        ) -> Patch {
+            with value: borrowing T
+        ) -> Patch where T: JSONConvertible & ~Copyable & ~Escapable {
             appending(
                 .replace(
                     path: pointer,
@@ -241,10 +241,10 @@ extension JSON {
         ///   - value: The replacement value.
         /// - Returns: A new patch containing this patch's operations followed by the new operation.
         /// - Throws: A ``JSON/PointerError`` if `pointer` is not a valid JSON Pointer string.
-        public func replace(
+        public func replace<T>(
             at pointer: String,
-            with value: some JSONConvertible
-        ) throws -> Patch {
+            with value: borrowing T
+        ) throws -> Patch where T: JSONConvertible & ~Copyable & ~Escapable {
             let pointer = try JSON.Pointer(pointer)
             return replace(
                 at: pointer,
@@ -339,10 +339,10 @@ extension JSON {
         ///   - value: The value the location is expected to contain.
         ///   - pointer: The location of the value to test.
         /// - Returns: A new patch containing this patch's operations followed by the new operation.
-        public func test(
-            for value: some JSONConvertible,
+        public func test<T>(
+            for value: borrowing T,
             at pointer: JSON.Pointer
-        ) -> Patch {
+        ) -> Patch where T: JSONConvertible & ~Copyable & ~Escapable {
             appending(
                 .test(
                     path: pointer,
@@ -360,10 +360,10 @@ extension JSON {
         ///   - pointer: The location of the value to test, written as an [RFC 6901](https://datatracker.ietf.org/doc/html/rfc6901) JSON Pointer string.
         /// - Returns: A new patch containing this patch's operations followed by the new operation.
         /// - Throws: A ``JSON/PointerError`` if `pointer` is not a valid JSON Pointer string.
-        public func test(
-            for value: some JSONConvertible,
+        public func test<T>(
+            for value: borrowing T,
             at pointer: String
-        ) throws -> Patch {
+        ) throws -> Patch where T: JSONConvertible & ~Copyable & ~Escapable {
             let path = try JSON.Pointer(pointer)
             return test(
                 for: value,

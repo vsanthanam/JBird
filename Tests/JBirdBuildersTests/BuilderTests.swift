@@ -291,6 +291,77 @@ struct BuilderTests {
             }
         }
 
+        @Test("Noncopyable Value Expression")
+        func noncopyableValueExpression() {
+            let value = TestNoncopyableValue(raw: "abc")
+            let json = JSON {
+                "foo" => value
+                "bar" => "baz"
+            }
+            #expect(json == ["foo": "abc", "bar": "baz"])
+        }
+
+        @Test("Noncopyable Key Expression")
+        func noncopyableKeyExpression() {
+            let foo = TestNoncopyableKey(raw: "foo")
+            let bar = TestNoncopyableKey(raw: "bar")
+            let value = TestNoncopyableValue(raw: "abc")
+            let count = 12
+            let json = JSON {
+                foo => value
+                bar => count
+            }
+            #expect(json == ["foo": "abc", "bar": 12])
+        }
+
+        @Test("Noncopyable Key Builder Expression")
+        func noncopyableKeyBuilderExpression() {
+            let foo = TestNoncopyableKey(raw: "foo")
+            let json = JSON {
+                foo => {
+                    "bar" => true
+                }
+            }
+            #expect(json == ["foo": ["bar": true]])
+        }
+
+        @Test("Noncopyable Expression Type")
+        func noncopyableExpressionType() {
+            let value = TestNoncopyableValue(raw: "abc")
+            let pair = "foo" => value
+            #expect(type(of: pair) == (JSON.Key, JSON.Value).self)
+            #expect(pair.0 == "foo")
+            #expect(pair.1 == "abc")
+        }
+
+        @Test("Copyable Expression Type")
+        func copyableExpressionType() {
+            let key = "foo"
+            let value = 12
+            let pair = key => value
+            #expect(type(of: pair) == (String, Int).self)
+        }
+
+    }
+
+}
+
+struct TestNoncopyableValue: ~Copyable, JSONConvertible {
+
+    let raw: String
+
+    var jsonValue: JSON {
+        .string(raw)
+    }
+
+}
+
+struct TestNoncopyableKey: ~Copyable, JSONKeyConvertible {
+
+    let raw: String
+
+    var jsonKey: JSON.Key {
+        raw
     }
 
 }

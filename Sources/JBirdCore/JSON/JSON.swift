@@ -39,9 +39,9 @@ public enum JSON: Equatable, Hashable, Sendable, ExpressibleByBooleanLiteral, Ex
     /// Create a `JSON` value from a ``JSONConvertible`` type
     ///
     /// - Parameter convertible: An instance of the type to convert to JSON
-    public init(
-        _ convertible: some JSONConvertible
-    ) {
+    public init<T>(
+        _ convertible: borrowing T
+    ) where T: JSONConvertible & ~Copyable & ~Escapable {
         self = convertible.jsonValue
     }
 
@@ -333,7 +333,7 @@ public enum JSON: Equatable, Hashable, Sendable, ExpressibleByBooleanLiteral, Ex
     /// - Throws: An error, if the JSON value cannot be converted into the provided type
     public func convert<T>(
         into type: T.Type = T.self
-    ) throws -> T where T: JSONInitializable {
+    ) throws -> T where T: JSONInitializable & ~Copyable {
         try T(json: self)
     }
 
@@ -388,9 +388,9 @@ public enum JSON: Equatable, Hashable, Sendable, ExpressibleByBooleanLiteral, Ex
     /// - Parameter subscript: A subscript to use for lookup
     /// - Returns: The JSON value at the specified subscript
     /// - Throws: An error if the JSON value does not contain a value for the provided subscript, or if the JSON value is incompatible with the provided subscript (e.g. the subscript is a  `String` but the JSON value is an array)
-    public func value(
-        forSubscript subscript: some JSONSubscriptConvertible
-    ) throws -> JSON {
+    public func value<T>(
+        forSubscript subscript: borrowing T
+    ) throws -> JSON where T: JSONSubscriptConvertible & ~Copyable & ~Escapable {
         let `subscript` = Subscript(`subscript`)
         return try value(forSubscript: `subscript`)
     }
@@ -439,9 +439,9 @@ public enum JSON: Equatable, Hashable, Sendable, ExpressibleByBooleanLiteral, Ex
     /// Check whether a JSON array contains a value for the subscript
     /// - Parameter subscript: The subscript
     /// - Returns: `true` if the value contains the provided subscript, `false` if the object does not contain the provided index, or if the provided subscript is invalid
-    public func containsValue(
-        forSubscript subscript: some JSONSubscriptConvertible
-    ) -> Bool {
+    public func containsValue<T>(
+        forSubscript subscript: borrowing T
+    ) -> Bool where T: JSONSubscriptConvertible & ~Copyable & ~Escapable {
         let `subscript` = Subscript(`subscript`)
         return containsValue(forSubscript: `subscript`)
     }
@@ -504,10 +504,10 @@ public enum JSON: Equatable, Hashable, Sendable, ExpressibleByBooleanLiteral, Ex
     ///   - value: The JSON value to set
     ///   - subscript: A subscript to use for lookup
     /// - Throws: An error, if the JSON value is incompatible with the provided subscript (e.g. the subscript is a  `String` but the JSON value is an array)
-    public mutating func setValue(
+    public mutating func setValue<T>(
         _ value: JSON,
-        forSubscript subscript: some JSONSubscriptConvertible
-    ) throws {
+        forSubscript subscript: borrowing T
+    ) throws where T: JSONSubscriptConvertible & ~Copyable & ~Escapable {
         let `subscript` = Subscript(`subscript`)
         try setValue(
             value,
@@ -957,9 +957,9 @@ public enum JSON: Equatable, Hashable, Sendable, ExpressibleByBooleanLiteral, Ex
 
     /// Remove the value at the provided subscript
     /// - Parameter subscript: The subscript to remove
-    public mutating func removeValue(
-        forSubscript subscript: some JSONSubscriptConvertible
-    ) throws {
+    public mutating func removeValue<T>(
+        forSubscript subscript: borrowing T
+    ) throws where T: JSONSubscriptConvertible & ~Copyable & ~Escapable {
         let `subscript` = Subscript(`subscript`)
         try removeValue(forSubscript: `subscript`)
     }
@@ -1106,9 +1106,10 @@ public enum JSON: Equatable, Hashable, Sendable, ExpressibleByBooleanLiteral, Ex
     /// Retrieve a value from the JSON object using a specified subscript
     /// - Parameter subscript: A subscript to use for lookup
     /// - Returns: The JSON value at the specified subscript
-    public subscript<S>(
-        _ subscript: S
-    ) -> JSON where S: JSONSubscriptConvertible {
+    /// - Note: As of this writing, Swift does not yet support subscripts with noncopyable parameters.
+    public subscript(
+        _ subscript: some JSONSubscriptConvertible & ~Escapable
+    ) -> JSON {
         get throws {
             try value(forSubscript: `subscript`)
         }
@@ -1138,7 +1139,7 @@ public enum JSON: Equatable, Hashable, Sendable, ExpressibleByBooleanLiteral, Ex
     public subscript<S, T>(
         _ subscript: S,
         as type: T.Type = T.self
-    ) -> T where S: JSONSubscriptConvertible, T: JSONInitializable {
+    ) -> T where S: JSONSubscriptConvertible & ~Escapable, T: JSONInitializable {
         get throws {
             try self[`subscript`].convert()
         }

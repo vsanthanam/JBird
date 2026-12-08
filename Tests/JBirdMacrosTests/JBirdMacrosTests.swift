@@ -139,7 +139,128 @@ struct JSONRepresentableTests {
             ]
         ])
     }
+
+    @Suite("@JSONRepresentable Noncopyable Support")
+    struct NoncopyableSupport {
+
+        @Test("Noncopyable struct round trip")
+        func structRoundTrip() throws {
+            let json: JSON = [
+                "id": 12,
+                "token": ["raw": "abc"],
+                "extra": ["raw": "def"],
+                "fallback": ["raw": "ghi"],
+                "display_name": "foo"
+            ]
+            let decoded = try json.convert(into: TestNoncopyable.self)
+            #expect(decoded.id == 12)
+            #expect(decoded.token.raw == "abc")
+            #expect(decoded.displayName == "foo")
+            let encoded = JSON(decoded)
+            #expect(encoded == json)
+        }
+
+        @Test("Noncopyable struct with missing optional values")
+        func structMissingOptionals() throws {
+            let json: JSON = [
+                "id": 12,
+                "token": ["raw": "abc"],
+                "fallback": nil,
+                "display_name": "foo"
+            ]
+            let decoded = try json.convert(into: TestNoncopyable.self)
+            let encoded = JSON(decoded)
+            #expect(encoded == json)
+        }
+
+        @Test("Noncopyable struct with a missing required value")
+        func structMissingRequired() {
+            let json: JSON = [
+                "id": 12,
+                "fallback": nil,
+                "display_name": "foo"
+            ]
+            #expect(throws: (any Error).self) {
+                _ = try json.convert(into: TestNoncopyable.self)
+            }
+        }
+
+        @Test(
+            "Noncopyable enum round trip",
+            arguments: [
+                "foo",
+                ["bar": ["raw": "abc"]]
+            ] as [JSON]
+        )
+        func enumRoundTrip(
+            json: JSON
+        ) throws {
+            let decoded = try json.convert(into: TestNoncopyableEnum.self)
+            let encoded = JSON(decoded)
+            #expect(encoded == json)
+        }
+
+        #if compiler(>=6.4)
+            @Test(
+                "Noncopyable enum with multiple associated values round trip",
+                arguments: [
+                    ["baz": [["raw": "abc"], 12]],
+                    ["qux": ["token": ["raw": "abc"], "count": 12]]
+                ] as [JSON]
+            )
+            func multipleValueEnumRoundTrip(
+                json: JSON
+            ) throws {
+                let decoded = try json.convert(into: TestNoncopyableMultipleValueEnum.self)
+                let encoded = JSON(decoded)
+                #expect(encoded == json)
+            }
+        #endif
+
+    }
 }
+
+@JSONRepresentable
+struct TestNoncopyableToken: ~Copyable {
+
+    let raw: String
+
+}
+
+@JSONRepresentable
+struct TestNoncopyable: ~Copyable {
+
+    let id: Int
+
+    let token: TestNoncopyableToken
+
+    let extra: TestNoncopyableToken?
+
+    @OmitIfNil(false)
+    let fallback: TestNoncopyableToken?
+
+    @JSONKey(.snakeCase)
+    let displayName: String
+
+}
+
+@JSONRepresentable
+enum TestNoncopyableEnum: ~Copyable {
+
+    case foo
+    case bar(TestNoncopyableToken)
+
+}
+
+#if compiler(>=6.4)
+    @JSONRepresentable
+    enum TestNoncopyableMultipleValueEnum: ~Copyable {
+
+        case baz(TestNoncopyableToken, Int)
+        case qux(token: TestNoncopyableToken, count: Int)
+
+    }
+#endif
 
 @JSONRepresentable
 struct Foo: Equatable {

@@ -38,9 +38,9 @@ extension JSON {
 
         /// Create a JSON number from a ``JSONNumberConvertible`` type
         /// - Parameter convertible: An instance of the type to convert to a JSON number
-        public init(
-            _ convertible: some JSONNumberConvertible
-        ) {
+        public init<T>(
+            _ convertible: borrowing T
+        ) where T: JSONNumberConvertible & ~Copyable & ~Escapable {
             self = convertible.jsonNumber
         }
 
@@ -139,7 +139,7 @@ extension JSON {
         /// - Throws: An error, if the JSON number cannot be converted into the provided type
         public func convert<T>(
             into type: T.Type = T.self
-        ) throws -> T where T: JSONNumberInitializable {
+        ) throws -> T where T: JSONNumberInitializable & ~Copyable {
             try T(jsonNumber: self)
         }
 
@@ -365,7 +365,13 @@ extension JSON {
             case let .double(value):
                 return Number(.double(-value))
             case let .decimal(significand, exponent, isNegative):
-                return Number(.decimal(significand: significand, exponent: exponent, isNegative: !isNegative))
+                return Number(
+                    .decimal(
+                        significand: significand,
+                        exponent: exponent,
+                        isNegative: !isNegative
+                    )
+                )
             case let .text(text):
                 let negated = text.first == .minus ? Swift.Array(text.dropFirst()) : [.minus] + text
                 return negated.withUnsafeBufferPointer { bytes in
@@ -398,7 +404,9 @@ extension JSON {
                 T(exactly: value)
             case let .uint(value):
                 T(exactly: value)
-            case .double, .decimal, .text:
+            case .double,
+                 .decimal,
+                 .text:
                 exact?.integer(T.self)
             }
         }

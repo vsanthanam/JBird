@@ -50,7 +50,7 @@ A number created from a `Double` or a `Float` has the value of its shortest deci
 
 ### Initializers
 
-- ``init(_:)-(JSONNumberConvertible)``
+- ``init(_:)-(T)``
 - ``init(_:)-(String)``
 
 ### Decoding JSON number values into Swift types

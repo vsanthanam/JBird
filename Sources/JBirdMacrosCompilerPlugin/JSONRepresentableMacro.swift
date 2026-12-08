@@ -112,27 +112,41 @@ public struct JSONRepresentableMacro: ExtensionMacro, MemberMacro {
         let name: String
         let key: String
         let omitIfNil: Bool
+        let type: String?
     }
 
     private static func buildStructMembers(
         from structDecl: StructDeclSyntax
     ) throws -> [DeclSyntax] {
-        try storedMembers(from: structDecl, useRequiredInit: false)
+        try storedMembers(
+            from: structDecl,
+            useRequiredInit: false,
+            isNoncopyable: suppressesCopyable(structDecl.inheritanceClause)
+        )
     }
 
     private static func buildClassMembers(
         from classDecl: ClassDeclSyntax
     ) throws -> [DeclSyntax] {
         if classDecl.modifiers.map(\.trimmedDescription).contains("final") {
-            try storedMembers(from: classDecl, useRequiredInit: false)
+            try storedMembers(
+                from: classDecl,
+                useRequiredInit: false,
+                isNoncopyable: false
+            )
         } else {
-            try storedMembers(from: classDecl, useRequiredInit: true)
+            try storedMembers(
+                from: classDecl,
+                useRequiredInit: true,
+                isNoncopyable: false
+            )
         }
     }
 
     private static func storedMembers(
         from decl: some DeclGroupSyntax,
-        useRequiredInit: Bool
+        useRequiredInit: Bool,
+        isNoncopyable: Bool
     ) throws -> [DeclSyntax] {
         let stored = try parseStoredProperties(in: decl)
 
@@ -143,13 +157,14 @@ public struct JSONRepresentableMacro: ExtensionMacro, MemberMacro {
         let encodeItems = stored
             .map { prop in
                 if prop.omitIfNil {
-                    """
-                    if let \(prop.name) {
+                    let condition = isNoncopyable ? "\(prop.name) != nil" : "let \(prop.name)"
+                    return """
+                    if \(condition) {
                         "\(prop.key)" => \(prop.name)
                     }
                     """
                 } else {
-                    "\"\(prop.key)\" => \(prop.name)"
+                    return "\"\(prop.key)\" => \(prop.name)"
                 }
             }
             .joined(separator: "\n")
@@ -174,21 +189,25 @@ public struct JSONRepresentableMacro: ExtensionMacro, MemberMacro {
             )
         #endif
 
-        let convertItems = stored
-            .map { prop in
-                if prop.omitIfNil {
-                    """
-                    if let \(prop.name) = try? json["\(prop.key)"] {
-                        self.\(prop.name) = try \(prop.name).convert()
+        let convertItems = if isNoncopyable {
+            try noncopyableConvertItems(for: stored)
+        } else {
+            stored
+                .map { prop in
+                    if prop.omitIfNil {
+                        """
+                        if let \(prop.name) = try? json["\(prop.key)"] {
+                            self.\(prop.name) = try \(prop.name).convert()
+                        } else {
+                            self.\(prop.name) = nil
+                        }
+                        """
                     } else {
-                        self.\(prop.name) = nil
+                        "self.\(prop.name) = try json[\"\(prop.key)\"]"
                     }
-                    """
-                } else {
-                    "self.\(prop.name) = try json[\"\(prop.key)\"]"
                 }
-            }
-            .joined(separator: "\n")
+                .joined(separator: "\n")
+        }
 
         #if compiler(>=6.3)
             let initializable = if useRequiredInit {
@@ -231,13 +250,49 @@ public struct JSONRepresentableMacro: ExtensionMacro, MemberMacro {
         return [convertible, initializable]
     }
 
+    private static func noncopyableConvertItems(
+        for stored: [StoredProperty]
+    ) throws -> String {
+        var declarations: [String] = []
+        var assignments: [String] = []
+
+        for prop in stored {
+            guard let type = prop.type else {
+                throw MacroExpansionErrorMessage("@JSONRepresentable requires stored properties of a noncopyable type to declare their types explicitly")
+            }
+
+            let local = "_" + prop.name.trimmingCharacters(in: CharacterSet(charactersIn: "`"))
+
+            if prop.omitIfNil {
+                declarations.append(
+                    """
+                    let \(local): \(type)
+                    if let \(prop.name) = try? json["\(prop.key)"] {
+                        \(local) = try \(prop.name).convert()
+                    } else {
+                        \(local) = nil
+                    }
+                    """
+                )
+            } else {
+                declarations.append("let \(local): \(type) = try json[\"\(prop.key)\"].convert()")
+            }
+
+            assignments.append("self.\(prop.name) = \(local)")
+        }
+
+        return (declarations + assignments).joined(separator: "\n")
+    }
+
     private static func parseStoredProperties(
         in structDecl: some DeclGroupSyntax
     ) throws -> [StoredProperty] {
         var result: [StoredProperty] = []
 
         for member in structDecl.memberBlock.members {
-            guard let property = member.decl.as(VariableDeclSyntax.self) else { continue }
+            guard let property = member.decl.as(VariableDeclSyntax.self) else {
+                continue
+            }
             guard property.bindings.count == 1 else {
                 throw MacroExpansionErrorMessage("@JSONRepresentable can only be applied to single-value stored properties")
             }
@@ -250,10 +305,23 @@ public struct JSONRepresentableMacro: ExtensionMacro, MemberMacro {
                 .mustExist()
                 .identifier.text
 
-            let key = try resolveJSONKey(for: property, defaultName: name)
-            let omitIfNil = try resolveOmitIfNil(for: property, binding: binding)
+            let key = try resolveJSONKey(
+                for: property,
+                defaultName: name
+            )
+            let omitIfNil = try resolveOmitIfNil(
+                for: property,
+                binding: binding
+            )
 
-            result.append(StoredProperty(name: name, key: key, omitIfNil: omitIfNil))
+            result.append(
+                StoredProperty(
+                    name: name,
+                    key: key,
+                    omitIfNil: omitIfNil,
+                    type: binding.typeAnnotation?.type.trimmedDescription
+                )
+            )
         }
 
         return result
@@ -327,7 +395,8 @@ public struct JSONRepresentableMacro: ExtensionMacro, MemberMacro {
                 if memberName.name.text == name {
                     return attr
                 }
-            } else if let identifierName = attr.attributeName.as(IdentifierTypeSyntax.self), identifierName.name.text == name {
+            } else if let identifierName = attr.attributeName.as(IdentifierTypeSyntax.self),
+                      identifierName.name.text == name {
                 return attr
             }
         }
@@ -708,6 +777,46 @@ public struct JSONRepresentableMacro: ExtensionMacro, MemberMacro {
     }
 
     // MARK: - Private
+
+    private static func suppressesCopyable(
+        _ inheritanceClause: InheritanceClauseSyntax?
+    ) -> Bool {
+        guard let inheritanceClause else { return false }
+        return inheritanceClause.inheritedTypes.contains { inherited in
+            suppressesCopyable(inherited.type)
+        }
+    }
+
+    private static func suppressesCopyable(
+        _ type: TypeSyntax
+    ) -> Bool {
+        if let suppressed = type.as(SuppressedTypeSyntax.self) {
+            isCopyableType(suppressed.type)
+        } else if let composition = type.as(CompositionTypeSyntax.self) {
+            composition.elements.contains { element in
+                suppressesCopyable(element.type)
+            }
+        } else {
+            false
+        }
+    }
+
+    private static func isCopyableType(
+        _ type: TypeSyntax
+    ) -> Bool {
+        if let identifier = type.as(IdentifierTypeSyntax.self) {
+            identifier.name.text == "Copyable" && isSwiftQualified(identifier)
+        } else if let member = type.as(MemberTypeSyntax.self),
+                  let base = member.baseType.as(IdentifierTypeSyntax.self) {
+            member.name.text == "Copyable"
+                && isUnqualified(member)
+                && base.name.text == "Swift"
+                && isUnqualified(base)
+                && base.genericArgumentClause == nil
+        } else {
+            false
+        }
+    }
 
     private static func isOptionalType(
         _ type: TypeSyntax?

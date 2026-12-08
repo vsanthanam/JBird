@@ -44,6 +44,7 @@ public enum JSONKeyComputationRule {
 /// - The type must be a `struct`, `class`, or `enum`
 /// - If the type must only have stored properties that conform to `JSONRepresentable`.
 /// - If the type is an enum, it must only have associated values that conform to `JSONRepresentable`.
+/// - If the type is a noncopyable `struct`, every stored property must declare its type explicitly.
 ///
 /// - Note: The macro may not work correctly when applied to a class with a superclass, depending on its initializer requirements.
 /// When applying `@JSONRepresentable` to a non-final class, a the macro will generate a `required` initializer. Subclasses will need to manually implement conformance and ensure that it works correctly.

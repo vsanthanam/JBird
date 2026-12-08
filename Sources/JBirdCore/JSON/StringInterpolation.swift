@@ -38,9 +38,9 @@ extension String.StringInterpolation {
     /// control serialization, use ``appendInterpolation(json:options:)`` instead.
     ///
     /// - Parameter json: The value whose JSON representation is interpolated.
-    public mutating func appendInterpolation(
-        json: some JSONConvertible
-    ) {
+    public mutating func appendInterpolation<T>(
+        json: borrowing T
+    ) where T: JSONConvertible & ~Copyable & ~Escapable {
         // swiftlint:disable:next force_try
         try! appendInterpolation(
             json: json,
@@ -63,10 +63,10 @@ extension String.StringInterpolation {
     ///   - json: The value whose JSON representation is interpolated.
     ///   - options: The ``JSON/SerializationOptions`` to use when serializing the value.
     /// - Throws: An error if the value cannot be serialized with the provided options.
-    public mutating func appendInterpolation(
-        json: some JSONConvertible,
+    public mutating func appendInterpolation<T>(
+        json: borrowing T,
         options: JSON.SerializationOptions
-    ) throws {
+    ) throws where T: JSONConvertible & ~Copyable & ~Escapable {
         let str = try JSON.string(
             from: JSON(json),
             options: options

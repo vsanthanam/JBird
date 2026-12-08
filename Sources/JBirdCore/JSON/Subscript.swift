@@ -33,9 +33,9 @@ extension JSON {
 
         /// Create a subscript from a ``JSONSubscriptConvertible`` conforming type
         /// - Parameter convertible: The type to convert into a subscript
-        public init(
-            _ convertible: some JSONSubscriptConvertible
-        ) {
+        public init<T>(
+            _ convertible: borrowing T
+        ) where T: JSONSubscriptConvertible & ~Copyable & ~Escapable {
             self = convertible.jsonSubscript
         }
 

@@ -54,7 +54,7 @@ To avoid these issues, you can initialize `JSON` using Swift literals:
 ### Initializers
 
 - ``init()``
-- ``init(_:)-(JSONConvertible)``
+- ``init(_:)-(T)``
 - ``init(_:)-(Data)``
 - ``init(jsonString:)``
 
@@ -89,15 +89,15 @@ To avoid these issues, you can initialize `JSON` using Swift literals:
 ### Subscripting
 
 - ``value(forSubscript:)-(JSON.Subscript)``
-- ``value(forSubscript:)-(JSONSubscriptConvertible)``
+- ``value(forSubscript:)-(T)``
 - ``containsValue(forSubscript:)-(JSON.Subscript)``
-- ``containsValue(forSubscript:)-(JSONSubscriptConvertible)``
+- ``containsValue(forSubscript:)-(T)``
 - ``setValue(_:forSubscript:)-(_,JSON.Subscript)``
-- ``setValue(_:forSubscript:)-(_,JSONSubscriptConvertible)``
+- ``setValue(_:forSubscript:)-(_,T)``
 - ``removeValue(forSubscript:)-(JSON.Subscript)``
-- ``removeValue(forSubscript:)-(JSONSubscriptConvertible)``
+- ``removeValue(forSubscript:)-(T)``
 - ``subscript(_:)-(JSON.Subscript)``
-- ``subscript(_:)-(S)``
+- ``subscript(_:)-(JSONSubscriptConvertible&~)``
 - ``subscript(_:as:)-(JSON.Subscript,_)``
 - ``subscript(_:as:)-(S,_)``
 
