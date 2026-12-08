@@ -42,6 +42,33 @@ extension String: JSONSubscriptConvertible {
 }
 
 @available(macOS 14.0, macCatalyst 17.0, iOS 17.0, watchOS 10.0, tvOS 17.0, visionOS 2.0, *)
+extension Substring: JSONSubscriptConvertible {
+
+    public var jsonSubscript: JSON.Subscript {
+        .key(String(self))
+    }
+
+}
+
+@available(macOS 14.0, macCatalyst 17.0, iOS 17.0, watchOS 10.0, tvOS 17.0, visionOS 2.0, *)
+extension String.UTF8View: JSONSubscriptConvertible {
+
+    public var jsonSubscript: JSON.Subscript {
+        .key(String(self))
+    }
+
+}
+
+@available(macOS 14.0, macCatalyst 17.0, iOS 17.0, watchOS 10.0, tvOS 17.0, visionOS 2.0, *)
+extension String.UTF16View: JSONSubscriptConvertible {
+
+    public var jsonSubscript: JSON.Subscript {
+        .key(String(self))
+    }
+
+}
+
+@available(macOS 14.0, macCatalyst 17.0, iOS 17.0, watchOS 10.0, tvOS 17.0, visionOS 2.0, *)
 extension Int: JSONSubscriptConvertible {
 
     public var jsonSubscript: JSON.Subscript {
