@@ -381,6 +381,37 @@ struct JSONTests {
         #expect(try json["foo"][1, as: Int.self] == 2)
     }
 
+    @Test("Substring Subscript Tests")
+    func substringSubscriptAccess() throws {
+        let json: JSON = [
+            "foo": ["bar": [1, 2, 3]],
+            "baz": 4
+        ]
+
+        let path = "foo.bar"
+        var value = json
+        for part in path.split(separator: ".") {
+            value = try value[part]
+        }
+        #expect(value == [1, 2, 3])
+
+        let key = "-baz-".dropFirst().dropLast()
+        #expect(try json[key, as: Int.self] == 4)
+    }
+
+    @Test("String View Subscript Tests")
+    func stringViewSubscriptAccess() throws {
+        let json: JSON = [
+            "héllo 🌍": [1, 2, 3],
+            "bar": 4
+        ]
+
+        #expect(try json["héllo 🌍".utf8] == [1, 2, 3])
+        #expect(try json["bar".utf8, as: Int.self] == 4)
+        #expect(try json["héllo 🌍".utf16] == [1, 2, 3])
+        #expect(try json["bar".utf16, as: Int.self] == 4)
+    }
+
     #if compiler(>=6.4)
         @available(anyAppleOS 26.0, *)
         @Test("UTF8Span Subscript Tests")
@@ -542,6 +573,37 @@ struct JSONTests {
             #expect(throws: JSON.OperationError.invalidSubscript(.key("foo"))) {
                 let key = NoncopyableSubscript(jsonSubscript: .key("foo"))
                 _ = try jsonArray.value(forSubscript: key)
+            }
+        }
+
+        @Test("Substring and string view subscript tests")
+        func stringViewSubscript() throws {
+            let jsonObject: JSON = ["foo": "bar"]
+            let jsonArray: JSON = ["foo", "bar", "baz"]
+
+            let keys = "foo,baz".split(separator: ",")
+            let key = keys[0]
+            let missingKey = keys[1]
+
+            #expect(try jsonObject.value(forSubscript: key) == "bar")
+            #expect(try jsonObject.value(forSubscript: "foo".utf8) == "bar")
+            #expect(try jsonObject.value(forSubscript: "foo".utf16) == "bar")
+
+            #expect(jsonObject.containsValue(forSubscript: key))
+            #expect(!jsonObject.containsValue(forSubscript: missingKey))
+            #expect(jsonObject.containsValue(forSubscript: "foo".utf8))
+            #expect(!jsonObject.containsValue(forSubscript: "baz".utf8))
+            #expect(jsonObject.containsValue(forSubscript: "foo".utf16))
+            #expect(!jsonObject.containsValue(forSubscript: "baz".utf16))
+
+            #expect(throws: JSON.OperationError.invalidSubscript(.key("foo"))) {
+                _ = try jsonArray.value(forSubscript: key)
+            }
+            #expect(throws: JSON.OperationError.invalidSubscript(.key("foo"))) {
+                _ = try jsonArray.value(forSubscript: "foo".utf8)
+            }
+            #expect(throws: JSON.OperationError.invalidSubscript(.key("foo"))) {
+                _ = try jsonArray.value(forSubscript: "foo".utf16)
             }
         }
 
@@ -720,6 +782,28 @@ struct JSONTests {
             #expect(jsonObject == ["foo": "bar"])
             try jsonArray.removeValue(forSubscript: index)
             #expect(jsonArray == [1, 3])
+        }
+
+        @Test("Substring and string view subscript mutation tests")
+        func stringViewSubscriptMutation() throws {
+            var jsonObject: JSON = ["foo": "bar"]
+
+            let key = "-baz-".dropFirst().dropLast()
+
+            try jsonObject.setValue("qux", forSubscript: key)
+            #expect(jsonObject == ["foo": "bar", "baz": "qux"])
+            try jsonObject.removeValue(forSubscript: key)
+            #expect(jsonObject == ["foo": "bar"])
+
+            try jsonObject.setValue("qux", forSubscript: "baz".utf8)
+            #expect(jsonObject == ["foo": "bar", "baz": "qux"])
+            try jsonObject.removeValue(forSubscript: "baz".utf8)
+            #expect(jsonObject == ["foo": "bar"])
+
+            try jsonObject.setValue("qux", forSubscript: "baz".utf16)
+            #expect(jsonObject == ["foo": "bar", "baz": "qux"])
+            try jsonObject.removeValue(forSubscript: "baz".utf16)
+            #expect(jsonObject == ["foo": "bar"])
         }
 
         #if compiler(>=6.4)

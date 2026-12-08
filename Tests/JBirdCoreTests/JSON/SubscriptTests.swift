@@ -71,6 +71,29 @@ struct SubscriptTests {
         #expect(indexSubscript == .index(12))
     }
 
+    @Test("SubstringSubscriptConvertibleInit")
+    func substringSubscriptConvertibleInit() {
+        let path = "foo.héllo 🌍"
+        let parts = path.split(separator: ".")
+        let first = JSON.Subscript(parts[0])
+        #expect(first == .key("foo"))
+
+        let second = JSON.Subscript(parts[1])
+        #expect(second == .key("héllo 🌍"))
+    }
+
+    @Test("UTF8ViewSubscriptConvertibleInit")
+    func utf8ViewSubscriptConvertibleInit() {
+        let key = JSON.Subscript("héllo 🌍".utf8)
+        #expect(key == .key("héllo 🌍"))
+    }
+
+    @Test("UTF16ViewSubscriptConvertibleInit")
+    func utf16ViewSubscriptConvertibleInit() {
+        let key = JSON.Subscript("héllo 🌍".utf16)
+        #expect(key == .key("héllo 🌍"))
+    }
+
     #if compiler(>=6.4)
         @available(anyAppleOS 26.0, *)
         @Test("UTF8SpanSubscriptConvertibleInit")

@@ -215,6 +215,38 @@ struct JSONRepresentableTests {
                 let encoded = JSON(decoded)
                 #expect(encoded == json)
             }
+
+            @available(anyAppleOS 27.0, *)
+            @Test("Recursive noncopyable struct round trip")
+            func recursiveStructRoundTrip() throws {
+                let json: JSON = [
+                    "value": 1,
+                    "next": ["value": 2, "children": []],
+                    "children": [
+                        ["value": 3, "children": []],
+                        ["value": 4, "next": ["value": 5, "children": []], "children": []]
+                    ]
+                ]
+                let decoded = try json.convert(into: TestNoncopyableNode.self)
+                #expect(decoded.value == 1)
+                #expect(decoded.children.count == 2)
+                #expect(decoded.children[1].value == 4)
+                let encoded = JSON(decoded)
+                #expect(encoded == json)
+            }
+
+            @available(anyAppleOS 27.0, *)
+            @Test("Recursive noncopyable struct with a missing required value")
+            func recursiveStructMissingRequired() {
+                let json: JSON = [
+                    "value": 1,
+                    "next": ["value": 2],
+                    "children": []
+                ]
+                #expect(throws: (any Error).self) {
+                    _ = try json.convert(into: TestNoncopyableNode.self)
+                }
+            }
         #endif
 
     }
@@ -258,6 +290,18 @@ enum TestNoncopyableEnum: ~Copyable {
 
         case baz(TestNoncopyableToken, Int)
         case qux(token: TestNoncopyableToken, count: Int)
+
+    }
+
+    @available(anyAppleOS 27.0, *)
+    @JSONRepresentable
+    struct TestNoncopyableNode: ~Copyable {
+
+        let value: Int
+
+        let next: UniqueBox<TestNoncopyableNode>?
+
+        let children: UniqueArray<TestNoncopyableNode>
 
     }
 #endif

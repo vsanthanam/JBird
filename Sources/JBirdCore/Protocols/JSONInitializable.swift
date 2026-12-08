@@ -52,6 +52,24 @@ extension Array: JSONInitializable where Element: JSONInitializable {
 
 }
 
+@available(macOS 14.0, macCatalyst 17.0, iOS 17.0, watchOS 10.0, tvOS 17.0, visionOS 2.0, *)
+extension ArraySlice: JSONInitializable where Element: JSONInitializable {
+
+    public init(json: JSON) throws {
+        self = try .init(json.arrayValue.map(Element.init))
+    }
+
+}
+
+@available(macOS 14.0, macCatalyst 17.0, iOS 17.0, watchOS 10.0, tvOS 17.0, visionOS 2.0, *)
+extension ContiguousArray: JSONInitializable where Element: JSONInitializable {
+
+    public init(json: JSON) throws {
+        self = try .init(json.arrayValue.map(Element.init))
+    }
+
+}
+
 @available(macOS 26.0, macCatalyst 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
 extension InlineArray: JSONInitializable where Element: JSONInitializable & ~Copyable {
 
@@ -113,3 +131,30 @@ extension Set: JSONInitializable where Element: JSONInitializable {
     }
 
 }
+
+#if compiler(>=6.4)
+    @available(anyAppleOS 27.0, *)
+    extension UniqueArray: JSONInitializable where Element: JSONInitializable & ~Copyable {
+
+        public init(json: JSON) throws {
+            let array = try json.arrayValue
+            try self.init(capacity: array.count) { output in
+                for element in array {
+                    try output.append(Element(json: element))
+                }
+            }
+        }
+
+    }
+#endif
+
+#if compiler(>=6.4)
+    @available(anyAppleOS 27.0, *)
+    extension UniqueBox: JSONInitializable where Value: JSONInitializable & ~Copyable {
+
+        public init(json: JSON) throws {
+            try self.init(Value(json: json))
+        }
+
+    }
+#endif

@@ -336,6 +336,111 @@ struct JSONRepresentableTests {
 
     }
 
+    @Suite("Span Conformance Tests")
+    struct SpanTests {
+
+        #if compiler(>=6.4)
+            @available(anyAppleOS 26.0, *)
+            @Test("Span JSON Value")
+            func spanJSONValue() {
+                let values = [1, 2, 3]
+                let span = values.span
+                let json = span.jsonValue
+                let converted = JSON(span)
+                #expect(json == [1, 2, 3])
+                #expect(converted == [1, 2, 3])
+            }
+
+            @available(anyAppleOS 26.0, *)
+            @Test("Empty Span JSON Value")
+            func emptySpanJSONValue() {
+                let values: [String] = []
+                let span = values.span
+                let json = span.jsonValue
+                #expect(json == .array([]))
+            }
+
+            @available(anyAppleOS 26.0, *)
+            @Test("Extracted Span JSON Value")
+            func extractedSpanJSONValue() {
+                let values = ["a", "b", "c", "d"]
+                let span = values.span.extracting(1 ..< 3)
+                let json = span.jsonValue
+                #expect(json == ["b", "c"])
+            }
+
+            @available(anyAppleOS 26.0, *)
+            @Test("Nested Span JSON Value")
+            func nestedSpanJSONValue() {
+                let values: [[Int?]] = [[1, nil], [], [2]]
+                let span = values.span
+                let json = span.jsonValue
+                #expect(json == [[1, nil], [], [2]])
+            }
+
+            @available(anyAppleOS 26.0, *)
+            @Test("Noncopyable Span JSON Value")
+            func noncopyableSpanJSONValue() {
+                let values: InlineArray<2, NoncopyableValue> = [NoncopyableValue(raw: "a"), NoncopyableValue(raw: "b")]
+                let span = values.span
+                let json = span.jsonValue
+                let converted = JSON(span)
+                #expect(json == ["a", "b"])
+                #expect(converted == ["a", "b"])
+            }
+        #else
+            @available(macOS 26.0, macCatalyst 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
+            @Test("Span JSON Value")
+            func spanJSONValue() {
+                let values = [1, 2, 3]
+                let span = values.span
+                let json = span.jsonValue
+                let converted = JSON(span)
+                #expect(json == [1, 2, 3])
+                #expect(converted == [1, 2, 3])
+            }
+
+            @available(macOS 26.0, macCatalyst 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
+            @Test("Empty Span JSON Value")
+            func emptySpanJSONValue() {
+                let values: [String] = []
+                let span = values.span
+                let json = span.jsonValue
+                #expect(json == .array([]))
+            }
+
+            @available(macOS 26.0, macCatalyst 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
+            @Test("Extracted Span JSON Value")
+            func extractedSpanJSONValue() {
+                let values = ["a", "b", "c", "d"]
+                let span = values.span.extracting(1 ..< 3)
+                let json = span.jsonValue
+                #expect(json == ["b", "c"])
+            }
+
+            @available(macOS 26.0, macCatalyst 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
+            @Test("Nested Span JSON Value")
+            func nestedSpanJSONValue() {
+                let values: [[Int?]] = [[1, nil], [], [2]]
+                let span = values.span
+                let json = span.jsonValue
+                #expect(json == [[1, nil], [], [2]])
+            }
+
+            @available(macOS 26.0, macCatalyst 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
+            @Test("Noncopyable Span JSON Value")
+            func noncopyableSpanJSONValue() {
+                let values: InlineArray<2, NoncopyableValue> = [NoncopyableValue(raw: "a"), NoncopyableValue(raw: "b")]
+                let span = values.span
+                let json = span.jsonValue
+                let converted = JSON(span)
+                #expect(json == ["a", "b"])
+                #expect(converted == ["a", "b"])
+            }
+        #endif
+
+    }
+
     @Suite("Array Conformance Tests")
     struct ArrayTests {
 
@@ -351,6 +456,157 @@ struct JSONRepresentableTests {
             let json = JSON.array([.string("foo"), .string("bar")])
             let array = try json.convert(into: [String].self)
             #expect(array == ["foo", "bar"])
+        }
+
+    }
+
+    @Suite("ArraySlice Conformance Tests")
+    struct ArraySliceTests {
+
+        @Test("ArraySlice JSON Value")
+        func arraySliceJSONValue() {
+            let array = ["foo", "bar", "baz", "qux"]
+            let slice = array[1 ..< 3]
+            let json = slice.jsonValue
+            let converted = JSON(slice)
+            #expect(json == .array([.string("bar"), .string("baz")]))
+            #expect(converted == .array([.string("bar"), .string("baz")]))
+        }
+
+        @Test("Empty ArraySlice JSON Value")
+        func emptyArraySliceJSONValue() {
+            let array = ["foo", "bar"]
+            let slice = array[2...]
+            let json = slice.jsonValue
+            #expect(json == .array([]))
+        }
+
+        @Test("Nested ArraySlice JSON Value")
+        func nestedArraySliceJSONValue() {
+            let array = [[1, 2], [3, 4], [5, 6]]
+            let slice = [array[0][1...], array[2][..<1]][...]
+            let json = slice.jsonValue
+            #expect(json == .array([.array([2]), .array([5])]))
+        }
+
+        @Test("ArraySlice Convert")
+        func arraySliceConvert() throws {
+            let json = JSON.array([.string("foo"), .string("bar")])
+            let slice = try json.convert(into: ArraySlice<String>.self)
+            #expect(slice == ["foo", "bar"])
+            #expect(slice.startIndex == 0)
+        }
+
+        @Test("Empty ArraySlice Convert")
+        func emptyArraySliceConvert() throws {
+            let json = JSON.array([])
+            let slice = try json.convert(into: ArraySlice<String>.self)
+            #expect(slice.isEmpty)
+        }
+
+        @Test("Nested ArraySlice Convert")
+        func nestedArraySliceConvert() throws {
+            let json = JSON.array([.array([1, 2]), .array([]), .array([3])])
+            let slice = try json.convert(into: ArraySlice<ArraySlice<Int>>.self)
+            #expect(slice == [[1, 2], [], [3]])
+        }
+
+        @Test("ArraySlice Round Trip")
+        func arraySliceRoundTrip() throws {
+            let array = [0.5, 1.5, 2.5, 3.5]
+            let original = array.dropFirst()
+            let json = original.jsonValue
+            let decoded = try json.convert(into: ArraySlice<Double>.self)
+            #expect(decoded == [1.5, 2.5, 3.5])
+        }
+
+        @Test("ArraySlice Convert Fails For Non-Array JSON")
+        func arraySliceConvertNonArray() {
+            let json = JSON.string("foo")
+            #expect(throws: JSON.OperationError.illegalArrayConversion) {
+                _ = try json.convert(into: ArraySlice<String>.self)
+            }
+        }
+
+        @Test("ArraySlice Convert Fails For Mismatched Element Type")
+        func arraySliceConvertMismatchedElement() {
+            let json = JSON.array([1, .string("foo"), 3])
+            #expect(throws: JSON.OperationError.illegalNumberConversion) {
+                _ = try json.convert(into: ArraySlice<Int>.self)
+            }
+        }
+
+    }
+
+    @Suite("ContiguousArray Conformance Tests")
+    struct ContiguousArrayTests {
+
+        @Test("ContiguousArray JSON Value")
+        func contiguousArrayJSONValue() {
+            let array: ContiguousArray = ["foo", "bar"]
+            let json = array.jsonValue
+            let converted = JSON(array)
+            #expect(json == .array([.string("foo"), .string("bar")]))
+            #expect(converted == .array([.string("foo"), .string("bar")]))
+        }
+
+        @Test("Empty ContiguousArray JSON Value")
+        func emptyContiguousArrayJSONValue() {
+            let array = ContiguousArray<String>()
+            let json = array.jsonValue
+            #expect(json == .array([]))
+        }
+
+        @Test("Nested ContiguousArray JSON Value")
+        func nestedContiguousArrayJSONValue() {
+            let array: ContiguousArray<ContiguousArray<Int>> = [[1, 2], [], [3]]
+            let json = array.jsonValue
+            #expect(json == .array([.array([1, 2]), .array([]), .array([3])]))
+        }
+
+        @Test("ContiguousArray Convert")
+        func contiguousArrayConvert() throws {
+            let json = JSON.array([.string("foo"), .string("bar")])
+            let array = try json.convert(into: ContiguousArray<String>.self)
+            #expect(array == ["foo", "bar"])
+        }
+
+        @Test("Empty ContiguousArray Convert")
+        func emptyContiguousArrayConvert() throws {
+            let json = JSON.array([])
+            let array = try json.convert(into: ContiguousArray<String>.self)
+            #expect(array.isEmpty)
+        }
+
+        @Test("Nested ContiguousArray Convert")
+        func nestedContiguousArrayConvert() throws {
+            let json = JSON.array([.array([1, 2]), .array([]), .array([3])])
+            let array = try json.convert(into: ContiguousArray<ContiguousArray<Int>>.self)
+            #expect(array == [[1, 2], [], [3]])
+        }
+
+        @Test("ContiguousArray Round Trip")
+        func contiguousArrayRoundTrip() throws {
+            let original: ContiguousArray = [1.5, 2.5, 3.5]
+            let json = original.jsonValue
+            let decoded = try json.convert(into: ContiguousArray<Double>.self)
+            #expect(decoded == original)
+        }
+
+        @Test("ContiguousArray Convert Fails For Non-Array JSON")
+        func contiguousArrayConvertNonArray() {
+            let json = JSON.string("foo")
+            #expect(throws: JSON.OperationError.illegalArrayConversion) {
+                _ = try json.convert(into: ContiguousArray<String>.self)
+            }
+        }
+
+        @Test("ContiguousArray Convert Fails For Mismatched Element Type")
+        func contiguousArrayConvertMismatchedElement() {
+            let json = JSON.array([1, .string("foo"), 3])
+            #expect(throws: JSON.OperationError.illegalNumberConversion) {
+                _ = try json.convert(into: ContiguousArray<Int>.self)
+            }
         }
 
     }
@@ -638,6 +894,135 @@ struct JSONRepresentableTests {
 
     }
 
+    #if compiler(>=6.4)
+        @Suite("UniqueArray Conformance Tests")
+        struct UniqueArrayTests {
+
+            @available(anyAppleOS 27.0, *)
+            @Test("UniqueArray JSON Value")
+            func uniqueArrayJSONValue() {
+                let array = UniqueArray(copying: ["foo", "bar"])
+                let json = array.jsonValue
+                let converted = JSON(array)
+                #expect(json == .array([.string("foo"), .string("bar")]))
+                #expect(converted == .array([.string("foo"), .string("bar")]))
+            }
+
+            @available(anyAppleOS 27.0, *)
+            @Test("Empty UniqueArray JSON Value")
+            func emptyUniqueArrayJSONValue() {
+                let array = UniqueArray<String>()
+                let json = array.jsonValue
+                #expect(json == .array([]))
+            }
+
+            @available(anyAppleOS 27.0, *)
+            @Test("Nested UniqueArray JSON Value")
+            func nestedUniqueArrayJSONValue() {
+                var array = UniqueArray<UniqueArray<Int>>()
+                array.append(UniqueArray(copying: [1, 2]))
+                array.append(UniqueArray())
+                array.append(UniqueArray(copying: [3]))
+                let json = array.jsonValue
+                #expect(json == .array([.array([1, 2]), .array([]), .array([3])]))
+            }
+
+            @available(anyAppleOS 27.0, *)
+            @Test("UniqueArray Convert")
+            func uniqueArrayConvert() throws {
+                let json = JSON.array([.string("foo"), .string("bar")])
+                let array = try json.convert(into: UniqueArray<String>.self)
+                #expect(array.count == 2)
+                #expect(array[0] == "foo")
+                #expect(array[1] == "bar")
+            }
+
+            @available(anyAppleOS 27.0, *)
+            @Test("Empty UniqueArray Convert")
+            func emptyUniqueArrayConvert() throws {
+                let json = JSON.array([])
+                let array = try json.convert(into: UniqueArray<String>.self)
+                #expect(array.count == 0)
+            }
+
+            @available(anyAppleOS 27.0, *)
+            @Test("Nested UniqueArray Convert")
+            func nestedUniqueArrayConvert() throws {
+                let json = JSON.array([.array([1, 2]), .array([]), .array([3])])
+                let array = try json.convert(into: UniqueArray<UniqueArray<Int>>.self)
+                #expect(array.count == 3)
+                #expect(array[0].count == 2)
+                #expect(array[0][0] == 1)
+                #expect(array[0][1] == 2)
+                #expect(array[1].count == 0)
+                #expect(array[2].count == 1)
+                #expect(array[2][0] == 3)
+            }
+
+            @available(anyAppleOS 27.0, *)
+            @Test("UniqueArray Round Trip")
+            func uniqueArrayRoundTrip() throws {
+                let original = UniqueArray(copying: [1.5, 2.5, 3.5])
+                let json = original.jsonValue
+                let decoded = try json.convert(into: UniqueArray<Double>.self)
+                #expect(decoded.count == 3)
+                #expect(decoded[0] == 1.5)
+                #expect(decoded[1] == 2.5)
+                #expect(decoded[2] == 3.5)
+            }
+
+            @available(anyAppleOS 27.0, *)
+            @Test("UniqueArray Convert Fails For Non-Array JSON")
+            func uniqueArrayConvertNonArray() {
+                let json = JSON.string("foo")
+                #expect(throws: JSON.OperationError.illegalArrayConversion) {
+                    _ = try json.convert(into: UniqueArray<String>.self)
+                }
+            }
+
+            @available(anyAppleOS 27.0, *)
+            @Test("UniqueArray Convert Fails For Mismatched Element Type")
+            func uniqueArrayConvertMismatchedElement() {
+                let json = JSON.array([1, .string("foo"), 3])
+                #expect(throws: JSON.OperationError.illegalNumberConversion) {
+                    _ = try json.convert(into: UniqueArray<Int>.self)
+                }
+            }
+
+            @available(anyAppleOS 27.0, *)
+            @Test("Noncopyable UniqueArray JSON Value")
+            func noncopyableUniqueArrayJSONValue() {
+                var array = UniqueArray<NoncopyableValue>()
+                array.append(NoncopyableValue(raw: "foo"))
+                array.append(NoncopyableValue(raw: "bar"))
+                let json = array.jsonValue
+                let converted = JSON(array)
+                #expect(json == .array([.string("foo"), .string("bar")]))
+                #expect(converted == .array([.string("foo"), .string("bar")]))
+            }
+
+            @available(anyAppleOS 27.0, *)
+            @Test("Noncopyable UniqueArray Convert")
+            func noncopyableUniqueArrayConvert() throws {
+                let json = JSON.array([.string("foo"), .string("bar")])
+                let array = try json.convert(into: UniqueArray<NoncopyableValue>.self)
+                #expect(array.count == 2)
+                #expect(array[0].raw == "foo")
+                #expect(array[1].raw == "bar")
+            }
+
+            @available(anyAppleOS 27.0, *)
+            @Test("Noncopyable UniqueArray Convert Fails For Mismatched Element Type")
+            func noncopyableUniqueArrayConvertMismatchedElement() {
+                let json = JSON.array([.string("foo"), 2])
+                #expect(throws: JSON.OperationError.illegalStringConversion) {
+                    _ = try json.convert(into: UniqueArray<NoncopyableValue>.self)
+                }
+            }
+
+        }
+    #endif
+
     @Suite("Dictionary Conformance Tests")
     struct DictionaryTests {
 
@@ -836,6 +1221,126 @@ struct JSONRepresentableTests {
         #endif
 
     }
+
+    #if compiler(>=6.4)
+        @Suite("UniqueBox Conformance Tests")
+        struct UniqueBoxTests {
+
+            @available(anyAppleOS 27.0, *)
+            @Test("UniqueBox JSON Value")
+            func uniqueBoxJSONValue() {
+                let box = UniqueBox("foo")
+                let json = box.jsonValue
+                let converted = JSON(box)
+                #expect(json == .string("foo"))
+                #expect(converted == .string("foo"))
+            }
+
+            @available(anyAppleOS 27.0, *)
+            @Test("UniqueBox Convert")
+            func uniqueBoxConvert() throws {
+                let json = JSON.string("foo")
+                let box = try json.convert(into: UniqueBox<String>.self)
+                #expect(box.value == "foo")
+            }
+
+            @available(anyAppleOS 27.0, *)
+            @Test("Nested UniqueBox JSON Value")
+            func nestedUniqueBoxJSONValue() {
+                let box = UniqueBox(UniqueBox([1, 2]))
+                let json = box.jsonValue
+                #expect(json == .array([1, 2]))
+            }
+
+            @available(anyAppleOS 27.0, *)
+            @Test("Nested UniqueBox Convert")
+            func nestedUniqueBoxConvert() throws {
+                let json = JSON.array([1, 2])
+                let box = try json.convert(into: UniqueBox<UniqueBox<[Int]>>.self)
+                #expect(box.value.value == [1, 2])
+            }
+
+            @available(anyAppleOS 27.0, *)
+            @Test("UniqueBox Round Trip")
+            func uniqueBoxRoundTrip() throws {
+                let original = UniqueBox(["foo": 1.5, "bar": 2.5])
+                let json = original.jsonValue
+                let decoded = try json.convert(into: UniqueBox<[String: Double]>.self)
+                #expect(decoded.value == ["foo": 1.5, "bar": 2.5])
+            }
+
+            @available(anyAppleOS 27.0, *)
+            @Test("UniqueBox Convert Fails For Mismatched Type")
+            func uniqueBoxConvertMismatchedType() {
+                let json = JSON.string("foo")
+                #expect(throws: JSON.OperationError.illegalNumberConversion) {
+                    _ = try json.convert(into: UniqueBox<Int>.self)
+                }
+            }
+
+            @available(anyAppleOS 27.0, *)
+            @Test("Optional UniqueBox JSON Value")
+            func optionalUniqueBoxJSONValue() {
+                let some: UniqueBox<Int>? = UniqueBox(1)
+                let none: UniqueBox<Int>? = nil
+                let someJSON = some.jsonValue
+                let noneJSON = none.jsonValue
+                #expect(someJSON == 1)
+                #expect(noneJSON == .null)
+            }
+
+            @available(anyAppleOS 27.0, *)
+            @Test("Optional UniqueBox Convert")
+            func optionalUniqueBoxConvert() throws {
+                let some = try JSON.number(1).convert(into: UniqueBox<Int>?.self)
+                let none = try JSON.null.convert(into: UniqueBox<Int>?.self)
+                let someJSON = some.jsonValue
+                let isNone = none == nil
+                #expect(someJSON == 1)
+                #expect(isNone)
+            }
+
+            @available(anyAppleOS 27.0, *)
+            @Test("Noncopyable UniqueBox JSON Value")
+            func noncopyableUniqueBoxJSONValue() {
+                let box = UniqueBox(NoncopyableValue(raw: "foo"))
+                let json = box.jsonValue
+                let converted = JSON(box)
+                #expect(json == .string("foo"))
+                #expect(converted == .string("foo"))
+            }
+
+            @available(anyAppleOS 27.0, *)
+            @Test("Noncopyable UniqueBox Convert")
+            func noncopyableUniqueBoxConvert() throws {
+                let json = JSON.string("foo")
+                let box = try json.convert(into: UniqueBox<NoncopyableValue>.self)
+                #expect(box.value.raw == "foo")
+            }
+
+            @available(anyAppleOS 27.0, *)
+            @Test("Noncopyable UniqueBox Convert Fails For Mismatched Type")
+            func noncopyableUniqueBoxConvertMismatchedType() {
+                let json = JSON.number(1)
+                #expect(throws: JSON.OperationError.illegalStringConversion) {
+                    _ = try json.convert(into: UniqueBox<NoncopyableValue>.self)
+                }
+            }
+
+            @available(anyAppleOS 27.0, *)
+            @Test("Recursive UniqueBox Round Trip")
+            func recursiveUniqueBoxRoundTrip() throws {
+                let list = NoncopyableNode(value: 1, next: UniqueBox(NoncopyableNode(value: 2, next: nil)))
+                let json = list.jsonValue
+                #expect(json == ["value": 1, "next": ["value": 2, "next": nil]])
+                let decoded = try json.convert(into: NoncopyableNode.self)
+                let encoded = decoded.jsonValue
+                #expect(decoded.value == 1)
+                #expect(encoded == json)
+            }
+
+        }
+    #endif
 
     @Suite("Set Conformance Tests")
     struct SetTests {
@@ -1152,3 +1657,30 @@ struct NoncopyableValue: ~Copyable, JSONConvertible, JSONInitializable {
     }
 
 }
+
+#if compiler(>=6.4)
+    @available(anyAppleOS 27.0, *)
+    struct NoncopyableNode: ~Copyable, JSONConvertible, JSONInitializable {
+
+        init(value: Int, next: consuming UniqueBox<NoncopyableNode>?) {
+            self.value = value
+            self.next = next
+        }
+
+        init(json: JSON) throws {
+            let value: Int = try json.value(forSubscript: "value").convert()
+            let next: UniqueBox<NoncopyableNode>? = try json.value(forSubscript: "next").convert()
+            self.value = value
+            self.next = next
+        }
+
+        let value: Int
+
+        let next: UniqueBox<NoncopyableNode>?
+
+        var jsonValue: JSON {
+            ["value": JSON(value), "next": JSON(next)]
+        }
+
+    }
+#endif

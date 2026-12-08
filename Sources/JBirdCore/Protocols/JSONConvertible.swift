@@ -51,6 +51,24 @@ extension Array: JSONConvertible where Element: JSONConvertible {
 
 }
 
+@available(macOS 14.0, macCatalyst 17.0, iOS 17.0, watchOS 10.0, tvOS 17.0, visionOS 2.0, *)
+extension ArraySlice: JSONConvertible where Element: JSONConvertible {
+
+    public var jsonValue: JSON {
+        .array(map { element in JSON(element) })
+    }
+
+}
+
+@available(macOS 14.0, macCatalyst 17.0, iOS 17.0, watchOS 10.0, tvOS 17.0, visionOS 2.0, *)
+extension ContiguousArray: JSONConvertible where Element: JSONConvertible {
+
+    public var jsonValue: JSON {
+        .array(map { element in JSON(element) })
+    }
+
+}
+
 @available(macOS 26.0, macCatalyst 26.0, iOS 26.0, watchOS 26.0, tvOS 26.0, visionOS 26.0, *)
 extension InlineArray: JSONConvertible where Element: JSONConvertible & ~Copyable {
 
@@ -120,6 +138,37 @@ extension Set: JSONConvertible where Element: JSONConvertible {
 
         public var jsonValue: JSON {
             .string(String(copying: self))
+        }
+
+    }
+#endif
+
+@available(macOS 14.0, macCatalyst 17.0, iOS 17.0, watchOS 10.0, tvOS 17.0, visionOS 2.0, *)
+extension Span: JSONConvertible where Element: JSONConvertible & ~Copyable {
+
+    public var jsonValue: JSON {
+        .array(indices.map { index in JSON(self[index]) })
+    }
+
+}
+
+#if compiler(>=6.4)
+    @available(anyAppleOS 27.0, *)
+    extension UniqueArray: JSONConvertible where Element: JSONConvertible & ~Copyable {
+
+        public var jsonValue: JSON {
+            .array(indices.map { index in JSON(self[index]) })
+        }
+
+    }
+#endif
+
+#if compiler(>=6.4)
+    @available(anyAppleOS 27.0, *)
+    extension UniqueBox: JSONConvertible where Value: JSONConvertible & ~Copyable {
+
+        public var jsonValue: JSON {
+            JSON(value)
         }
 
     }
