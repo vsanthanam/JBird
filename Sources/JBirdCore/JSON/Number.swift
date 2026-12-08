@@ -238,7 +238,7 @@ extension JSON {
         ) {
             var description = description
             let number = description.withUTF8 { bytes in
-                Number(token: bytes)
+                unsafe Number(token: bytes)
             }
             if let number {
                 self = number
@@ -375,7 +375,7 @@ extension JSON {
             case let .text(text):
                 let negated = text.first == .minus ? Swift.Array(text.dropFirst()) : [.minus] + text
                 return negated.withUnsafeBufferPointer { bytes in
-                    Number(token: bytes).unsafelyUnwrapped
+                    unsafe Number(token: bytes).unsafelyUnwrapped
                 }
             }
         }
@@ -392,7 +392,7 @@ extension JSON {
                 let magnitude = decimal_to_double(significand, Int(exponent))
                 return isNegative ? -magnitude : magnitude
             case .text:
-                return exact.unsafelyUnwrapped.nearestDouble
+                return unsafe exact.unsafelyUnwrapped.nearestDouble
             }
         }
 

@@ -37,7 +37,7 @@ final class ObjectDecoder<Key>: KeyedDecodingContainerProtocol where Key: Coding
     ) {
         self.decoder = decoder
         self.object = object
-        if case .useDefaultKeys = JSON.Decoder.decodingStrategy.unsafelyUnwrapped.keyDecodingStrategy {
+        if case .useDefaultKeys = unsafe JSON.Decoder.decodingStrategy.unsafelyUnwrapped.keyDecodingStrategy {
             keyMapping = nil
         } else {
             var mapping: [String: JSON.Key] = [:]
@@ -376,7 +376,7 @@ final class ObjectDecoder<Key>: KeyedDecodingContainerProtocol where Key: Coding
         let value = try value(forKey: key)
         if type == JSON.Number.self,
            case let .number(number) = value {
-            return unsafeBitCast(
+            return unsafe unsafeBitCast(
                 number,
                 to: type
             )
@@ -391,25 +391,25 @@ final class ObjectDecoder<Key>: KeyedDecodingContainerProtocol where Key: Coding
         switch ObjectIdentifier(type) {
         case ObjectIdentifier(Date.self):
             let date = try JSON.Decoder.decodeDate(decoder: nestedDecoder)
-            return unsafeBitCast(
+            return unsafe unsafeBitCast(
                 date,
                 to: type
             )
         case ObjectIdentifier(Data.self):
             let data = try JSON.Decoder.decodeData(decoder: nestedDecoder)
-            return unsafeBitCast(
+            return unsafe unsafeBitCast(
                 data,
                 to: type
             )
         case ObjectIdentifier(URL.self):
             let url = try JSON.Decoder.decodeURL(decoder: nestedDecoder)
-            return unsafeBitCast(
+            return unsafe unsafeBitCast(
                 url,
                 to: type
             )
         case ObjectIdentifier(Decimal.self):
             let decimal = try JSON.Decoder.decodeDecimal(decoder: nestedDecoder)
-            return unsafeBitCast(
+            return unsafe unsafeBitCast(
                 decimal,
                 to: type
             )
@@ -484,7 +484,7 @@ final class ObjectDecoder<Key>: KeyedDecodingContainerProtocol where Key: Coding
     ) throws -> T? {
         switch ObjectIdentifier(type) {
         case ObjectIdentifier(String.self):
-            try unsafeBitCast(
+            try unsafe unsafeBitCast(
                 decode(
                     String.self,
                     forKey: key
@@ -492,7 +492,7 @@ final class ObjectDecoder<Key>: KeyedDecodingContainerProtocol where Key: Coding
                 to: type
             )
         case ObjectIdentifier(Int.self):
-            try unsafeBitCast(
+            try unsafe unsafeBitCast(
                 decode(
                     Int.self,
                     forKey: key
@@ -500,7 +500,7 @@ final class ObjectDecoder<Key>: KeyedDecodingContainerProtocol where Key: Coding
                 to: type
             )
         case ObjectIdentifier(Double.self):
-            try unsafeBitCast(
+            try unsafe unsafeBitCast(
                 decode(
                     Double.self,
                     forKey: key
@@ -508,7 +508,7 @@ final class ObjectDecoder<Key>: KeyedDecodingContainerProtocol where Key: Coding
                 to: type
             )
         case ObjectIdentifier(Bool.self):
-            try unsafeBitCast(
+            try unsafe unsafeBitCast(
                 decode(
                     Bool.self,
                     forKey: key
@@ -516,7 +516,7 @@ final class ObjectDecoder<Key>: KeyedDecodingContainerProtocol where Key: Coding
                 to: type
             )
         case ObjectIdentifier(Float.self):
-            try unsafeBitCast(
+            try unsafe unsafeBitCast(
                 decode(
                     Float.self,
                     forKey: key
@@ -524,7 +524,7 @@ final class ObjectDecoder<Key>: KeyedDecodingContainerProtocol where Key: Coding
                 to: type
             )
         case ObjectIdentifier(Int8.self):
-            try unsafeBitCast(
+            try unsafe unsafeBitCast(
                 decode(
                     Int8.self,
                     forKey: key
@@ -532,7 +532,7 @@ final class ObjectDecoder<Key>: KeyedDecodingContainerProtocol where Key: Coding
                 to: type
             )
         case ObjectIdentifier(Int16.self):
-            try unsafeBitCast(
+            try unsafe unsafeBitCast(
                 decode(
                     Int16.self,
                     forKey: key
@@ -540,7 +540,7 @@ final class ObjectDecoder<Key>: KeyedDecodingContainerProtocol where Key: Coding
                 to: type
             )
         case ObjectIdentifier(Int32.self):
-            try unsafeBitCast(
+            try unsafe unsafeBitCast(
                 decode(
                     Int32.self,
                     forKey: key
@@ -548,7 +548,7 @@ final class ObjectDecoder<Key>: KeyedDecodingContainerProtocol where Key: Coding
                 to: type
             )
         case ObjectIdentifier(Int64.self):
-            try unsafeBitCast(
+            try unsafe unsafeBitCast(
                 decode(
                     Int64.self,
                     forKey: key
@@ -556,7 +556,7 @@ final class ObjectDecoder<Key>: KeyedDecodingContainerProtocol where Key: Coding
                 to: type
             )
         case ObjectIdentifier(UInt.self):
-            try unsafeBitCast(
+            try unsafe unsafeBitCast(
                 decode(
                     UInt.self,
                     forKey: key
@@ -564,7 +564,7 @@ final class ObjectDecoder<Key>: KeyedDecodingContainerProtocol where Key: Coding
                 to: type
             )
         case ObjectIdentifier(UInt8.self):
-            try unsafeBitCast(
+            try unsafe unsafeBitCast(
                 decode(
                     UInt8.self,
                     forKey: key
@@ -572,7 +572,7 @@ final class ObjectDecoder<Key>: KeyedDecodingContainerProtocol where Key: Coding
                 to: type
             )
         case ObjectIdentifier(UInt16.self):
-            try unsafeBitCast(
+            try unsafe unsafeBitCast(
                 decode(
                     UInt16.self,
                     forKey: key
@@ -580,7 +580,7 @@ final class ObjectDecoder<Key>: KeyedDecodingContainerProtocol where Key: Coding
                 to: type
             )
         case ObjectIdentifier(UInt32.self):
-            try unsafeBitCast(
+            try unsafe unsafeBitCast(
                 decode(
                     UInt32.self,
                     forKey: key
@@ -588,7 +588,7 @@ final class ObjectDecoder<Key>: KeyedDecodingContainerProtocol where Key: Coding
                 to: type
             )
         case ObjectIdentifier(UInt64.self):
-            try unsafeBitCast(
+            try unsafe unsafeBitCast(
                 decode(
                     UInt64.self,
                     forKey: key

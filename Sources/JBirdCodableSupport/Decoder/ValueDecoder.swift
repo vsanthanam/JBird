@@ -302,7 +302,7 @@ struct ValueDecoder: SingleValueDecodingContainer {
     ) throws -> T where T: Decodable {
         if type == JSON.Number.self,
            case let .number(number) = value {
-            return unsafeBitCast(
+            return unsafe unsafeBitCast(
                 number,
                 to: type
             )
@@ -316,25 +316,25 @@ struct ValueDecoder: SingleValueDecodingContainer {
         )
         if type == Date.self {
             let date = try JSON.Decoder.decodeDate(decoder: decoder)
-            return unsafeBitCast(
+            return unsafe unsafeBitCast(
                 date,
                 to: type
             )
         } else if type == Data.self {
             let data = try JSON.Decoder.decodeData(decoder: decoder)
-            return unsafeBitCast(
+            return unsafe unsafeBitCast(
                 data,
                 to: type
             )
         } else if type == URL.self {
             let url = try JSON.Decoder.decodeURL(decoder: decoder)
-            return unsafeBitCast(
+            return unsafe unsafeBitCast(
                 url,
                 to: type
             )
         } else if type == Decimal.self {
             let decimal = try JSON.Decoder.decodeDecimal(decoder: decoder)
-            return unsafeBitCast(
+            return unsafe unsafeBitCast(
                 decimal,
                 to: type
             )

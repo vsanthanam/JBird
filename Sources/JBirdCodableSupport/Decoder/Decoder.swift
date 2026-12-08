@@ -195,7 +195,7 @@ extension JSON {
                 )
                 if type == JSON.Number.self,
                    case let .number(number) = json {
-                    return unsafeBitCast(
+                    return unsafe unsafeBitCast(
                         number,
                         to: type
                     )
@@ -206,25 +206,25 @@ extension JSON {
                 )
                 if type == Date.self {
                     let date = try Decoder.decodeDate(decoder: decoder)
-                    return unsafeBitCast(
+                    return unsafe unsafeBitCast(
                         date,
                         to: type
                     )
                 } else if type == Data.self {
                     let data = try Decoder.decodeData(decoder: decoder)
-                    return unsafeBitCast(
+                    return unsafe unsafeBitCast(
                         data,
                         to: type
                     )
                 } else if type == URL.self {
                     let url = try Decoder.decodeURL(decoder: decoder)
-                    return unsafeBitCast(
+                    return unsafe unsafeBitCast(
                         url,
                         to: type
                     )
                 } else if type == Decimal.self {
                     let decimal = try Decoder.decodeDecimal(decoder: decoder)
-                    return unsafeBitCast(
+                    return unsafe unsafeBitCast(
                         decimal,
                         to: type
                     )
@@ -324,7 +324,7 @@ extension JSON {
             path: [any CodingKey],
             key: JSON.Key
         ) -> any CodingKey {
-            switch decodingStrategy.unsafelyUnwrapped.keyDecodingStrategy {
+            switch unsafe decodingStrategy.unsafelyUnwrapped.keyDecodingStrategy {
             case .useDefaultKeys:
                 return ObjectCodingKey(key)
             case .convertFromSnakeCase:
@@ -339,7 +339,7 @@ extension JSON {
         static func decodeDate(
             decoder: any Swift.Decoder
         ) throws -> Date {
-            switch decodingStrategy.unsafelyUnwrapped.dateDecodingStrategy {
+            switch unsafe decodingStrategy.unsafelyUnwrapped.dateDecodingStrategy {
             case .deferredToDate:
                 return try Date(from: decoder)
             case .iso8601:
@@ -391,7 +391,7 @@ extension JSON {
         static func decodeData(
             decoder: any Swift.Decoder
         ) throws -> Data {
-            switch decodingStrategy.unsafelyUnwrapped.dataDecodingStrategy {
+            switch unsafe decodingStrategy.unsafelyUnwrapped.dataDecodingStrategy {
             case .base64:
                 let str = try String(from: decoder)
                 guard let data = Data(base64Encoded: str) else {
@@ -486,7 +486,7 @@ extension JSON {
 extension JSON {
 
     func decodeDouble() throws -> Double {
-        switch JSON.Decoder.decodingStrategy.unsafelyUnwrapped.nonConformingFloatDecodingStrategy {
+        switch unsafe JSON.Decoder.decodingStrategy.unsafelyUnwrapped.nonConformingFloatDecodingStrategy {
         case .throw:
             return try convert()
         case let .convertFromString(positiveInfinity, negativeInfinity, nan):
@@ -511,7 +511,7 @@ extension JSON {
     }
 
     func decodeFloat() throws -> Float {
-        switch JSON.Decoder.decodingStrategy.unsafelyUnwrapped.nonConformingFloatDecodingStrategy {
+        switch unsafe JSON.Decoder.decodingStrategy.unsafelyUnwrapped.nonConformingFloatDecodingStrategy {
         case .throw:
             return try convert()
         case let .convertFromString(positiveInfinity, negativeInfinity, nan):
