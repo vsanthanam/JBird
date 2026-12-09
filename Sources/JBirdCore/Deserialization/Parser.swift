@@ -513,13 +513,23 @@ extension JSON {
             guard count > 0 else {
                 return ""
             }
-            let string = String(unsafeUninitializedCapacity: count) { buffer in
-                unsafe UnsafeMutableRawPointer(buffer.baseAddress.unsafelyUnwrapped).copyMemory(
-                    from: bytes,
-                    byteCount: count
-                )
-                return count
-            }
+            #if compiler(>=6.4)
+                let string = String(unsafeUninitializedCapacity: count) { buffer in
+                    unsafe UnsafeMutableRawPointer(buffer.baseAddress.unsafelyUnwrapped).copyMemory(
+                        from: bytes,
+                        byteCount: count
+                    )
+                    return count
+                }
+            #else
+                let string = unsafe String(unsafeUninitializedCapacity: count) { buffer in
+                    unsafe UnsafeMutableRawPointer(buffer.baseAddress.unsafelyUnwrapped).copyMemory(
+                        from: bytes,
+                        byteCount: count
+                    )
+                    return count
+                }
+            #endif
             if seen & .highBits != 0,
                validateUTF8 {
                 try unsafe validate(
@@ -895,14 +905,25 @@ extension JSON {
                 }
                 if let shape = unsafe shape(matching: signature, ids, count) {
                     var object = shape.template
-                    shape.indices.withUnsafeBufferPointer { indices in
-                        unsafe fill_values(
-                            &object.values,
-                            indices,
-                            source,
-                            count
-                        )
-                    }
+                    #if compiler(>=6.4)
+                        shape.indices.withUnsafeBufferPointer { indices in
+                            unsafe fill_values(
+                                &object.values,
+                                indices,
+                                source,
+                                count
+                            )
+                        }
+                    #else
+                        unsafe shape.indices.withUnsafeBufferPointer { indices in
+                            unsafe fill_values(
+                                &object.values,
+                                indices,
+                                source,
+                                count
+                            )
+                        }
+                    #endif
                     push(.object(object))
                     return
                 }
@@ -984,21 +1005,39 @@ extension JSON {
             var index = Int(truncatingIfNeeded: signature >> 40) & mask
             while let shape = shapes[index] {
                 if shape.ids.count == count {
-                    let matches = shape.ids.withUnsafeBufferPointer { buffer in
-                        #if canImport(Darwin)
-                            unsafe memcmp(
-                                buffer.baseAddress,
-                                ids,
-                                count &* 4
-                            ) == 0
-                        #else
-                            unsafe memcmp(
-                                buffer.baseAddress.unsafelyUnwrapped,
-                                ids,
-                                count &* 4
-                            ) == 0
-                        #endif
-                    }
+                    #if compiler(>=6.4)
+                        let matches = shape.ids.withUnsafeBufferPointer { buffer in
+                            #if canImport(Darwin)
+                                unsafe memcmp(
+                                    buffer.baseAddress,
+                                    ids,
+                                    count &* 4
+                                ) == 0
+                            #else
+                                unsafe memcmp(
+                                    buffer.baseAddress.unsafelyUnwrapped,
+                                    ids,
+                                    count &* 4
+                                ) == 0
+                            #endif
+                        }
+                    #else
+                        let matches = unsafe shape.ids.withUnsafeBufferPointer { buffer in
+                            #if canImport(Darwin)
+                                unsafe memcmp(
+                                    buffer.baseAddress,
+                                    ids,
+                                    count &* 4
+                                ) == 0
+                            #else
+                                unsafe memcmp(
+                                    buffer.baseAddress.unsafelyUnwrapped,
+                                    ids,
+                                    count &* 4
+                                ) == 0
+                            #endif
+                        }
+                    #endif
                     if matches {
                         return shape
                     }

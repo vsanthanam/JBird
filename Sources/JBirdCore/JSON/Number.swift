@@ -374,9 +374,15 @@ extension JSON {
                 )
             case let .text(text):
                 let negated = text.first == .minus ? Swift.Array(text.dropFirst()) : [.minus] + text
-                return negated.withUnsafeBufferPointer { bytes in
-                    unsafe Number(token: bytes).unsafelyUnwrapped
-                }
+                #if compiler(>=6.4)
+                    return negated.withUnsafeBufferPointer { bytes in
+                        unsafe Number(token: bytes).unsafelyUnwrapped
+                    }
+                #else
+                    return unsafe negated.withUnsafeBufferPointer { bytes in
+                        unsafe Number(token: bytes).unsafelyUnwrapped
+                    }
+                #endif
             }
         }
 

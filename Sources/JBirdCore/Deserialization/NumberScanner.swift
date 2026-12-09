@@ -276,12 +276,21 @@ extension JSON.Number {
                 )
             }
         case let .text(text):
-            return text.withUnsafeBufferPointer { bytes in
-                unsafe Exact(
-                    lexeme: JSON.Number.lexeme(of: bytes).unsafelyUnwrapped,
-                    bytes: bytes
-                )
-            }
+            #if compiler(>=6.4)
+                return text.withUnsafeBufferPointer { bytes in
+                    unsafe Exact(
+                        lexeme: JSON.Number.lexeme(of: bytes).unsafelyUnwrapped,
+                        bytes: bytes
+                    )
+                }
+            #else
+                return unsafe text.withUnsafeBufferPointer { bytes in
+                    unsafe Exact(
+                        lexeme: JSON.Number.lexeme(of: bytes).unsafelyUnwrapped,
+                        bytes: bytes
+                    )
+                }
+            #endif
         }
     }
 
