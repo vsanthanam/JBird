@@ -67,7 +67,11 @@ struct NumberTests {
         @Test("Nonescapable Convertible Initializer")
         func nonescapableConvertibleInitializer() {
             let bytes: [UInt8] = [1, 2, 3]
-            let span = bytes.span.bytes
+            #if compiler(>=6.3)
+                let span = unsafe bytes.span.bytes
+            #else
+                let span = bytes.span.bytes
+            #endif
             let number = JSON.Number(span)
             let json = JSON(span)
             #expect(number == .init(.int(3)))
@@ -993,7 +997,8 @@ struct NumberTests {
                 }
                 let number = JSON.Number(float)
                 #expect(number.description == float.description, "\(float)")
-                #expect(number == JSON.Number(Double(float.description).unsafelyUnwrapped), "\(float)")
+                let rt = try #require(Double(float.description))
+                #expect(number == JSON.Number(rt), "\(float)")
                 #expect(try number.convert(into: Float.self).bitPattern == float.bitPattern, "\(float)")
                 let reparsed = try JSON(jsonString: JSON.string(from: .number(number))).numberValue
                 #expect(try reparsed.convert(into: Float.self).bitPattern == float.bitPattern, "\(float)")
@@ -1011,8 +1016,10 @@ struct NumberTests {
             #expect(try JSON.Number(whole).convert(into: Decimal.self) == whole)
             #expect(JSON.Number(Decimal(42)).description == "42")
             #expect(JSON.Number(Decimal(42)).isInteger)
-            #expect(JSON.Number(Decimal(string: "3.5").unsafelyUnwrapped).description == "3.5")
-            #expect(JSON.Number(Decimal(string: "-1.50").unsafelyUnwrapped) == JSON.Number(-1.5))
+            let positive = try #require(Decimal(string: "3.5"))
+            #expect(JSON.Number(positive).description == "3.5")
+            let negative = try #require(Decimal(string: "-1.50"))
+            #expect(JSON.Number(negative) == JSON.Number(-1.5))
             #expect(JSON.Number(Decimal.nan).isNaN)
             #expect(try JSON.Number.nan.convert(into: Decimal.self).isNaN)
             #expect(try JSON.Number(0.1).convert(into: Decimal.self) == #require(Decimal(string: "0.1")))

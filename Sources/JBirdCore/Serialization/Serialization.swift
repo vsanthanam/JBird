@@ -210,7 +210,7 @@ extension JSON {
                 }
 
                 let indices = realArray.indices
-                let last = indices.last.unsafelyUnwrapped
+                let last = unsafe indices.last.unsafelyUnwrapped
                 for index in indices {
                     let value = realArray[index]
                     if index == last {
@@ -267,10 +267,10 @@ extension JSON {
                 }
                 let keys = options.contains(.sortedKeys) ? Swift.Array(usableObject.keys.sorted()) : Swift.Array(usableObject.keys)
                 let indices = keys.indices
-                let last = indices.last.unsafelyUnwrapped
+                let last = unsafe indices.last.unsafelyUnwrapped
                 for index in indices {
                     let key = keys[index]
-                    let value = usableObject[key].unsafelyUnwrapped
+                    let value = unsafe usableObject[key].unsafelyUnwrapped
                     if index == last {
                         if let level {
                             serializeIndentation(level: level + 1, into: &bytes)
@@ -523,7 +523,7 @@ extension JSON {
             case 0x09:
                 bytes.append(contentsOf: "\\t".utf8)
             case 0x00...0x1F:
-                let hex = String(format: "\\u%04X", scalar.value)
+                let hex = unsafe String(format: "\\u%04X", scalar.value)
                 bytes.append(contentsOf: hex.utf8)
             case 0x22:
                 bytes.append(contentsOf: "\\\"".utf8)
@@ -539,7 +539,7 @@ extension JSON {
                 bytes.append(UInt8(scalar.value))
             case 0x80...0xFFFF:
                 if options.contains(.escapeNonASCII) {
-                    let hex = String(format: "\\u%04X", scalar.value)
+                    let hex = unsafe String(format: "\\u%04X", scalar.value)
                     bytes.append(contentsOf: hex.utf8)
                 } else {
                     bytes.append(contentsOf: String(scalar).utf8)
@@ -549,7 +549,7 @@ extension JSON {
                     let codepoint = scalar.value - 0x10000
                     let high = 0xD800 + (codepoint >> 10)
                     let low = 0xDC00 + (codepoint & 0x3FF)
-                    bytes.append(contentsOf: String(format: "\\u%04X\\u%04X", high, low).utf8)
+                    bytes.append(contentsOf: unsafe String(format: "\\u%04X\\u%04X", high, low).utf8)
                 } else {
                     bytes.append(contentsOf: String(scalar).utf8)
                 }

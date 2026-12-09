@@ -160,7 +160,7 @@ private func deinitializeMutex<Value>(
     _ value: consuming sending Value
 ) {
     let pointer = UnsafeMutablePointer<Mutex<Value>>.allocate(capacity: 1)
-    pointer.initialize(to: Mutex(value))
-    pointer.deinitialize(count: 1)
-    pointer.deallocate()
+    unsafe pointer.initialize(to: Mutex(value))
+    unsafe pointer.deinitialize(count: 1)
+    unsafe pointer.deallocate()
 }

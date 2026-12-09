@@ -62,11 +62,11 @@ extension JSON.Number {
         ) {
             var digits = [UInt8]()
             digits.reserveCapacity(lexeme.integer.count + lexeme.fraction.count)
-            for index in lexeme.integer where !digits.isEmpty || bytes[index] != .digitZero {
-                digits.append(bytes[index])
+            for index in lexeme.integer where unsafe !digits.isEmpty || bytes[index] != .digitZero {
+                unsafe digits.append(bytes[index])
             }
-            for index in lexeme.fraction where !digits.isEmpty || bytes[index] != .digitZero {
-                digits.append(bytes[index])
+            for index in lexeme.fraction where unsafe !digits.isEmpty || bytes[index] != .digitZero {
+                unsafe digits.append(bytes[index])
             }
             var exponent = lexeme.exponent - Int64(lexeme.fraction.count)
             while digits.last == .digitZero {
@@ -195,11 +195,11 @@ extension JSON.Number {
     init?(
         token bytes: UnsafeBufferPointer<UInt8>
     ) {
-        guard let lexeme = JSON.Number.lexeme(of: bytes) else {
+        guard let lexeme = unsafe JSON.Number.lexeme(of: bytes) else {
             return nil
         }
         if lexeme.isInteger {
-            if let magnitude = UInt64(digits: bytes[lexeme.integer]) {
+            if let magnitude = unsafe UInt64(digits: bytes[lexeme.integer]) {
                 if !lexeme.isNegative {
                     self.init(magnitude <= Int64.max.magnitude ? .int(Int64(magnitude)) : .uint(magnitude))
                     return
@@ -218,7 +218,7 @@ extension JSON.Number {
                     dropped = true
                     break
                 }
-                significand = significand &* 10 &+ UInt64(bytes[index] &- .digitZero)
+                significand = unsafe significand &* 10 &+ UInt64(bytes[index] &- .digitZero)
             }
             if !dropped,
                let exponent = Int32(exactly: lexeme.exponent - Int64(lexeme.fraction.count)) {
@@ -232,17 +232,29 @@ extension JSON.Number {
                 return
             }
         }
-        self.init(.text(Swift.Array(bytes)))
+        unsafe self.init(.text(Swift.Array(bytes)))
     }
 
     var exact: Exact? {
         switch storage {
         case let .int(value):
-            return Exact(isNegative: value < 0, magnitude: value.magnitude, exponent: 0)
+            return Exact(
+                isNegative: value < 0,
+                magnitude: value.magnitude,
+                exponent: 0
+            )
         case let .uint(value):
-            return Exact(isNegative: false, magnitude: value, exponent: 0)
+            return Exact(
+                isNegative: false,
+                magnitude: value,
+                exponent: 0
+            )
         case let .decimal(significand, exponent, isNegative):
-            return Exact(isNegative: isNegative, magnitude: significand, exponent: Int64(exponent))
+            return Exact(
+                isNegative: isNegative,
+                magnitude: significand,
+                exponent: Int64(exponent)
+            )
         case let .double(value):
             guard value.isFinite else {
                 return nil
@@ -250,16 +262,35 @@ extension JSON.Number {
             let magnitude = value.magnitude
             if magnitude < 9_007_199_254_740_992,
                magnitude.rounded(.towardZero) == magnitude {
-                return Exact(isNegative: value.sign == .minus, magnitude: UInt64(magnitude), exponent: 0)
+                return Exact(
+                    isNegative: value.sign == .minus,
+                    magnitude: UInt64(magnitude),
+                    exponent: 0
+                )
             }
             var text = value.description
             return text.withUTF8 { bytes in
-                Exact(lexeme: JSON.Number.lexeme(of: bytes).unsafelyUnwrapped, bytes: bytes)
+                unsafe Exact(
+                    lexeme: JSON.Number.lexeme(of: bytes).unsafelyUnwrapped,
+                    bytes: bytes
+                )
             }
         case let .text(text):
-            return text.withUnsafeBufferPointer { bytes in
-                Exact(lexeme: JSON.Number.lexeme(of: bytes).unsafelyUnwrapped, bytes: bytes)
-            }
+            #if compiler(>=6.4)
+                return text.withUnsafeBufferPointer { bytes in
+                    unsafe Exact(
+                        lexeme: JSON.Number.lexeme(of: bytes).unsafelyUnwrapped,
+                        bytes: bytes
+                    )
+                }
+            #else
+                return unsafe text.withUnsafeBufferPointer { bytes in
+                    unsafe Exact(
+                        lexeme: JSON.Number.lexeme(of: bytes).unsafelyUnwrapped,
+                        bytes: bytes
+                    )
+                }
+            #endif
         }
     }
 
@@ -270,24 +301,24 @@ extension JSON.Number {
         var index = 0
         var isNegative = false
         if index < count,
-           bytes[index] == .minus {
+           unsafe bytes[index] == .minus {
             isNegative = true
             index += 1
         }
         let integerStart = index
         guard index < count,
-              bytes[index] &- .digitZero <= 9 else {
+              unsafe bytes[index] &- .digitZero <= 9 else {
             return nil
         }
-        if bytes[index] == .digitZero {
+        if unsafe bytes[index] == .digitZero {
             index += 1
             if index < count,
-               bytes[index] &- .digitZero <= 9 {
+               unsafe bytes[index] &- .digitZero <= 9 {
                 return nil
             }
         } else {
             while index < count,
-                  bytes[index] &- .digitZero <= 9 {
+                  unsafe bytes[index] &- .digitZero <= 9 {
                 index += 1
             }
         }
@@ -295,12 +326,12 @@ extension JSON.Number {
         var fraction = index..<index
         var isInteger = true
         if index < count,
-           bytes[index] == .decimalPoint {
+           unsafe bytes[index] == .decimalPoint {
             isInteger = false
             index += 1
             let fractionStart = index
             while index < count,
-                  bytes[index] &- .digitZero <= 9 {
+                  unsafe bytes[index] &- .digitZero <= 9 {
                 index += 1
             }
             guard index > fractionStart else {
@@ -310,18 +341,18 @@ extension JSON.Number {
         }
         var exponent: Int64 = 0
         if index < count,
-           bytes[index] | .lowercaseBit == .lowercaseE {
+           unsafe bytes[index] | .lowercaseBit == .lowercaseE {
             isInteger = false
             index += 1
             var exponentIsNegative = false
             if index < count,
-               bytes[index] == .plus || bytes[index] == .minus {
-                exponentIsNegative = bytes[index] == .minus
+               unsafe bytes[index] == .plus || bytes[index] == .minus {
+                exponentIsNegative = unsafe bytes[index] == .minus
                 index += 1
             }
             let exponentStart = index
             while index < count {
-                let digit = bytes[index] &- .digitZero
+                let digit = unsafe bytes[index] &- .digitZero
                 guard digit <= 9 else {
                     break
                 }
