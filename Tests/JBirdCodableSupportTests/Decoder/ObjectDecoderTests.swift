@@ -390,4 +390,77 @@ struct ObjectDecoderTests {
         }
     }
 
+    @Suite("Decode Keyed Arrays")
+    struct DecodeKeyedArrays {
+
+        struct Arrays<Element>: Codable, Equatable where Element: Codable & Equatable {
+            let values: [Element]
+            let optional: [Element]?
+        }
+
+        static func expectParity<Element>(
+            _ values: [Element],
+            sourceLocation: SourceLocation = #_sourceLocation
+        ) throws where Element: Codable & Equatable {
+            let value = Arrays(values: values, optional: values)
+            let data = try JSONEncoder().encode(value)
+            let foundation = try JSONDecoder().decode(Arrays<Element>.self, from: data)
+            let jbird = try JSON.Decoder().decode(Arrays<Element>.self, from: data)
+            #expect(foundation == jbird, sourceLocation: sourceLocation)
+            #expect(jbird == value, sourceLocation: sourceLocation)
+        }
+
+        @Test("Keyed Strings")
+        func keyedStrings() throws {
+            try DecodeKeyedArrays.expectParity(["foo", "", "bar\n\"baz\"", "🐦"])
+        }
+
+        @Test("Keyed Bools")
+        func keyedBools() throws {
+            try DecodeKeyedArrays.expectParity([true, false, true])
+        }
+
+        @Test("Keyed Floating Point Values")
+        func keyedFloatingPointValues() throws {
+            try DecodeKeyedArrays.expectParity([3.14159, -0.1234, 0, 1e100, 5e-324] as [Double])
+            try DecodeKeyedArrays.expectParity([1.5, -2.25, 0, 16_777_216] as [Float])
+        }
+
+        @Test("Keyed Integers")
+        func keyedIntegers() throws {
+            try DecodeKeyedArrays.expectParity([Int.min, -1, 0, 1, Int.max])
+            try DecodeKeyedArrays.expectParity([Int8.min, -1, 0, 1, Int8.max])
+            try DecodeKeyedArrays.expectParity([Int16.min, -1, 0, 1, Int16.max])
+            try DecodeKeyedArrays.expectParity([Int32.min, -1, 0, 1, Int32.max])
+            try DecodeKeyedArrays.expectParity([Int64.min, -1, 0, 1, Int64.max])
+            try DecodeKeyedArrays.expectParity([UInt.min, 1, UInt.max])
+            try DecodeKeyedArrays.expectParity([UInt8.min, 1, UInt8.max])
+            try DecodeKeyedArrays.expectParity([UInt16.min, 1, UInt16.max])
+            try DecodeKeyedArrays.expectParity([UInt32.min, 1, UInt32.max])
+            try DecodeKeyedArrays.expectParity([UInt64.min, 1, UInt64.max])
+        }
+
+        @Test("Keyed Optional Arrays")
+        func keyedOptionalArrays() throws {
+            let missing = Data(#"{"values": [1, 2]}"#.utf8)
+            let null = Data(#"{"values": [1, 2], "optional": null}"#.utf8)
+            let present = Data(#"{"values": [1, 2], "optional": [3]}"#.utf8)
+            #expect(try JSON.Decoder().decode(Arrays<Int>.self, from: missing) == Arrays(values: [1, 2], optional: nil))
+            #expect(try JSON.Decoder().decode(Arrays<Int>.self, from: null) == Arrays(values: [1, 2], optional: nil))
+            #expect(try JSON.Decoder().decode(Arrays<Int>.self, from: present) == Arrays(values: [1, 2], optional: [3]))
+        }
+
+        @Test("Keyed Mismatched Element")
+        func keyedMismatchedElement() throws {
+            do {
+                _ = try JSON.Decoder().decode(Arrays<Int>.self, from: Data(#"{"values": [1, "two"]}"#.utf8))
+                Issue.record("A string decoded as a keyed Int")
+            } catch let DecodingError.typeMismatch(_, context) {
+                #expect(context.codingPath.map(\.stringValue) == ["values", "1"])
+                #expect(context.codingPath.map(\.intValue) == [nil, 1])
+            }
+        }
+
+    }
+
 }

@@ -193,43 +193,12 @@ extension JSON {
                     for: data,
                     options: [.fragmentsAllowed, .allowByteOrderMark]
                 )
-                if type == JSON.Number.self,
-                   case let .number(number) = json {
-                    return unsafeBitCast(
-                        number,
-                        to: type
+                return try json.decodePrimitive(type) {
+                    let decoder = InternalDecoder.root(
+                        for: json,
+                        userInfo: userInfo
                     )
-                }
-                let decoder = InternalDecoder.root(
-                    for: json,
-                    userInfo: userInfo
-                )
-                if type == Date.self {
-                    let date = try Decoder.decodeDate(decoder: decoder)
-                    return unsafeBitCast(
-                        date,
-                        to: type
-                    )
-                } else if type == Data.self {
-                    let data = try Decoder.decodeData(decoder: decoder)
-                    return unsafeBitCast(
-                        data,
-                        to: type
-                    )
-                } else if type == URL.self {
-                    let url = try Decoder.decodeURL(decoder: decoder)
-                    return unsafeBitCast(
-                        url,
-                        to: type
-                    )
-                } else if type == Decimal.self {
-                    let decimal = try Decoder.decodeDecimal(decoder: decoder)
-                    return unsafeBitCast(
-                        decimal,
-                        to: type
-                    )
-                } else {
-                    return try T(from: decoder)
+                    return try decoder.decode(type)
                 }
             }
         }

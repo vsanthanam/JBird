@@ -389,4 +389,36 @@ struct ValueDecoderTests {
         #expect(foundation == jbird)
     }
 
+    @Test("Decode Single Value Scalars")
+    func decodeSingleValueScalars() throws {
+        let decoder = JSON.Decoder()
+        #expect(try decoder.decode(SingleValue<String>.self, from: Data(#""foo""#.utf8)) == SingleValue(value: "foo"))
+        #expect(try decoder.decode(SingleValue<Bool>.self, from: Data("true".utf8)) == SingleValue(value: true))
+        #expect(try decoder.decode(SingleValue<Int>.self, from: Data("-12".utf8)) == SingleValue(value: -12))
+        #expect(try decoder.decode(SingleValue<UInt8>.self, from: Data("255".utf8)) == SingleValue(value: 255))
+        #expect(try decoder.decode(SingleValue<Double>.self, from: Data("1.5".utf8)) == SingleValue(value: 1.5))
+        #expect(try decoder.decode(SingleValue<JSON.Number>.self, from: Data("1.5".utf8)) == SingleValue(value: 1.5))
+        #expect(throws: DecodingError.self) {
+            try decoder.decode(SingleValue<Int>.self, from: Data(#""foo""#.utf8))
+        }
+        #expect(throws: DecodingError.self) {
+            try decoder.decode(SingleValue<UInt8>.self, from: Data("256".utf8))
+        }
+    }
+
+    @Test("Decode Single Value Array")
+    func decodeSingleValueArray() throws {
+        let value = SingleValue(value: [1, 2, 3])
+        let data = try JSONEncoder().encode(value)
+        let foundation = try JSONDecoder().decode(SingleValue<[Int]>.self, from: data)
+        let jbird = try JSON.Decoder().decode(SingleValue<[Int]>.self, from: data)
+        #expect(foundation == jbird)
+        do {
+            _ = try JSON.Decoder().decode(SingleValue<[Int]>.self, from: Data(#"[1, 2, "three"]"#.utf8))
+            Issue.record("A string decoded as a single value Int")
+        } catch let DecodingError.typeMismatch(_, context) {
+            #expect(context.codingPath.map(\.intValue) == [2])
+        }
+    }
+
 }
