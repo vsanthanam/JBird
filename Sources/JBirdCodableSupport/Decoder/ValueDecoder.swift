@@ -300,53 +300,15 @@ struct ValueDecoder: SingleValueDecodingContainer {
     func decode<T>(
         _ type: T.Type
     ) throws -> T where T: Decodable {
-        if type == JSON.Number.self,
-           case let .number(number) = value {
-            return unsafeBitCast(
-                number,
-                to: type
+        try value.decodePrimitive(type) {
+            let nestedDecoder = InternalDecoder(
+                storage: decoder.storage,
+                value: value,
+                codingPath: codingPath,
+                userInfo: decoder.userInfo,
+                parent: decoder
             )
-        }
-        if case let .array(array) = value,
-           let primitives = JSON.decodeArrayPrimitives(
-               type,
-               from: array
-           ) {
-            return primitives
-        }
-        let nestedDecoder = InternalDecoder(
-            storage: decoder.storage,
-            value: value,
-            codingPath: codingPath,
-            userInfo: decoder.userInfo,
-            parent: decoder
-        )
-        if type == Date.self {
-            let date = try JSON.Decoder.decodeDate(decoder: decoder)
-            return unsafeBitCast(
-                date,
-                to: type
-            )
-        } else if type == Data.self {
-            let data = try JSON.Decoder.decodeData(decoder: decoder)
-            return unsafeBitCast(
-                data,
-                to: type
-            )
-        } else if type == URL.self {
-            let url = try JSON.Decoder.decodeURL(decoder: decoder)
-            return unsafeBitCast(
-                url,
-                to: type
-            )
-        } else if type == Decimal.self {
-            let decimal = try JSON.Decoder.decodeDecimal(decoder: decoder)
-            return unsafeBitCast(
-                decimal,
-                to: type
-            )
-        } else {
-            return try T(from: nestedDecoder)
+            return try nestedDecoder.decode(type)
         }
     }
 

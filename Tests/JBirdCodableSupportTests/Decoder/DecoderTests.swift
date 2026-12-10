@@ -266,6 +266,32 @@ struct DecoderTests {
                 #expect(jbird[0].isNaN)
             }
 
+            @Test("Decode Floats Unkeyed")
+            func decodeFloatsUnkeyed() throws {
+                let foundationDecoder = JSONDecoder()
+                foundationDecoder.nonConformingFloatDecodingStrategy = .convertFromString(positiveInfinity: "Infinity", negativeInfinity: "-Infinity", nan: "NaN")
+                let jbirdDecoder = JSON.Decoder()
+                jbirdDecoder.nonConformingFloatDecodingStrategy = .convertFromString(positiveInfinity: "Infinity", negativeInfinity: "-Infinity", nan: "NaN")
+                let serialized = Data(#"[1.5, "Infinity", "-Infinity", "NaN"]"#.utf8)
+                let foundation = try foundationDecoder.decode([Float].self, from: serialized)
+                let jbird = try jbirdDecoder.decode([Float].self, from: serialized)
+                #expect(foundation.dropLast() == jbird.dropLast())
+                #expect(foundation[3].isNaN)
+                #expect(jbird[3].isNaN)
+            }
+
+            @Test("Decode Nested Unkeyed")
+            func decodeNestedUnkeyed() throws {
+                let foundationDecoder = JSONDecoder()
+                foundationDecoder.nonConformingFloatDecodingStrategy = .convertFromString(positiveInfinity: "Infinity", negativeInfinity: "-Infinity", nan: "NaN")
+                let jbirdDecoder = JSON.Decoder()
+                jbirdDecoder.nonConformingFloatDecodingStrategy = .convertFromString(positiveInfinity: "Infinity", negativeInfinity: "-Infinity", nan: "NaN")
+                let serialized = Data(#"{"value": [1.5, "Infinity", "-Infinity"]}"#.utf8)
+                let foundation = try foundationDecoder.decode(KeyedValue<[Double]>.self, from: serialized)
+                let jbird = try jbirdDecoder.decode(KeyedValue<[Double]>.self, from: serialized)
+                #expect(foundation == jbird)
+            }
+
             @Test("Decode Infinity Keyed")
             func decodeInfinityKeyed() throws {
                 let foundationDecoder = JSONDecoder()
@@ -298,6 +324,39 @@ struct DecoderTests {
                 #expect(foundationDouble.isNaN)
                 #expect(jbirdDouble.isNaN)
                 #expect(foundation["bar"] == jbird["bar"])
+            }
+
+        }
+
+        @Suite("Throw Strategy")
+        struct ThrowStrategy {
+
+            @Test("Decode Infinity Unkeyed")
+            func decodeInfinityUnkeyed() throws {
+                let serialized = Data(#"[1.5, "Infinity"]"#.utf8)
+                #expect(throws: DecodingError.self) {
+                    try JSONDecoder().decode([Double].self, from: serialized)
+                }
+                do {
+                    _ = try JSON.Decoder().decode([Double].self, from: serialized)
+                    Issue.record("A string decoded as a Double")
+                } catch let DecodingError.typeMismatch(_, context) {
+                    #expect(context.codingPath.map(\.intValue) == [1])
+                }
+            }
+
+            @Test("Decode NaN Unkeyed")
+            func decodeNanUnkeyed() throws {
+                let serialized = Data(#"[1.5, 2.5, "NaN"]"#.utf8)
+                #expect(throws: DecodingError.self) {
+                    try JSONDecoder().decode([Float].self, from: serialized)
+                }
+                do {
+                    _ = try JSON.Decoder().decode([Float].self, from: serialized)
+                    Issue.record("A string decoded as a Float")
+                } catch let DecodingError.typeMismatch(_, context) {
+                    #expect(context.codingPath.map(\.intValue) == [2])
+                }
             }
 
         }

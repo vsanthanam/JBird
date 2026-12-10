@@ -623,6 +623,152 @@ struct ArrayDecoderTests {
 
     }
 
+    @Suite("Decode Standard Library Arrays")
+    struct DecodeStandardLibraryArrays {
+
+        static func expectParity<Element>(
+            _ value: [Element],
+            sourceLocation: SourceLocation = #_sourceLocation
+        ) throws where Element: Codable & Equatable {
+            let data = try JSONEncoder().encode(value)
+            let foundation = try JSONDecoder().decode([Element].self, from: data)
+            let jbird = try JSON.Decoder().decode([Element].self, from: data)
+            #expect(foundation == jbird, sourceLocation: sourceLocation)
+            #expect(jbird == value, sourceLocation: sourceLocation)
+            let nested = [value, [], value]
+            let nestedData = try JSONEncoder().encode(nested)
+            let nestedFoundation = try JSONDecoder().decode([[Element]].self, from: nestedData)
+            let nestedJBird = try JSON.Decoder().decode([[Element]].self, from: nestedData)
+            #expect(nestedFoundation == nestedJBird, sourceLocation: sourceLocation)
+            #expect(nestedJBird == nested, sourceLocation: sourceLocation)
+        }
+
+        static func expectContainerError<Element>(
+            decoding type: Element.Type,
+            from payload: String,
+            sourceLocation: SourceLocation = #_sourceLocation
+        ) where Element: Codable & Equatable {
+            let data = Data(payload.utf8)
+            let array = #expect(throws: DecodingError.self, sourceLocation: sourceLocation) {
+                try JSON.Decoder().decode([Element].self, from: data)
+            }
+            let container = #expect(throws: DecodingError.self, sourceLocation: sourceLocation) {
+                try JSON.Decoder().decode(Values<Element>.self, from: data)
+            }
+            #expect(array.map(String.init(describing:)) == container.map(String.init(describing:)), sourceLocation: sourceLocation)
+        }
+
+        @Test("Decode Strings")
+        func decodeStrings() throws {
+            try DecodeStandardLibraryArrays.expectParity(["foo", "", "bar\n\"baz\"", "🐦"])
+        }
+
+        @Test("Decode Bools")
+        func decodeBools() throws {
+            try DecodeStandardLibraryArrays.expectParity([true, false, true])
+        }
+
+        @Test("Decode Floating Point Values")
+        func decodeFloatingPointValues() throws {
+            try DecodeStandardLibraryArrays.expectParity([3.14159, -0.1234, 0, 1e100, 5e-324] as [Double])
+            try DecodeStandardLibraryArrays.expectParity([1.5, -2.25, 0, 16_777_216] as [Float])
+        }
+
+        @Test("Decode Signed Integers")
+        func decodeSignedIntegers() throws {
+            try DecodeStandardLibraryArrays.expectParity([Int.min, -1, 0, 1, Int.max])
+            try DecodeStandardLibraryArrays.expectParity([Int8.min, -1, 0, 1, Int8.max])
+            try DecodeStandardLibraryArrays.expectParity([Int16.min, -1, 0, 1, Int16.max])
+            try DecodeStandardLibraryArrays.expectParity([Int32.min, -1, 0, 1, Int32.max])
+            try DecodeStandardLibraryArrays.expectParity([Int64.min, -1, 0, 1, Int64.max])
+        }
+
+        @Test("Decode Unsigned Integers")
+        func decodeUnsignedIntegers() throws {
+            try DecodeStandardLibraryArrays.expectParity([UInt.min, 1, UInt.max])
+            try DecodeStandardLibraryArrays.expectParity([UInt8.min, 1, UInt8.max])
+            try DecodeStandardLibraryArrays.expectParity([UInt16.min, 1, UInt16.max])
+            try DecodeStandardLibraryArrays.expectParity([UInt32.min, 1, UInt32.max])
+            try DecodeStandardLibraryArrays.expectParity([UInt64.min, 1, UInt64.max])
+        }
+
+        @Test("Decode Empty Arrays")
+        func decodeEmptyArrays() throws {
+            try DecodeStandardLibraryArrays.expectParity([String]())
+            try DecodeStandardLibraryArrays.expectParity([Int]())
+            try DecodeStandardLibraryArrays.expectParity([Double]())
+            try DecodeStandardLibraryArrays.expectParity([Bool]())
+        }
+
+        @Test("Decode Large Array")
+        func decodeLargeArray() throws {
+            try DecodeStandardLibraryArrays.expectParity(Array(-5000 ... 5000))
+        }
+
+        @Test("Decode Integers As Floating Point Values")
+        func decodeIntegersAsFloatingPointValues() throws {
+            let data = Data("[1, -2, 3]".utf8)
+            let foundation = try JSONDecoder().decode([Double].self, from: data)
+            let jbird = try JSON.Decoder().decode([Double].self, from: data)
+            #expect(foundation == jbird)
+        }
+
+        @Test("Decode Deeply Nested Arrays")
+        func decodeDeeplyNestedArrays() throws {
+            let value: [[[Double]]] = [[[1.5, 2.5], [3.5, 4.5]], [], [[5.5, 6.5]]]
+            let data = try JSONEncoder().encode(value)
+            let foundation = try JSONDecoder().decode([[[Double]]].self, from: data)
+            let jbird = try JSON.Decoder().decode([[[Double]]].self, from: data)
+            #expect(foundation == jbird)
+        }
+
+        @Test("Decode Mismatched Elements")
+        func decodeMismatchedElements() throws {
+            DecodeStandardLibraryArrays.expectContainerError(decoding: Int.self, from: #"[1, "two", 3]"#)
+            DecodeStandardLibraryArrays.expectContainerError(decoding: String.self, from: #"["one", "two", 3]"#)
+            DecodeStandardLibraryArrays.expectContainerError(decoding: Bool.self, from: "[1, true]")
+            DecodeStandardLibraryArrays.expectContainerError(decoding: Double.self, from: "[1.5, true]")
+            DecodeStandardLibraryArrays.expectContainerError(decoding: Int.self, from: "[1, null]")
+            DecodeStandardLibraryArrays.expectContainerError(decoding: String.self, from: #"[null, "one"]"#)
+            do {
+                _ = try JSON.Decoder().decode([Int].self, from: Data(#"[1, "two", 3]"#.utf8))
+                Issue.record("A string decoded as an Int")
+            } catch let DecodingError.typeMismatch(_, context) {
+                #expect(context.codingPath.map(\.intValue) == [1])
+            }
+        }
+
+        @Test("Decode Numbers That Do Not Fit")
+        func decodeNumbersThatDoNotFit() throws {
+            DecodeStandardLibraryArrays.expectContainerError(decoding: Int8.self, from: "[1, 300]")
+            DecodeStandardLibraryArrays.expectContainerError(decoding: UInt.self, from: "[1, 2, -3]")
+            DecodeStandardLibraryArrays.expectContainerError(decoding: Int.self, from: "[1.5]")
+            do {
+                _ = try JSON.Decoder().decode([UInt].self, from: Data("[1, 2, -3]".utf8))
+                Issue.record("A negative number decoded as a UInt")
+            } catch let DecodingError.dataCorrupted(context) {
+                #expect(context.codingPath.map(\.intValue) == [2])
+            }
+        }
+
+        @Test("Decode Values That Are Not Arrays")
+        func decodeValuesThatAreNotArrays() {
+            DecodeStandardLibraryArrays.expectContainerError(decoding: Int.self, from: #"{"values": [1, 2]}"#)
+            DecodeStandardLibraryArrays.expectContainerError(decoding: String.self, from: #""one""#)
+        }
+
+        @Test("Decode Nested Mismatched Element")
+        func decodeNestedMismatchedElement() throws {
+            do {
+                _ = try JSON.Decoder().decode([[Int]].self, from: Data(#"[[1], [2, "three"]]"#.utf8))
+                Issue.record("A string decoded as a nested Int")
+            } catch let DecodingError.typeMismatch(_, context) {
+                #expect(context.codingPath.map(\.intValue) == [1, 1])
+            }
+        }
+
+    }
+
     @Test("Decode Past End")
     func decodePastEnd() throws {
         let data = try JSONEncoder().encode([5])

@@ -23,6 +23,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+import Foundation
 import JBirdCore
 
 @available(macOS 14.0, macCatalyst 17.0, iOS 17.0, watchOS 10.0, tvOS 17.0, visionOS 2.0, *)
@@ -92,6 +93,35 @@ final class InternalDecoder: Decoder {
     }
 
     let storage: Storage
+
+    func decode<T>(
+        _ type: T.Type
+    ) throws -> T where T: Decodable {
+        switch ObjectIdentifier(type) {
+        case ObjectIdentifier(Date.self):
+            try unsafeBitCast(
+                JSON.Decoder.decodeDate(decoder: self),
+                to: type
+            )
+        case ObjectIdentifier(Data.self):
+            try unsafeBitCast(
+                JSON.Decoder.decodeData(decoder: self),
+                to: type
+            )
+        case ObjectIdentifier(URL.self):
+            try unsafeBitCast(
+                JSON.Decoder.decodeURL(decoder: self),
+                to: type
+            )
+        case ObjectIdentifier(Decimal.self):
+            try unsafeBitCast(
+                JSON.Decoder.decodeDecimal(decoder: self),
+                to: type
+            )
+        default:
+            try T(from: self)
+        }
+    }
 
     // MARK: - Decoder
 

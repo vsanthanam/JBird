@@ -1437,6 +1437,25 @@ struct SingleValueDecimal: Codable, Equatable {
     }
 }
 
+struct SingleValue<T>: Codable, Equatable where T: Codable & Equatable {
+
+    init(value: T) {
+        self.value = value
+    }
+
+    let value: T
+
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        self.value = try container.decode(T.self)
+    }
+
+    func encode(to encoder: any Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(value)
+    }
+}
+
 struct Coordinate: Codable, Equatable {
     let x: Int
     let y: Int
