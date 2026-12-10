@@ -247,6 +247,8 @@ extension JSON {
             }
         case .object, .null:
             break
+        @unknown default:
+            break
         }
         return try decode()
     }
