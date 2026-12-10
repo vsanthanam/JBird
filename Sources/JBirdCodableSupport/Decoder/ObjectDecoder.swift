@@ -381,6 +381,13 @@ final class ObjectDecoder<Key>: KeyedDecodingContainerProtocol where Key: Coding
                 to: type
             )
         }
+        if case let .array(array) = value,
+           let primitives = JSON.decodeArrayPrimitives(
+               type,
+               from: array
+           ) {
+            return primitives
+        }
         let nestedDecoder = InternalDecoder(
             storage: decoder.storage,
             value: value,

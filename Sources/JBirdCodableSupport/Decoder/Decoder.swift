@@ -200,6 +200,13 @@ extension JSON {
                         to: type
                     )
                 }
+                if case let .array(array) = json,
+                   let primitives = JSON.decodeArrayPrimitives(
+                       type,
+                       from: array
+                   ) {
+                    return primitives
+                }
                 let decoder = InternalDecoder.root(
                     for: json,
                     userInfo: userInfo
@@ -533,6 +540,134 @@ extension JSON {
                 }
             }
         }
+    }
+
+    @inline(__always)
+    static func decodeArrayPrimitives<T>(
+        _ type: T.Type,
+        from array: JSON.Array
+    ) -> T? {
+        switch ObjectIdentifier(type) {
+        case ObjectIdentifier([String].self):
+            primitives(
+                of: String.self,
+                from: array,
+                as: type
+            )
+        case ObjectIdentifier([Int].self):
+            primitives(
+                of: Int.self,
+                from: array,
+                as: type
+            )
+        case ObjectIdentifier([Double].self):
+            primitives(
+                of: Double.self,
+                from: array,
+                as: type
+            )
+        case ObjectIdentifier([Bool].self):
+            primitives(
+                of: Bool.self,
+                from: array,
+                as: type
+            )
+        case ObjectIdentifier([Float].self):
+            primitives(
+                of: Float.self,
+                from: array,
+                as: type
+            )
+        case ObjectIdentifier([Int8].self):
+            primitives(
+                of: Int8.self,
+                from: array,
+                as: type
+            )
+        case ObjectIdentifier([Int16].self):
+            primitives(
+                of: Int16.self,
+                from: array,
+                as: type
+            )
+        case ObjectIdentifier([Int32].self):
+            primitives(
+                of: Int32.self,
+                from: array,
+                as: type
+            )
+        case ObjectIdentifier([Int64].self):
+            primitives(
+                of: Int64.self,
+                from: array,
+                as: type
+            )
+        case ObjectIdentifier([UInt].self):
+            primitives(
+                of: UInt.self,
+                from: array,
+                as: type
+            )
+        case ObjectIdentifier([UInt8].self):
+            primitives(
+                of: UInt8.self,
+                from: array,
+                as: type
+            )
+        case ObjectIdentifier([UInt16].self):
+            primitives(
+                of: UInt16.self,
+                from: array,
+                as: type
+            )
+        case ObjectIdentifier([UInt32].self):
+            primitives(
+                of: UInt32.self,
+                from: array,
+                as: type
+            )
+        case ObjectIdentifier([UInt64].self):
+            primitives(
+                of: UInt64.self,
+                from: array,
+                as: type
+            )
+        default:
+            nil
+        }
+    }
+
+    @inline(__always)
+    private static func primitives<Element, T>(
+        of elementType: Element.Type,
+        from array: JSON.Array,
+        as type: T.Type
+    ) -> T? where Element: JSONInitializable {
+        guard let elements = elements(
+            of: elementType,
+            from: array
+        ) else {
+            return nil
+        }
+        return unsafeBitCast(
+            elements,
+            to: type
+        )
+    }
+
+    private static func elements<Element>(
+        of type: Element.Type,
+        from array: JSON.Array
+    ) -> [Element]? where Element: JSONInitializable {
+        var elements: [Element] = []
+        elements.reserveCapacity(array.count)
+        for value in array {
+            guard let element = try? value.convert(into: type) else {
+                return nil
+            }
+            elements.append(element)
+        }
+        return elements
     }
 
 }
