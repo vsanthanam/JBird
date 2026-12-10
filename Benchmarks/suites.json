@@ -38,7 +38,8 @@
     "description": "How long JBird's `JSON.Decoder` and Foundation's `JSONDecoder` take to decode JSON data into `Codable` types. The inputs include arrays of records from 64 KB to 5 MB, real-world documents with nested and optional values, and arrays of one kind of value.",
     "libraries": {
       "jbird": "JBird",
-      "foundation": "Foundation"
+      "foundation": "Foundation",
+      "reerjson": "ReerJSON"
     },
     "inputs": [
       "64kb",

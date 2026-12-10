@@ -27,10 +27,12 @@ import Benchmark
 import BenchmarkSupport
 import Foundation
 import JBird
+import ReerJSON
 
 enum Library: String, CaseIterable {
     case foundation
     case jbird
+    case reerjson
 }
 
 func decode<Model>(
@@ -40,11 +42,34 @@ func decode<Model>(
     switch library {
     case .foundation:
         let decoder = JSONDecoder()
-        return { data in try blackHole(decoder.decode(type, from: data)) }
-
+        return {
+            data in try blackHole(
+                decoder.decode(
+                    type,
+                    from: data
+                )
+            )
+        }
     case .jbird:
         let decoder = JBird.JSON.Decoder()
-        return { data in try blackHole(decoder.decode(type, from: data)) }
+        return {
+            data in try blackHole(
+                decoder.decode(
+                    type,
+                    from: data
+                )
+            )
+        }
+    case .reerjson:
+        let decoder = ReerJSONDecoder()
+        return {
+            data in try blackHole(
+                decoder.decode(
+                    type,
+                    from: data
+                )
+            )
+        }
     }
 }
 
@@ -68,7 +93,7 @@ nonisolated(unsafe) let benchmarks = {
     ]
 
     let setup: (() -> Void)? = switch library {
-    case .foundation:
+    case .foundation, .reerjson:
         nil
     case .jbird:
         { JBird.JSON.warmLimits() }
