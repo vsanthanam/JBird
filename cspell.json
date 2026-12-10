@@ -94,6 +94,7 @@
     "profdata",
     "profraw",
     "pthread",
+    "reerjson",
     "reparsed",
     "sandboxed",
     "santhanam",
