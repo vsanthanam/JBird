@@ -285,13 +285,10 @@ final class ArrayEncoder: UnkeyedEncodingContainer {
     private func append(
         _ json: JSON
     ) -> Int {
-        var array = encoder.array(at: containerIndex)
-        array.append(json)
-        encoder.store(
-            container: .array(array),
-            at: containerIndex
+        encoder.append(
+            json,
+            toArrayAt: containerIndex
         )
-        return array.index(before: array.endIndex)
     }
 
     private let encoder: InternalEncoder

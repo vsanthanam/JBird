@@ -1,5 +1,7 @@
 included:
   - Sources
+enabled_rules:
+  - force_unwrapping
 disabled_rules:
   - cyclomatic_complexity
   - file_length

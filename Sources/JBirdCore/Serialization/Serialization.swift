@@ -252,10 +252,6 @@ extension JSON {
                     return
                 }
 
-                if level != nil {
-                    serializeNewLine(into: &bytes)
-                }
-
                 let usableObject: Object = if options.contains(.omitNullKeys) || options.contains(.omitNullValues) {
                     object.compactMapValues { value in value.isNull ? JSON?.none : value }
                 } else {
@@ -265,12 +261,16 @@ extension JSON {
                     serializeCloseBrace(into: &bytes)
                     return
                 }
-                let keys = options.contains(.sortedKeys) ? Swift.Array(usableObject.keys.sorted()) : Swift.Array(usableObject.keys)
-                let indices = keys.indices
-                let last = indices.last.unsafelyUnwrapped
-                for index in indices {
-                    let key = keys[index]
-                    let value = usableObject[key].unsafelyUnwrapped
+
+                if level != nil {
+                    serializeNewLine(into: &bytes)
+                }
+
+                let sorted = options.contains(.sortedKeys) ? usableObject.sorted { lhs, rhs in lhs.key < rhs.key } : []
+                var unsorted = usableObject.makeIterator()
+                let last = usableObject.count - 1
+                for index in 0...last {
+                    let (key, value) = options.contains(.sortedKeys) ? sorted[index] : unsorted.next().unsafelyUnwrapped
                     if index == last {
                         if let level {
                             serializeIndentation(level: level + 1, into: &bytes)
@@ -427,10 +427,23 @@ extension JSON {
     ) throws {
 
         func serializeInteger(
-            _ integer: some BinaryInteger,
+            _ magnitude: UInt64,
+            isNegative: Bool,
             into bytes: inout [UInt8]
         ) {
-            bytes += String(integer).utf8
+            if isNegative {
+                bytes.append(.minus)
+            }
+            withUnsafeTemporaryAllocation(of: UInt8.self, capacity: 20) { digits in
+                var remaining = magnitude
+                var position = digits.count
+                repeat {
+                    position -= 1
+                    digits[position] = .digitZero + UInt8(truncatingIfNeeded: remaining % 10)
+                    remaining /= 10
+                } while remaining != 0
+                bytes.append(contentsOf: UnsafeBufferPointer(rebasing: digits[position...]))
+            }
         }
 
         func serializeDouble(
@@ -469,21 +482,24 @@ extension JSON {
                 }
             }
 
-            var string = String(double)
-            if options.contains(.truncateWholeFloatingPointValues),
-               !string.contains("e"),
-               !string.contains("E"),
-               string.hasSuffix(".0") {
-                string.removeLast(2)
+            var string = double.description
+            string.withUTF8 { utf8 in
+                var count = utf8.count
+                if options.contains(.truncateWholeFloatingPointValues),
+                   count > 2,
+                   utf8[count - 2] == .decimalPoint,
+                   utf8[count - 1] == .digitZero {
+                    count -= 2
+                }
+                bytes.append(contentsOf: UnsafeBufferPointer(rebasing: utf8[..<count]))
             }
-            bytes += string.utf8
         }
 
         switch number.storage {
         case let .int(value):
-            serializeInteger(value, into: &bytes)
+            serializeInteger(value.magnitude, isNegative: value < 0, into: &bytes)
         case let .uint(value):
-            serializeInteger(value, into: &bytes)
+            serializeInteger(value, isNegative: false, into: &bytes)
         case let .double(value):
             try serializeDouble(value, options: options, into: &bytes)
         case let .decimal(significand, exponent, isNegative):
@@ -509,51 +525,91 @@ extension JSON {
         options: SerializationOptions,
         into bytes: inout [UInt8]
     ) {
-        bytes.append(UInt8(ascii: "\""))
-        for scalar in string.unicodeScalars {
-            switch scalar.value {
-            case 0x08:
-                bytes.append(contentsOf: "\\b".utf8)
-            case 0x0C:
-                bytes.append(contentsOf: "\\f".utf8)
-            case 0x0A:
-                bytes.append(contentsOf: "\\n".utf8)
-            case 0x0D:
-                bytes.append(contentsOf: "\\r".utf8)
-            case 0x09:
-                bytes.append(contentsOf: "\\t".utf8)
-            case 0x00...0x1F:
-                let hex = String(format: "\\u%04X", scalar.value)
-                bytes.append(contentsOf: hex.utf8)
-            case 0x22:
-                bytes.append(contentsOf: "\\\"".utf8)
-            case 0x2F:
-                if options.contains(.escapeForwardSlash) {
-                    bytes.append(contentsOf: "\\/".utf8)
-                } else {
-                    bytes.append(UInt8(scalar.value))
-                }
-            case 0x5C:
-                bytes.append(contentsOf: "\\\\".utf8)
-            case 0x20...0x7F:
-                bytes.append(UInt8(scalar.value))
-            case 0x80...0xFFFF:
-                if options.contains(.escapeNonASCII) {
-                    let hex = String(format: "\\u%04X", scalar.value)
-                    bytes.append(contentsOf: hex.utf8)
-                } else {
-                    bytes.append(contentsOf: String(scalar).utf8)
-                }
-            default:
-                if options.contains(.escapeSpecialCharacters) || options.contains(.escapeNonASCII) {
-                    let codepoint = scalar.value - 0x10000
-                    let high = 0xD800 + (codepoint >> 10)
-                    let low = 0xDC00 + (codepoint & 0x3FF)
-                    bytes.append(contentsOf: String(format: "\\u%04X\\u%04X", high, low).utf8)
-                } else {
-                    bytes.append(contentsOf: String(scalar).utf8)
-                }
+
+        func serializeEscape(
+            _ character: UInt8,
+            into bytes: inout [UInt8]
+        ) {
+            bytes.append(UInt8(ascii: "\\"))
+            bytes.append(character)
+        }
+
+        func serializeUnicodeEscape(
+            _ value: UInt32,
+            into bytes: inout [UInt8]
+        ) {
+
+            func digit(
+                _ value: UInt32
+            ) -> UInt8 {
+                let nibble = UInt8(truncatingIfNeeded: value & 0xF)
+                return nibble < 10 ? UInt8(ascii: "0") + nibble : UInt8(ascii: "A") + nibble - 10
             }
+
+            serializeEscape(UInt8(ascii: "u"), into: &bytes)
+            bytes.append(digit(value >> 12))
+            bytes.append(digit(value >> 8))
+            bytes.append(digit(value >> 4))
+            bytes.append(digit(value))
+        }
+
+        let escapeForwardSlash = options.contains(.escapeForwardSlash)
+        let escapeNonASCII = options.contains(.escapeNonASCII)
+        let escapeSupplementary = escapeNonASCII || options.contains(.escapeSpecialCharacters)
+        var string = string
+        bytes.append(UInt8(ascii: "\""))
+        string.withUTF8 { utf8 in
+            var start = 0
+            var index = 0
+            let count = utf8.count
+            while index < count {
+                let byte = utf8[index]
+                if byte >= 0x20,
+                   byte != 0x22,
+                   byte != 0x5C,
+                   byte != 0x2F || !escapeForwardSlash,
+                   byte < 0x80 || !escapeNonASCII && (byte < 0xF0 || !escapeSupplementary) {
+                    index &+= 1
+                    continue
+                }
+                if start < index {
+                    bytes.append(contentsOf: UnsafeBufferPointer(rebasing: utf8[start..<index]))
+                }
+                var length = 1
+                switch byte {
+                case 0x08:
+                    serializeEscape(UInt8(ascii: "b"), into: &bytes)
+                case 0x0C:
+                    serializeEscape(UInt8(ascii: "f"), into: &bytes)
+                case 0x0A:
+                    serializeEscape(UInt8(ascii: "n"), into: &bytes)
+                case 0x0D:
+                    serializeEscape(UInt8(ascii: "r"), into: &bytes)
+                case 0x09:
+                    serializeEscape(UInt8(ascii: "t"), into: &bytes)
+                case 0x00...0x1F:
+                    serializeUnicodeEscape(UInt32(byte), into: &bytes)
+                case 0x22, 0x2F, 0x5C:
+                    serializeEscape(byte, into: &bytes)
+                case 0x80...0xDF:
+                    length = 2
+                    let scalar = UInt32(byte & 0x1F) << 6 | UInt32(utf8[index + 1] & 0x3F)
+                    serializeUnicodeEscape(scalar, into: &bytes)
+                case 0xE0...0xEF:
+                    length = 3
+                    let scalar = UInt32(byte & 0x0F) << 12 | UInt32(utf8[index + 1] & 0x3F) << 6 | UInt32(utf8[index + 2] & 0x3F)
+                    serializeUnicodeEscape(scalar, into: &bytes)
+                default:
+                    length = 4
+                    let scalar = UInt32(byte & 0x07) << 18 | UInt32(utf8[index + 1] & 0x3F) << 12 | UInt32(utf8[index + 2] & 0x3F) << 6 | UInt32(utf8[index + 3] & 0x3F)
+                    let codepoint = scalar - 0x10000
+                    serializeUnicodeEscape(0xD800 + (codepoint >> 10), into: &bytes)
+                    serializeUnicodeEscape(0xDC00 + (codepoint & 0x3FF), into: &bytes)
+                }
+                index &+= length
+                start = index
+            }
+            bytes.append(contentsOf: UnsafeBufferPointer(rebasing: utf8[start...]))
         }
         bytes.append(UInt8(ascii: "\""))
     }

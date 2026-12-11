@@ -519,7 +519,7 @@ extension JSON {
                     patch.append(
                         contentsOf: calculateDifference(
                             from: existing,
-                            to: target[key]!,
+                            to: target[key]!, // swiftlint:disable:this force_unwrapping
                             at: childPath
                         )
                     )
@@ -527,7 +527,7 @@ extension JSON {
                     patch.append(
                         .add(
                             path: childPath,
-                            value: target[key]!
+                            value: target[key]! // swiftlint:disable:this force_unwrapping
                         )
                     )
                 }

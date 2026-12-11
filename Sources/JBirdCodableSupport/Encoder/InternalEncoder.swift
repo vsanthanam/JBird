@@ -94,6 +94,32 @@ final class InternalEncoder: Encoder {
             containers[index] = container
         }
 
+        func append(
+            _ json: JSON,
+            toArrayAt index: Int
+        ) -> Int {
+            guard case var .array(array) = containers[index] else {
+                preconditionFailure("Expected array container at index \(index)")
+            }
+            containers[index] = .null
+            array.append(json)
+            containers[index] = .array(array)
+            return array.count - 1
+        }
+
+        func set(
+            _ json: JSON,
+            forKey key: String,
+            inObjectAt index: Int
+        ) {
+            guard case var .object(object) = containers[index] else {
+                preconditionFailure("Expected object container at index \(index)")
+            }
+            containers[index] = .null
+            object[key] = json
+            containers[index] = .object(object)
+        }
+
         // MARK: - Private
 
         private var containers: [JSON] = []
@@ -150,6 +176,25 @@ final class InternalEncoder: Encoder {
         onValueChange?(container)
     }
 
+    @discardableResult
+    func append(
+        _ json: JSON,
+        toArrayAt index: Int
+    ) -> Int {
+        let position = storage.append(json, toArrayAt: index)
+        onValueChange?(storage.container(at: index))
+        return position
+    }
+
+    func set(
+        _ json: JSON,
+        forKey key: String,
+        inObjectAt index: Int
+    ) {
+        storage.set(json, forKey: key, inObjectAt: index)
+        onValueChange?(storage.container(at: index))
+    }
+
     func recordSingleValueWrite() {
         precondition(
             !singleValueHasWritten,
@@ -191,7 +236,7 @@ final class InternalEncoder: Encoder {
         case .keyed:
             let container = ObjectEncoder<Key>(
                 encoder: self,
-                reusing: reusableContainerIndex!
+                reusing: reusableContainerIndex! // swiftlint:disable:this force_unwrapping
             )
             return KeyedEncodingContainer(container)
         case .unkeyed,
@@ -213,7 +258,7 @@ final class InternalEncoder: Encoder {
         case .unkeyed:
             return ArrayEncoder(
                 encoder: self,
-                reusing: reusableContainerIndex!
+                reusing: reusableContainerIndex! // swiftlint:disable:this force_unwrapping
             )
         case .keyed,
              .singleValue:
@@ -231,9 +276,10 @@ final class InternalEncoder: Encoder {
         case .singleValue:
             return ValueEncoder(
                 encoder: self,
-                reusing: reusableContainerIndex!
+                reusing: reusableContainerIndex! // swiftlint:disable:this force_unwrapping
             )
-        case .keyed, .unkeyed:
+        case .keyed,
+             .unkeyed:
             preconditionFailure("Attempted to create a single value container at coding path \(codingPath) where a non-single-value container already exists")
         }
     }

@@ -460,11 +460,10 @@ final class ObjectEncoder<Key: CodingKey>: KeyedEncodingContainerProtocol {
         _ json: JSON,
         forKey key: any CodingKey
     ) {
-        var object = encoder.object(at: containerIndex)
-        object[key.stringValue] = json
-        encoder.store(
-            container: .object(object),
-            at: containerIndex
+        encoder.set(
+            json,
+            forKey: key.stringValue,
+            inObjectAt: containerIndex
         )
     }
 
