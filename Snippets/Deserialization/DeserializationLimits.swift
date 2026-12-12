@@ -17,8 +17,8 @@ let data = Data(
 
 // snippet.show
 // snippet.recursion-depth
-let json = try JSON.withRecursionDepthLimit(1000) {
-    // All JSON operations performed within this closure will use a recursion depth limit of 1000
+let json = try JSON.withRecursionDepthLimit(64) {
+    // Deserialization and serialization performed within this closure will use a recursion depth limit of 64
     try JSON(data)
 }
 // snippet.end

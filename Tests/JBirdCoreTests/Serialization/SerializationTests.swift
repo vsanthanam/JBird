@@ -112,8 +112,108 @@ struct SerializationTests {
             array = [array]
             object = ["k": object]
         }
-        #expect(try JSON.string(from: array) == String(repeating: "[", count: 100) + String(repeating: "]", count: 100))
-        #expect(try JSON.string(from: object) == String(repeating: #"{"k":"#, count: 99) + "{}" + String(repeating: "}", count: 99))
+        let (arrayString, objectString) = try JSON.withRecursionDepthLimit(0) {
+            try (JSON.string(from: array), JSON.string(from: object))
+        }
+        #expect(arrayString == String(repeating: "[", count: 100) + String(repeating: "]", count: 100))
+        #expect(objectString == String(repeating: #"{"k":"#, count: 99) + "{}" + String(repeating: "}", count: 99))
+    }
+
+    @Test("Serialization Recursion Depth Limit")
+    func depthLimit() async throws {
+        let json: JSON = ["foo": [1, 2, 3], "bar": nil]
+        let string = try JSON.withRecursionDepthLimit(3) {
+            try JSON.string(from: json, options: .sortedKeys)
+        }
+        #expect(string == #"{"bar":null,"foo":[1,2,3]}"#)
+        #expect(throws: JSON.SerializationError.depthLimitExceeded) {
+            try JSON.withRecursionDepthLimit(2) {
+                try JSON.string(from: json)
+            }
+        }
+        await #expect(throws: JSON.SerializationError.depthLimitExceeded) {
+            try await JSON.withRecursionDepthLimit(2) {
+                await Task.yield()
+                return try JSON.data(from: json)
+            }
+        }
+        let ignored = try JSON.withRecursionDepthLimit(2) {
+            try JSON.string(from: json, options: [.sortedKeys, .ignoreRecursionDepthLimit])
+        }
+        #expect(ignored == string)
+        let unlimited = try JSON.withRecursionDepthLimit(0) {
+            try JSON.string(from: json, options: .sortedKeys)
+        }
+        #expect(unlimited == string)
+    }
+
+    static let nestedValues: [JSON] = [
+        1,
+        "a",
+        [],
+        [1],
+        [[]],
+        [[1]],
+        [[[]]],
+        [[[1]]],
+        [:],
+        ["a": 1],
+        ["a": [:]],
+        ["a": ["b": 1]],
+        [["a": []]],
+        [["a": [1]]],
+        [1, [2, [3]]],
+        ["a": 1, "b": ["c": [true]]]
+    ]
+
+    @Test("Recursion Depth Limit Matches Deserialization", arguments: 1...4, nestedValues)
+    func depthLimitParity(limit: Int, json: JSON) throws {
+        let text = try JSON.string(from: json, options: [.fragmentsAllowed, .sortedKeys, .ignoreRecursionDepthLimit])
+        let deserializes: Bool
+        do {
+            _ = try JSON.withRecursionDepthLimit(limit) {
+                try JSON.value(for: text, options: .fragmentsAllowed)
+            }
+            deserializes = true
+        } catch JSON.DeserializationError.depthLimitExceeded {
+            deserializes = false
+        }
+        let optionSets: [JSON.SerializationOptions] = [[.fragmentsAllowed, .sortedKeys], [.fragmentsAllowed, .sortedKeys, .prettyPrinted]]
+        for options in optionSets {
+            if deserializes {
+                let serialized = try JSON.withRecursionDepthLimit(limit) {
+                    try JSON.string(from: json, options: options)
+                }
+                #expect(try JSON.value(for: serialized, options: .fragmentsAllowed) == json)
+            } else {
+                #expect(throws: JSON.SerializationError.depthLimitExceeded) {
+                    try JSON.withRecursionDepthLimit(limit) {
+                        try JSON.string(from: json, options: options)
+                    }
+                }
+            }
+        }
+    }
+
+    @Test("Recursion Depth Limit Applies After Omitting Nulls")
+    func depthLimitOmittedNulls() throws {
+        let array: JSON = [nil, nil]
+        let object: JSON = ["a": nil]
+        let omitted = try JSON.withRecursionDepthLimit(1) {
+            try [
+                JSON.string(from: array, options: .omitNullValues),
+                JSON.string(from: object, options: .omitNullKeys),
+                JSON.string(from: object, options: .omitNullValues)
+            ]
+        }
+        #expect(omitted == ["[]", "{}", "{}"])
+        for json in [array, object] {
+            #expect(throws: JSON.SerializationError.depthLimitExceeded) {
+                try JSON.withRecursionDepthLimit(1) {
+                    try JSON.string(from: json)
+                }
+            }
+        }
     }
 
     @Test("Omit Single Null Key")

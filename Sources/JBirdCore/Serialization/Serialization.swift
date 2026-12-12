@@ -163,17 +163,25 @@ extension JSON {
                     break
                 }
             }
-            if options.contains(.omitNullValues), json.isNull {
+            if options.contains(.omitNullValues),
+               json.isNull {
                 throw SerializationError.illegalFragment
             }
             var bytes = [UInt8]()
             if options.contains(.includeByteOrderMark) {
                 serializeByteOrderMark(into: &bytes)
             }
+            let limit = switch json {
+            case .array, .object:
+                options.contains(.ignoreRecursionDepthLimit) ? 0 : recursionDepthLimit
+            case .bool, .null, .number, .string:
+                0
+            }
             try serializeValue(
                 json: json,
                 into: &bytes,
-                level: options.contains(.prettyPrinted) ? 0 : nil,
+                depth: 0,
+                limit: limit == 0 ? .max : limit,
                 options: options
             )
             return Data(bytes)
@@ -182,20 +190,24 @@ extension JSON {
         private static func serializeValue(
             json: JSON,
             into bytes: inout [UInt8],
-            level: Int?,
+            depth: Int,
+            limit: Int,
             options: SerializationOptions
         ) throws {
 
             func serializeArray(
                 _ array: Array,
                 into bytes: inout [UInt8],
-                level: Int?,
+                depth: Int,
+                limit: Int,
                 options: SerializationOptions
             ) throws {
                 serializeOpenBracket(into: &bytes)
 
                 let realArray: Array = if options.contains(.omitNullValues) {
-                    array.compactMap { value in value.isNull ? JSON?.none : value }
+                    array.compactMap { value in
+                        value.isNull ? JSON?.none : value
+                    }
                 } else {
                     array
                 }
@@ -205,7 +217,13 @@ extension JSON {
                     return
                 }
 
-                if level != nil {
+                let childDepth = depth &+ 1
+                guard childDepth < limit else {
+                    throw SerializationError.depthLimitExceeded
+                }
+
+                let isPrettyPrinted = options.contains(.prettyPrinted)
+                if isPrettyPrinted {
                     serializeNewLine(into: &bytes)
                 }
 
@@ -214,26 +232,59 @@ extension JSON {
                 for index in indices {
                     let value = realArray[index]
                     if index == last {
-                        if let level {
-                            serializeIndentation(level: level + 1, into: &bytes)
-                            try serializeValue(json: value, into: &bytes, level: level + 1, options: options)
+                        if isPrettyPrinted {
+                            serializeIndentation(
+                                level: childDepth,
+                                into: &bytes
+                            )
+                            try serializeValue(
+                                json: value,
+                                into: &bytes,
+                                depth: childDepth,
+                                limit: limit,
+                                options: options
+                            )
                             serializeNewLine(into: &bytes)
                         } else {
-                            try serializeValue(json: value, into: &bytes, level: level, options: options)
+                            try serializeValue(
+                                json: value,
+                                into: &bytes,
+                                depth: childDepth,
+                                limit: limit,
+                                options: options
+                            )
                         }
-                    } else if let level {
-                        serializeIndentation(level: level + 1, into: &bytes)
-                        try serializeValue(json: value, into: &bytes, level: level + 1, options: options)
+                    } else if isPrettyPrinted {
+                        serializeIndentation(
+                            level: childDepth,
+                            into: &bytes
+                        )
+                        try serializeValue(
+                            json: value,
+                            into: &bytes,
+                            depth: childDepth,
+                            limit: limit,
+                            options: options
+                        )
                         serializeComma(into: &bytes)
                         serializeNewLine(into: &bytes)
                     } else {
-                        try serializeValue(json: value, into: &bytes, level: level, options: options)
+                        try serializeValue(
+                            json: value,
+                            into: &bytes,
+                            depth: childDepth,
+                            limit: limit,
+                            options: options
+                        )
                         serializeComma(into: &bytes)
                     }
                 }
 
-                if let level {
-                    serializeIndentation(level: level, into: &bytes)
+                if isPrettyPrinted {
+                    serializeIndentation(
+                        level: depth,
+                        into: &bytes
+                    )
                 }
 
                 serializeCloseBracket(into: &bytes)
@@ -242,7 +293,8 @@ extension JSON {
             func serializeObject(
                 _ object: Object,
                 into bytes: inout [UInt8],
-                level: Int?,
+                depth: Int,
+                limit: Int,
                 options: SerializationOptions
             ) throws {
                 serializeOpenBrace(into: &bytes)
@@ -262,7 +314,13 @@ extension JSON {
                     return
                 }
 
-                if level != nil {
+                let childDepth = depth &+ 1
+                guard childDepth < limit else {
+                    throw SerializationError.depthLimitExceeded
+                }
+
+                let isPrettyPrinted = options.contains(.prettyPrinted)
+                if isPrettyPrinted {
                     serializeNewLine(into: &bytes)
                 }
 
@@ -272,38 +330,87 @@ extension JSON {
                 for index in 0...last {
                     let (key, value) = options.contains(.sortedKeys) ? sorted[index] : unsorted.next().unsafelyUnwrapped
                     if index == last {
-                        if let level {
-                            serializeIndentation(level: level + 1, into: &bytes)
-                            serializeString(key, options: options, into: &bytes)
+                        if isPrettyPrinted {
+                            serializeIndentation(
+                                level: childDepth,
+                                into: &bytes
+                            )
+                            serializeString(
+                                key,
+                                options: options,
+                                into: &bytes
+                            )
                             serializeSpace(into: &bytes)
                             serializeColon(into: &bytes)
                             serializeSpace(into: &bytes)
-                            try serializeValue(json: value, into: &bytes, level: level + 1, options: options)
+                            try serializeValue(
+                                json: value,
+                                into: &bytes,
+                                depth: childDepth,
+                                limit: limit,
+                                options: options
+                            )
                             serializeNewLine(into: &bytes)
                         } else {
-                            serializeString(key, options: options, into: &bytes)
+                            serializeString(
+                                key,
+                                options: options,
+                                into: &bytes
+                            )
                             serializeColon(into: &bytes)
-                            try serializeValue(json: value, into: &bytes, level: nil, options: options)
+                            try serializeValue(
+                                json: value,
+                                into: &bytes,
+                                depth: childDepth,
+                                limit: limit,
+                                options: options
+                            )
                         }
-                    } else if let level {
-                        serializeIndentation(level: level + 1, into: &bytes)
-                        serializeString(key, options: options, into: &bytes)
+                    } else if isPrettyPrinted {
+                        serializeIndentation(
+                            level: childDepth,
+                            into: &bytes
+                        )
+                        serializeString(
+                            key,
+                            options: options,
+                            into: &bytes
+                        )
                         serializeSpace(into: &bytes)
                         serializeColon(into: &bytes)
                         serializeSpace(into: &bytes)
-                        try serializeValue(json: value, into: &bytes, level: level + 1, options: options)
+                        try serializeValue(
+                            json: value,
+                            into: &bytes,
+                            depth: childDepth,
+                            limit: limit,
+                            options: options
+                        )
                         serializeComma(into: &bytes)
                         serializeNewLine(into: &bytes)
                     } else {
-                        serializeString(key, options: options, into: &bytes)
+                        serializeString(
+                            key,
+                            options: options,
+                            into: &bytes
+                        )
                         serializeColon(into: &bytes)
-                        try serializeValue(json: value, into: &bytes, level: level, options: options)
+                        try serializeValue(
+                            json: value,
+                            into: &bytes,
+                            depth: childDepth,
+                            limit: limit,
+                            options: options
+                        )
                         serializeComma(into: &bytes)
                     }
                 }
 
-                if let level {
-                    serializeIndentation(level: level, into: &bytes)
+                if isPrettyPrinted {
+                    serializeIndentation(
+                        level: depth,
+                        into: &bytes
+                    )
                 }
 
                 serializeCloseBrace(into: &bytes)
@@ -311,15 +418,38 @@ extension JSON {
 
             switch json {
             case let .bool(bool):
-                serializeBool(bool, into: &bytes)
+                serializeBool(
+                    bool,
+                    into: &bytes
+                )
             case let .object(object):
-                try serializeObject(object, into: &bytes, level: level, options: options)
+                try serializeObject(
+                    object,
+                    into: &bytes,
+                    depth: depth,
+                    limit: limit,
+                    options: options
+                )
             case let .array(array):
-                try serializeArray(array, into: &bytes, level: level, options: options)
+                try serializeArray(
+                    array,
+                    into: &bytes,
+                    depth: depth,
+                    limit: limit,
+                    options: options
+                )
             case let .number(number):
-                try serializeNumber(number, options: options, into: &bytes)
+                try serializeNumber(
+                    number,
+                    options: options,
+                    into: &bytes
+                )
             case let .string(string):
-                serializeString(string, options: options, into: &bytes)
+                serializeString(
+                    string,
+                    options: options,
+                    into: &bytes
+                )
             case .null:
                 serializeNull(into: &bytes)
             }
@@ -651,15 +781,30 @@ extension JSON {
                 var length = 1
                 switch byte {
                 case 0x08:
-                    serializeEscape(UInt8(ascii: "b"), into: &bytes)
+                    serializeEscape(
+                        UInt8(ascii: "b"),
+                        into: &bytes
+                    )
                 case 0x0C:
-                    serializeEscape(UInt8(ascii: "f"), into: &bytes)
+                    serializeEscape(
+                        UInt8(ascii: "f"),
+                        into: &bytes
+                    )
                 case 0x0A:
-                    serializeEscape(UInt8(ascii: "n"), into: &bytes)
+                    serializeEscape(
+                        UInt8(ascii: "n"),
+                        into: &bytes
+                    )
                 case 0x0D:
-                    serializeEscape(UInt8(ascii: "r"), into: &bytes)
+                    serializeEscape(
+                        UInt8(ascii: "r"),
+                        into: &bytes
+                    )
                 case 0x09:
-                    serializeEscape(UInt8(ascii: "t"), into: &bytes)
+                    serializeEscape(
+                        UInt8(ascii: "t"),
+                        into: &bytes
+                    )
                 case 0x00...0x1F:
                     serializeUnicodeEscape(UInt32(byte), into: &bytes)
                 case 0x22, 0x2F, 0x5C:
