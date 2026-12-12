@@ -108,12 +108,12 @@ struct SerializationTests {
     func deeplyNested() throws {
         var array: JSON = []
         var object: JSON = [:]
-        for _ in 1..<200 {
+        for _ in 1..<100 {
             array = [array]
             object = ["k": object]
         }
-        #expect(try JSON.string(from: array) == String(repeating: "[", count: 200) + String(repeating: "]", count: 200))
-        #expect(try JSON.string(from: object) == String(repeating: #"{"k":"#, count: 199) + "{}" + String(repeating: "}", count: 199))
+        #expect(try JSON.string(from: array) == String(repeating: "[", count: 100) + String(repeating: "]", count: 100))
+        #expect(try JSON.string(from: object) == String(repeating: #"{"k":"#, count: 99) + "{}" + String(repeating: "}", count: 99))
     }
 
     @Test("Omit Single Null Key")

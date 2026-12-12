@@ -32,3 +32,16 @@ public protocol JSONNumberInitializable: ~Copyable {
     init(jsonNumber: JSON.Number) throws
 
 }
+
+@available(macOS 14.0, macCatalyst 17.0, iOS 17.0, watchOS 10.0, tvOS 17.0, visionOS 2.0, *)
+extension JSONNumberInitializable where Self: RawRepresentable, RawValue: JSONNumberRepresentable {
+
+    public init(jsonNumber: JSON.Number) throws {
+        let rawValue = try RawValue(jsonNumber: jsonNumber)
+        guard let value = Self(rawValue: rawValue) else {
+            throw JSON.OperationError.invalidRawRepresentable
+        }
+        self = value
+    }
+
+}
