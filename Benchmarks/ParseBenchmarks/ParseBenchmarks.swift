@@ -71,19 +71,15 @@ nonisolated(unsafe) let benchmarks = {
     case .foundation:
         parse = { data in _ = try JSONSerialization.jsonObject(with: data) }
         setup = nil
-
     case .jbird:
         parse = { data in _ = try JBird.JSON(data) }
         setup = { JBird.JSON.warmLimits() }
-
     case .swiftyjson:
         parse = { data in _ = try SwiftyJSON.JSON(data: data) }
         setup = nil
-
     case .freddy:
         parse = { data in _ = try Freddy.JSON(data: data) }
         setup = nil
-
     case .ikigajson:
         parse = { data in
             if data.first == UInt8(ascii: "[") {

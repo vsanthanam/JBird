@@ -226,4 +226,136 @@ struct ArrayEncoderTests {
         #expect(decoded == value)
     }
 
+    @Suite("Encode Standard Library Arrays")
+    struct EncodeStandardLibraryArrays {
+
+        static func expectParity<Element>(
+            _ value: [Element],
+            sourceLocation: SourceLocation = #_sourceLocation
+        ) throws where Element: Codable & Equatable {
+            let foundation = try JSONEncoder().encode(value)
+            let jbird = try JSON.Encoder().encode(value)
+            #expect(foundation == jbird, sourceLocation: sourceLocation)
+            #expect(try JSON.Encoder().encode(Values(value)) == jbird, sourceLocation: sourceLocation)
+            #expect(try JSON.Decoder().decode([Element].self, from: jbird) == value, sourceLocation: sourceLocation)
+            let nested = [value, [], value]
+            let nestedFoundation = try JSONEncoder().encode(nested)
+            let nestedJBird = try JSON.Encoder().encode(nested)
+            #expect(nestedFoundation == nestedJBird, sourceLocation: sourceLocation)
+        }
+
+        @Test("Encode Strings")
+        func encodeStrings() throws {
+            try EncodeStandardLibraryArrays.expectParity(["foo", "", "bar\n\"baz\"", "a/b", "🐦"])
+        }
+
+        @Test("Encode Bools")
+        func encodeBools() throws {
+            try EncodeStandardLibraryArrays.expectParity([true, false, true])
+        }
+
+        @Test("Encode Floating Point Values")
+        func encodeFloatingPointValues() throws {
+            try EncodeStandardLibraryArrays.expectParity([3.14159, -0.1234, 0, 1e100, 5e-324] as [Double])
+            try EncodeStandardLibraryArrays.expectParity([1.5, -2.25, 0, 16_777_216] as [Float])
+        }
+
+        @Test("Encode Signed Integers")
+        func encodeSignedIntegers() throws {
+            try EncodeStandardLibraryArrays.expectParity([Int.min, -1, 0, 1, Int.max])
+            try EncodeStandardLibraryArrays.expectParity([Int8.min, -1, 0, 1, Int8.max])
+            try EncodeStandardLibraryArrays.expectParity([Int16.min, -1, 0, 1, Int16.max])
+            try EncodeStandardLibraryArrays.expectParity([Int32.min, -1, 0, 1, Int32.max])
+            try EncodeStandardLibraryArrays.expectParity([Int64.min, -1, 0, 1, Int64.max])
+        }
+
+        @Test("Encode Unsigned Integers")
+        func encodeUnsignedIntegers() throws {
+            try EncodeStandardLibraryArrays.expectParity([UInt.min, 1, UInt.max])
+            try EncodeStandardLibraryArrays.expectParity([UInt8.min, 1, UInt8.max])
+            try EncodeStandardLibraryArrays.expectParity([UInt16.min, 1, UInt16.max])
+            try EncodeStandardLibraryArrays.expectParity([UInt32.min, 1, UInt32.max])
+            try EncodeStandardLibraryArrays.expectParity([UInt64.min, 1, UInt64.max])
+        }
+
+        @Test("Encode Empty Arrays")
+        func encodeEmptyArrays() throws {
+            try EncodeStandardLibraryArrays.expectParity([String]())
+            try EncodeStandardLibraryArrays.expectParity([Int]())
+            try EncodeStandardLibraryArrays.expectParity([Double]())
+            try EncodeStandardLibraryArrays.expectParity([Bool]())
+        }
+
+        @Test("Encode Large Array")
+        func encodeLargeArray() throws {
+            try EncodeStandardLibraryArrays.expectParity(Array(-5000 ... 5000))
+        }
+
+        @Test("Encode Deeply Nested Arrays")
+        func encodeDeeplyNestedArrays() throws {
+            let value: [[[Double]]] = [[[1.5, 2.5], [3.5, 4.5]], [], [[5.5, 6.5]]]
+            let foundation = try JSONEncoder().encode(value)
+            let jbird = try JSON.Encoder().encode(value)
+            #expect(foundation == jbird)
+            #expect(String(decoding: jbird, as: UTF8.self) == "[[[1.5,2.5],[3.5,4.5]],[],[[5.5,6.5]]]")
+        }
+
+        @Test("Encode Optional Elements")
+        func encodeOptionalElements() throws {
+            try EncodeStandardLibraryArrays.expectParity([1, nil, 3] as [Int?])
+            try EncodeStandardLibraryArrays.expectParity([1.5, nil] as [Double?])
+            try EncodeStandardLibraryArrays.expectParity([nil, "foo"] as [String?])
+            try EncodeStandardLibraryArrays.expectParity([true, nil] as [Bool?])
+        }
+
+        @Test("Encode Numbers")
+        func encodeNumbers() throws {
+            let value: [JSON.Number] = [1, 2.5, -3]
+            let jbird = try JSON.Encoder().encode(value)
+            #expect(String(decoding: jbird, as: UTF8.self) == "[1,2.5,-3]")
+            #expect(try JSON.Encoder().encode(Values(value)) == jbird)
+            #expect(try JSON.Encoder().encode([value, []]) == Data("[[1,2.5,-3],[]]".utf8))
+        }
+
+        @Test("Encode Exceptional Numbers")
+        func encodeExceptionalNumbers() throws {
+            let value: [JSON.Number] = [1, .nan, .infinity]
+            #expect(throws: EncodingError.self) {
+                try JSON.Encoder().encode(value)
+            }
+            let converting = JSON.Encoder()
+            converting.nonConformingFloatEncodingStrategy = .convertToString()
+            #expect(try String(decoding: converting.encode(value), as: UTF8.self) == #"[1,"NaN","Infinity"]"#)
+        }
+
+        @Test("Encode Arrays As Unkeyed Elements")
+        func encodeArraysAsUnkeyedElements() throws {
+            struct Mixed: Encodable {
+                func encode(to encoder: any Encoder) throws {
+                    var container = encoder.unkeyedContainer()
+                    try container.encode([1, 2, 3])
+                    try container.encode("foo")
+                    try container.encode([1.5, 2.5])
+                    try container.encode([String]())
+                    try container.encode(true)
+                    try container.encode(["bar", "baz"])
+                    try container.encode(4)
+                }
+            }
+            let foundation = try JSONEncoder().encode(Mixed())
+            let jbird = try JSON.Encoder().encode(Mixed())
+            #expect(foundation == jbird)
+            #expect(String(decoding: jbird, as: UTF8.self) == #"[[1,2,3],"foo",[1.5,2.5],[],true,["bar","baz"],4]"#)
+        }
+
+        @Test("Encode Other Collections Of Scalars")
+        func encodeOtherCollectionsOfScalars() throws {
+            let contiguous = ContiguousArray([1, 2, 3])
+            #expect(try JSONEncoder().encode(contiguous) == JSON.Encoder().encode(contiguous))
+            let set = Set(["foo"])
+            #expect(try JSONEncoder().encode(set) == JSON.Encoder().encode(set))
+        }
+
+    }
+
 }

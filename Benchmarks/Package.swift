@@ -122,6 +122,27 @@ let package = Package(
                     package: "benchmark"
                 )
             ]
+        ),
+        .executableTarget(
+            name: "EncodeBenchmarks",
+            dependencies: [
+                "BenchmarkSupport",
+                .product(
+                    name: "Benchmark",
+                    package: "benchmark"
+                ),
+                .product(
+                    name: "JBird",
+                    package: "JBird"
+                )
+            ],
+            path: "EncodeBenchmarks",
+            plugins: [
+                .plugin(
+                    name: "BenchmarkPlugin",
+                    package: "benchmark"
+                )
+            ]
         )
     ]
 )

@@ -53,5 +53,28 @@
       "numeric",
       "strings"
     ]
+  },
+  "encode": {
+    "target": "EncodeBenchmarks",
+    "title": "Encoding",
+    "verb": "encode",
+    "description": "How long JBird's `JSON.Encoder` and Foundation's `JSONEncoder` take to encode `Codable` types into JSON data. The inputs include arrays of records from 64 KB to 5 MB, real-world documents with nested and optional values, and arrays of one kind of value.",
+    "libraries": {
+      "jbird": "JBird",
+      "foundation": "Foundation"
+    },
+    "inputs": [
+      "64kb",
+      "256kb",
+      "512kb",
+      "1mb",
+      "5mb",
+      "twitter",
+      "canada",
+      "array",
+      "integers",
+      "numeric",
+      "strings"
+    ]
   }
 }

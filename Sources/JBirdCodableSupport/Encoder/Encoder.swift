@@ -231,35 +231,11 @@ extension JSON {
             _ value: T
         ) throws -> Data where T: Encodable {
             try snapshotStrategy {
-                if let number = value as? JSON.Number,
-                   !number.isNonConformingFloatingPointValue {
-                    return try Encoder.serialize(.number(number))
+                let json = try JSON.encodePrimitive(value) {
+                    let encoder = InternalEncoder.root(userInfo: userInfo)
+                    try encoder.encode(value)
+                    return encoder.finalize()
                 }
-                let encoder = InternalEncoder.root(userInfo: userInfo)
-                if let date = value as? Date {
-                    try Encoder.encodeDate(
-                        date,
-                        to: encoder
-                    )
-                } else if let data = value as? Data {
-                    try Encoder.encodeData(
-                        data,
-                        to: encoder
-                    )
-                } else if let url = value as? URL {
-                    try Encoder.encodeURL(
-                        url,
-                        to: encoder
-                    )
-                } else if let decimal = value as? Decimal {
-                    try Encoder.encodeDecimal(
-                        decimal,
-                        to: encoder
-                    )
-                } else {
-                    try value.encode(to: encoder)
-                }
-                let json = encoder.finalize()
                 return try Encoder.serialize(json)
             }
         }
@@ -522,6 +498,10 @@ extension JSON {
                 }
                 return JSON(float)
             }
+        }
+
+        static var currentKeyEncodingStrategy: KeyEncodingStrategy {
+            encodingStrategy.unsafelyUnwrapped.keyEncodingStrategy
         }
 
         static func encodeKey(

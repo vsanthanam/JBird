@@ -41,7 +41,6 @@ func decode<Model>(
     case .foundation:
         let decoder = JSONDecoder()
         return { data in try blackHole(decoder.decode(type, from: data)) }
-
     case .jbird:
         let decoder = JBird.JSON.Decoder()
         return { data in try blackHole(decoder.decode(type, from: data)) }

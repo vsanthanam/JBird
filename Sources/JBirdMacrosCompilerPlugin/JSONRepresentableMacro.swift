@@ -428,8 +428,8 @@ public struct JSONRepresentableMacro: ExtensionMacro, MemberMacro {
                 let varsAsArgument = vars.joined(separator: ", ")
 
                 if usesObject {
-                    let varsAsBody = vars.map { varName in
-                        let key = keys[varName]!
+                    let varsAsBody = try vars.map { varName in
+                        let key = try keys[varName].mustExist()
                         return "\"\(key)\" => \(varName)"
                     }.joined(separator: "\n")
 
@@ -457,18 +457,22 @@ public struct JSONRepresentableMacro: ExtensionMacro, MemberMacro {
                         )
                     #endif
 
-                    let associatedDecode = vars.map { varName in
-                        "let \(varName) = try associatedValues[\"\(keys[varName]!)\"]"
-                    }.joined(separator: "\n")
-
-                    let varsAsEnumCases = vars.map { varName in
-                        let key = keys[varName]!
-                        if UInt(key) != nil {
-                            return "try \(varName).convert()"
-                        } else {
-                            return "\(varName): try \(varName).convert()"
+                    let associatedDecode = try vars
+                        .map { varName in
+                            try "let \(varName) = try associatedValues[\"\(keys[varName].mustExist())\"]"
                         }
-                    }.joined(separator: ", ")
+                        .joined(separator: "\n")
+
+                    let varsAsEnumCases = try vars
+                        .map { varName in
+                            let key = try keys[varName].mustExist()
+                            if UInt(key) != nil {
+                                return "try \(varName).convert()"
+                            } else {
+                                return "\(varName): try \(varName).convert()"
+                            }
+                        }
+                        .joined(separator: ", ")
 
                     let fnName = "convert_case_\(element.name.text)"
                     let fn = """
@@ -909,14 +913,15 @@ public struct JSONRepresentableMacro: ExtensionMacro, MemberMacro {
 
         var result = name
 
-        result = result.replacing(regex) { match in
-            if let first = match.output.1 {
-                return "\(first)_\(match.output.2!)"
-            } else if let third = match.output.3 {
-                return "\(third)_\(match.output.4!)"
+        result = try result
+            .replacing(regex) { match in
+                if let first = match.output.1 {
+                    return try "\(first)_\(match.output.2.mustExist())"
+                } else if let third = match.output.3 {
+                    return try "\(third)_\(match.output.4.mustExist())"
+                }
+                return String(match.output.0)
             }
-            return String(match.output.0)
-        }
         return result.lowercased()
     }
 
