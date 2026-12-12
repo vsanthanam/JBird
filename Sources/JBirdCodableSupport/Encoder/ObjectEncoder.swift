@@ -36,7 +36,9 @@ final class ObjectEncoder<Key: CodingKey>: KeyedEncodingContainerProtocol {
         autoPopContainers: Bool
     ) {
         self.encoder = encoder
-        containerIndex = encoder.pushContainer([:])
+        let keyCount = encoder.storage.keyCount(for: ObjectIdentifier(Key.self))
+        reservedKeyCount = keyCount
+        containerIndex = encoder.pushContainer(.object(JSON.Object(minimumCapacity: keyCount)))
         self.autoPopContainers = autoPopContainers
     }
 
@@ -45,6 +47,7 @@ final class ObjectEncoder<Key: CodingKey>: KeyedEncodingContainerProtocol {
         reusing index: Int
     ) {
         self.encoder = encoder
+        reservedKeyCount = nil
         containerIndex = index
         autoPopContainers = false
     }
@@ -62,10 +65,7 @@ final class ObjectEncoder<Key: CodingKey>: KeyedEncodingContainerProtocol {
     func encodeNil(
         forKey key: Key
     ) throws {
-        let encodedKey = JSON.Encoder.encodeKey(
-            path: codingPath,
-            key: key
-        )
+        let encodedKey = encodedKey(for: key)
         set(
             .null,
             forKey: encodedKey
@@ -76,10 +76,7 @@ final class ObjectEncoder<Key: CodingKey>: KeyedEncodingContainerProtocol {
         _ value: Bool,
         forKey key: Key
     ) throws {
-        let encodedKey = JSON.Encoder.encodeKey(
-            path: codingPath,
-            key: key
-        )
+        let encodedKey = encodedKey(for: key)
         set(
             JSON(value),
             forKey: encodedKey
@@ -90,10 +87,7 @@ final class ObjectEncoder<Key: CodingKey>: KeyedEncodingContainerProtocol {
         _ value: String,
         forKey key: Key
     ) throws {
-        let encodedKey = JSON.Encoder.encodeKey(
-            path: codingPath,
-            key: key
-        )
+        let encodedKey = encodedKey(for: key)
         set(
             JSON(value),
             forKey: encodedKey
@@ -104,44 +98,49 @@ final class ObjectEncoder<Key: CodingKey>: KeyedEncodingContainerProtocol {
         _ value: Double,
         forKey key: Key
     ) throws {
-        let encodedKey = JSON.Encoder.encodeKey(
-            path: codingPath,
-            key: key
-        )
-        try set(
-            JSON.Encoder.encodeDouble(
-                value,
-                codingPath: codingPath + CollectionOfOne<any CodingKey>(key)
-            ),
-            forKey: encodedKey
-        )
+        let encodedKey = encodedKey(for: key)
+        if value.isFinite {
+            set(
+                JSON(value),
+                forKey: encodedKey
+            )
+        } else {
+            try set(
+                JSON.Encoder.encodeDouble(
+                    value,
+                    codingPath: codingPath + CollectionOfOne<any CodingKey>(key)
+                ),
+                forKey: encodedKey
+            )
+        }
     }
 
     func encode(
         _ value: Float,
         forKey key: Key
     ) throws {
-        let encodedKey = JSON.Encoder.encodeKey(
-            path: codingPath,
-            key: key
-        )
-        try set(
-            JSON.Encoder.encodeFloat(
-                value,
-                codingPath: codingPath + CollectionOfOne<any CodingKey>(key)
-            ),
-            forKey: encodedKey
-        )
+        let encodedKey = encodedKey(for: key)
+        if value.isFinite {
+            set(
+                JSON(value),
+                forKey: encodedKey
+            )
+        } else {
+            try set(
+                JSON.Encoder.encodeFloat(
+                    value,
+                    codingPath: codingPath + CollectionOfOne<any CodingKey>(key)
+                ),
+                forKey: encodedKey
+            )
+        }
     }
 
     func encode(
         _ value: Int,
         forKey key: Key
     ) throws {
-        let encodedKey = JSON.Encoder.encodeKey(
-            path: codingPath,
-            key: key
-        )
+        let encodedKey = encodedKey(for: key)
         set(
             JSON(value),
             forKey: encodedKey
@@ -152,10 +151,7 @@ final class ObjectEncoder<Key: CodingKey>: KeyedEncodingContainerProtocol {
         _ value: Int8,
         forKey key: Key
     ) throws {
-        let encodedKey = JSON.Encoder.encodeKey(
-            path: codingPath,
-            key: key
-        )
+        let encodedKey = encodedKey(for: key)
         set(
             JSON(value),
             forKey: encodedKey
@@ -166,10 +162,7 @@ final class ObjectEncoder<Key: CodingKey>: KeyedEncodingContainerProtocol {
         _ value: Int16,
         forKey key: Key
     ) throws {
-        let encodedKey = JSON.Encoder.encodeKey(
-            path: codingPath,
-            key: key
-        )
+        let encodedKey = encodedKey(for: key)
         set(
             JSON(value),
             forKey: encodedKey
@@ -180,10 +173,7 @@ final class ObjectEncoder<Key: CodingKey>: KeyedEncodingContainerProtocol {
         _ value: Int32,
         forKey key: Key
     ) throws {
-        let encodedKey = JSON.Encoder.encodeKey(
-            path: codingPath,
-            key: key
-        )
+        let encodedKey = encodedKey(for: key)
         set(
             JSON(value),
             forKey: encodedKey
@@ -194,10 +184,7 @@ final class ObjectEncoder<Key: CodingKey>: KeyedEncodingContainerProtocol {
         _ value: Int64,
         forKey key: Key
     ) throws {
-        let encodedKey = JSON.Encoder.encodeKey(
-            path: codingPath,
-            key: key
-        )
+        let encodedKey = encodedKey(for: key)
         set(
             JSON(value),
             forKey: encodedKey
@@ -209,10 +196,7 @@ final class ObjectEncoder<Key: CodingKey>: KeyedEncodingContainerProtocol {
         _ value: Int128,
         forKey key: Key
     ) throws {
-        let encodedKey = JSON.Encoder.encodeKey(
-            path: codingPath,
-            key: key
-        )
+        let encodedKey = encodedKey(for: key)
         set(
             JSON(value),
             forKey: encodedKey
@@ -223,10 +207,7 @@ final class ObjectEncoder<Key: CodingKey>: KeyedEncodingContainerProtocol {
         _ value: UInt,
         forKey key: Key
     ) throws {
-        let encodedKey = JSON.Encoder.encodeKey(
-            path: codingPath,
-            key: key
-        )
+        let encodedKey = encodedKey(for: key)
         set(
             JSON(value),
             forKey: encodedKey
@@ -237,10 +218,7 @@ final class ObjectEncoder<Key: CodingKey>: KeyedEncodingContainerProtocol {
         _ value: UInt8,
         forKey key: Key
     ) throws {
-        let encodedKey = JSON.Encoder.encodeKey(
-            path: codingPath,
-            key: key
-        )
+        let encodedKey = encodedKey(for: key)
         set(
             JSON(value),
             forKey: encodedKey
@@ -251,10 +229,7 @@ final class ObjectEncoder<Key: CodingKey>: KeyedEncodingContainerProtocol {
         _ value: UInt16,
         forKey key: Key
     ) throws {
-        let encodedKey = JSON.Encoder.encodeKey(
-            path: codingPath,
-            key: key
-        )
+        let encodedKey = encodedKey(for: key)
         set(
             JSON(value),
             forKey: encodedKey
@@ -265,10 +240,7 @@ final class ObjectEncoder<Key: CodingKey>: KeyedEncodingContainerProtocol {
         _ value: UInt32,
         forKey key: Key
     ) throws {
-        let encodedKey = JSON.Encoder.encodeKey(
-            path: codingPath,
-            key: key
-        )
+        let encodedKey = encodedKey(for: key)
         set(
             JSON(value),
             forKey: encodedKey
@@ -279,10 +251,7 @@ final class ObjectEncoder<Key: CodingKey>: KeyedEncodingContainerProtocol {
         _ value: UInt64,
         forKey key: Key
     ) throws {
-        let encodedKey = JSON.Encoder.encodeKey(
-            path: codingPath,
-            key: key
-        )
+        let encodedKey = encodedKey(for: key)
         set(
             JSON(value),
             forKey: encodedKey
@@ -294,10 +263,7 @@ final class ObjectEncoder<Key: CodingKey>: KeyedEncodingContainerProtocol {
         _ value: UInt128,
         forKey key: Key
     ) throws {
-        let encodedKey = JSON.Encoder.encodeKey(
-            path: codingPath,
-            key: key
-        )
+        let encodedKey = encodedKey(for: key)
         set(
             JSON(value),
             forKey: encodedKey
@@ -308,49 +274,17 @@ final class ObjectEncoder<Key: CodingKey>: KeyedEncodingContainerProtocol {
         _ value: T,
         forKey key: Key
     ) throws where T: Encodable {
-        let encodedKey = JSON.Encoder.encodeKey(
-            path: codingPath,
-            key: key
-        )
-        if let number = value as? JSON.Number,
-           !number.isNonConformingFloatingPointValue {
-            set(
-                .number(number),
-                forKey: encodedKey
+        let encodedKey = encodedKey(for: key)
+        let encoded = try JSON.encodePrimitive(value) {
+            let nestedEncoder = InternalEncoder(
+                storage: encoder.storage,
+                parentPath: codingPath,
+                key: key,
+                userInfo: encoder.userInfo
             )
-            return
+            try nestedEncoder.encode(value)
+            return nestedEncoder.popContainer()
         }
-        let nestedEncoder = InternalEncoder(
-            storage: encoder.storage,
-            codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
-            userInfo: encoder.userInfo,
-            autoPopContainers: false,
-            onValueChange: nil
-        )
-        if let data = value as? Data {
-            try JSON.Encoder.encodeData(
-                data,
-                to: nestedEncoder
-            )
-        } else if let date = value as? Date {
-            try JSON.Encoder.encodeDate(
-                date,
-                to: nestedEncoder
-            )
-        } else if let url = value as? URL {
-            try JSON.Encoder.encodeURL(
-                url,
-                to: nestedEncoder
-            )
-        } else if let decimal = value as? Decimal {
-            try JSON.Encoder.encodeDecimal(
-                decimal,
-                to: nestedEncoder
-            )
-        } else {
-            try value.encode(to: nestedEncoder)
-        }
-        let encoded = nestedEncoder.popContainer()
         set(
             encoded,
             forKey: encodedKey
@@ -361,10 +295,7 @@ final class ObjectEncoder<Key: CodingKey>: KeyedEncodingContainerProtocol {
         keyedBy keyType: NestedKey.Type,
         forKey key: Key
     ) -> KeyedEncodingContainer<NestedKey> where NestedKey: CodingKey {
-        let encodedKey = JSON.Encoder.encodeKey(
-            path: codingPath,
-            key: key
-        )
+        let encodedKey = encodedKey(for: key)
         let nestedEncoder = InternalEncoder(
             storage: encoder.storage,
             codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
@@ -372,7 +303,7 @@ final class ObjectEncoder<Key: CodingKey>: KeyedEncodingContainerProtocol {
             autoPopContainers: true
         ) { [encoder, containerIndex] json in
             var object = encoder.object(at: containerIndex)
-            object[encodedKey.stringValue] = json
+            object[encodedKey] = json
             encoder.store(
                 container: .object(object),
                 at: containerIndex
@@ -388,10 +319,7 @@ final class ObjectEncoder<Key: CodingKey>: KeyedEncodingContainerProtocol {
     func nestedUnkeyedContainer(
         forKey key: Key
     ) -> any UnkeyedEncodingContainer {
-        let encodedKey = JSON.Encoder.encodeKey(
-            path: codingPath,
-            key: key
-        )
+        let encodedKey = encodedKey(for: key)
         let nestedEncoder = InternalEncoder(
             storage: encoder.storage,
             codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
@@ -399,7 +327,7 @@ final class ObjectEncoder<Key: CodingKey>: KeyedEncodingContainerProtocol {
             autoPopContainers: true
         ) { [encoder, containerIndex] json in
             var object = encoder.object(at: containerIndex)
-            object[encodedKey.stringValue] = json
+            object[encodedKey] = json
             encoder.store(
                 container: .object(object),
                 at: containerIndex
@@ -416,7 +344,7 @@ final class ObjectEncoder<Key: CodingKey>: KeyedEncodingContainerProtocol {
         let encodedKey = JSON.Encoder.encodeKey(
             path: codingPath,
             key: superKey
-        )
+        ).stringValue
         return InternalEncoder(
             storage: encoder.storage,
             codingPath: codingPath + CollectionOfOne<any CodingKey>(superKey),
@@ -424,7 +352,7 @@ final class ObjectEncoder<Key: CodingKey>: KeyedEncodingContainerProtocol {
             autoPopContainers: true
         ) { [encoder, containerIndex] json in
             var object = encoder.object(at: containerIndex)
-            object[encodedKey.stringValue] = json
+            object[encodedKey] = json
             encoder.store(
                 container: .object(object),
                 at: containerIndex
@@ -435,10 +363,7 @@ final class ObjectEncoder<Key: CodingKey>: KeyedEncodingContainerProtocol {
     func superEncoder(
         forKey key: Key
     ) -> any Encoder {
-        let encodedKey = JSON.Encoder.encodeKey(
-            path: codingPath,
-            key: key
-        )
+        let encodedKey = encodedKey(for: key)
         return InternalEncoder(
             storage: encoder.storage,
             codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
@@ -446,7 +371,7 @@ final class ObjectEncoder<Key: CodingKey>: KeyedEncodingContainerProtocol {
             autoPopContainers: true
         ) { [encoder, containerIndex] json in
             var object = encoder.object(at: containerIndex)
-            object[encodedKey.stringValue] = json
+            object[encodedKey] = json
             encoder.store(
                 container: .object(object),
                 at: containerIndex
@@ -456,24 +381,44 @@ final class ObjectEncoder<Key: CodingKey>: KeyedEncodingContainerProtocol {
 
     // MARK: - Private
 
+    private func encodedKey(
+        for key: Key
+    ) -> String {
+        switch encoder.storage.keyEncodingStrategy {
+        case .useDefaultKeys:
+            key.stringValue
+        case .convertToSnakeCase:
+            SnakeCaseCodingKey(key).stringValue
+        case let .custom(fn):
+            fn(codingPath + CollectionOfOne<any CodingKey>(key)).stringValue
+        }
+    }
+
     private func set(
         _ json: JSON,
-        forKey key: any CodingKey
+        forKey key: String
     ) {
-        var object = encoder.object(at: containerIndex)
-        object[key.stringValue] = json
-        encoder.store(
-            container: .object(object),
-            at: containerIndex
+        encoder.set(
+            json,
+            forKey: key,
+            inObjectAt: containerIndex
         )
     }
 
     private let encoder: InternalEncoder
     private let autoPopContainers: Bool
+    private let reservedKeyCount: Int?
 
     // MARK: - Deinit
 
     deinit {
+        if let reservedKeyCount {
+            encoder.storage.record(
+                keyCountOfObjectAt: containerIndex,
+                for: ObjectIdentifier(Key.self),
+                replacing: reservedKeyCount
+            )
+        }
         if autoPopContainers {
             _ = encoder.popContainer()
         }

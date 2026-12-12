@@ -23,6 +23,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+import Foundation
 import JBirdCore
 
 @available(macOS 14.0, macCatalyst 17.0, iOS 17.0, watchOS 10.0, tvOS 17.0, visionOS 2.0, *)
@@ -38,11 +39,27 @@ final class InternalEncoder: Encoder {
         onValueChange: ((JSON) -> Void)?
     ) {
         self.storage = storage
-        self.codingPath = codingPath
+        parentPath = codingPath
+        key = nil
         self.userInfo = userInfo
         self.autoPopContainers = autoPopContainers
         self.onValueChange = onValueChange
         self.depth = storage.count
+    }
+
+    init(
+        storage: Storage,
+        parentPath: [any CodingKey],
+        key: any CodingKey,
+        userInfo: [CodingUserInfoKey: Any]
+    ) {
+        self.storage = storage
+        self.parentPath = parentPath
+        self.key = key
+        self.userInfo = userInfo
+        autoPopContainers = false
+        onValueChange = nil
+        depth = storage.count
     }
 
     // MARK: - API
@@ -64,6 +81,8 @@ final class InternalEncoder: Encoder {
     final class Storage {
 
         // MARK: - API
+
+        let keyEncodingStrategy = JSON.Encoder.currentKeyEncodingStrategy
 
         var count: Int {
             containers.count
@@ -94,9 +113,61 @@ final class InternalEncoder: Encoder {
             containers[index] = container
         }
 
+        func append(
+            _ json: JSON,
+            toArrayAt index: Int
+        ) -> Int {
+            containers.withUnsafeMutableBufferPointer { containers in
+                precondition(containers.indices.contains(index), "Expected array container at index \(index)")
+                guard case var .array(array) = containers[index] else {
+                    preconditionFailure("Expected array container at index \(index)")
+                }
+                containers[index] = .null
+                array.append(json)
+                containers[index] = .array(array)
+                return array.count - 1
+            }
+        }
+
+        func set(
+            _ json: JSON,
+            forKey key: String,
+            inObjectAt index: Int
+        ) {
+            containers.withUnsafeMutableBufferPointer { containers in
+                precondition(containers.indices.contains(index), "Expected object container at index \(index)")
+                guard case var .object(object) = containers[index] else {
+                    preconditionFailure("Expected object container at index \(index)")
+                }
+                containers[index] = .null
+                object[key] = json
+                containers[index] = .object(object)
+            }
+        }
+
+        func keyCount(
+            for keyType: ObjectIdentifier
+        ) -> Int {
+            keyCounts[keyType] ?? 0
+        }
+
+        func record(
+            keyCountOfObjectAt index: Int,
+            for keyType: ObjectIdentifier,
+            replacing reserved: Int
+        ) {
+            guard index < containers.count,
+                  case let .object(object) = containers[index],
+                  object.count != reserved else {
+                return
+            }
+            keyCounts[keyType] = object.count
+        }
+
         // MARK: - Private
 
         private var containers: [JSON] = []
+        private var keyCounts: [ObjectIdentifier: Int] = [:]
 
     }
 
@@ -150,6 +221,66 @@ final class InternalEncoder: Encoder {
         onValueChange?(container)
     }
 
+    @discardableResult
+    func append(
+        _ json: JSON,
+        toArrayAt index: Int
+    ) -> Int {
+        let position = storage.append(json, toArrayAt: index)
+        onValueChange?(storage.container(at: index))
+        return position
+    }
+
+    func set(
+        _ json: JSON,
+        forKey key: String,
+        inObjectAt index: Int
+    ) {
+        storage.set(json, forKey: key, inObjectAt: index)
+        onValueChange?(storage.container(at: index))
+    }
+
+    func encode<T>(
+        _ value: T
+    ) throws where T: Encodable {
+        switch ObjectIdentifier(T.self) {
+        case ObjectIdentifier(Date.self):
+            try JSON.Encoder.encodeDate(
+                unsafeBitCast(
+                    value,
+                    to: Date.self
+                ),
+                to: self
+            )
+        case ObjectIdentifier(Data.self):
+            try JSON.Encoder.encodeData(
+                unsafeBitCast(
+                    value,
+                    to: Data.self
+                ),
+                to: self
+            )
+        case ObjectIdentifier(URL.self):
+            try JSON.Encoder.encodeURL(
+                unsafeBitCast(
+                    value,
+                    to: URL.self
+                ),
+                to: self
+            )
+        case ObjectIdentifier(Decimal.self):
+            try JSON.Encoder.encodeDecimal(
+                unsafeBitCast(
+                    value,
+                    to: Decimal.self
+                ),
+                to: self
+            )
+        default:
+            try value.encode(to: self)
+        }
+    }
+
     func recordSingleValueWrite() {
         precondition(
             !singleValueHasWritten,
@@ -172,7 +303,11 @@ final class InternalEncoder: Encoder {
 
     // MARK: - Encoder
 
-    var codingPath: [any CodingKey]
+    private(set) lazy var codingPath: [any CodingKey] = if let key {
+        parentPath + CollectionOfOne(key)
+    } else {
+        parentPath
+    }
 
     var userInfo: [CodingUserInfoKey: Any]
 
@@ -191,7 +326,7 @@ final class InternalEncoder: Encoder {
         case .keyed:
             let container = ObjectEncoder<Key>(
                 encoder: self,
-                reusing: reusableContainerIndex!
+                reusing: reusableContainerIndex! // swiftlint:disable:this force_unwrapping
             )
             return KeyedEncodingContainer(container)
         case .unkeyed,
@@ -213,7 +348,7 @@ final class InternalEncoder: Encoder {
         case .unkeyed:
             return ArrayEncoder(
                 encoder: self,
-                reusing: reusableContainerIndex!
+                reusing: reusableContainerIndex! // swiftlint:disable:this force_unwrapping
             )
         case .keyed,
              .singleValue:
@@ -231,9 +366,10 @@ final class InternalEncoder: Encoder {
         case .singleValue:
             return ValueEncoder(
                 encoder: self,
-                reusing: reusableContainerIndex!
+                reusing: reusableContainerIndex! // swiftlint:disable:this force_unwrapping
             )
-        case .keyed, .unkeyed:
+        case .keyed,
+             .unkeyed:
             preconditionFailure("Attempted to create a single value container at coding path \(codingPath) where a non-single-value container already exists")
         }
     }
@@ -246,6 +382,8 @@ final class InternalEncoder: Encoder {
         case singleValue
     }
 
+    private let parentPath: [any CodingKey]
+    private let key: (any CodingKey)?
     private let autoPopContainers: Bool
     private let depth: Int
     private let onValueChange: ((JSON) -> Void)?

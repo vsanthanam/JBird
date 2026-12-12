@@ -53,6 +53,69 @@ struct SerializationTests {
         #expect(withBom == Data([0xEF, 0xBB, 0xBF, 0x74, 0x72, 0x75, 0x65]))
     }
 
+    @Test("Byte Order Mark Precedes Containers Once")
+    func byteOrderMarkWithContainers() throws {
+        let json: JSON = [[1], ["a": [2]]]
+        let data = try JSON.data(from: json, options: .includeByteOrderMark)
+        #expect(data == Data([0xEF, 0xBB, 0xBF]) + Data(#"[[1],{"a":[2]}]"#.utf8))
+        let pretty = try JSON.data(from: [1], options: [.includeByteOrderMark, .prettyPrinted])
+        #expect(pretty == Data([0xEF, 0xBB, 0xBF]) + Data("[\n  1\n]".utf8))
+    }
+
+    @Test(
+        "Fragments Require The Fragments Allowed Option",
+        arguments: [true, false, nil, 1, -1.5, "fragment"] as [JSON]
+    )
+    func fragmentsRequireOption(
+        fragment: JSON
+    ) throws {
+        #expect(throws: JSON.SerializationError.illegalFragment) {
+            try JSON.data(from: fragment, options: [])
+        }
+        #expect(throws: JSON.SerializationError.illegalFragment) {
+            try JSON.string(from: fragment, options: [.prettyPrinted, .sortedKeys])
+        }
+        let expected = try JSON.string(from: fragment, options: .fragmentsAllowed)
+        #expect(try JSON.string(from: [fragment], options: []) == "[\(expected)]")
+        #expect(try JSON.string(from: fragment, options: [.fragmentsAllowed, .prettyPrinted]) == expected)
+    }
+
+    @Test("Containers Do Not Require The Fragments Allowed Option")
+    func containersWithoutFragmentsAllowed() throws {
+        #expect(try JSON.string(from: [], options: []) == "[]")
+        #expect(try JSON.string(from: [:], options: []) == "{}")
+        #expect(try JSON.string(from: [1, [2]], options: []) == "[1,[2]]")
+        #expect(try JSON.string(from: ["a": [:]], options: []) == #"{"a":{}}"#)
+    }
+
+    @Test("Document With Every Value Kind")
+    func everyValueKind() throws {
+        let json: JSON = [
+            "array": [1, "two", [3]],
+            "bool": true,
+            "double": 1.5,
+            "integer": -1,
+            "null": nil,
+            "object": ["key": "value"],
+            "string": "text"
+        ]
+        let expected = #"{"array":[1,"two",[3]],"bool":true,"double":1.5,"integer":-1,"null":null,"object":{"key":"value"},"string":"text"}"#
+        #expect(try JSON.string(from: json, options: .sortedKeys) == expected)
+        #expect(try JSON(jsonString: JSON.string(from: json)) == json)
+    }
+
+    @Test("Deeply Nested Containers")
+    func deeplyNested() throws {
+        var array: JSON = []
+        var object: JSON = [:]
+        for _ in 1..<200 {
+            array = [array]
+            object = ["k": object]
+        }
+        #expect(try JSON.string(from: array) == String(repeating: "[", count: 200) + String(repeating: "]", count: 200))
+        #expect(try JSON.string(from: object) == String(repeating: #"{"k":"#, count: 199) + "{}" + String(repeating: "}", count: 199))
+    }
+
     @Test("Omit Single Null Key")
     func omitSingleNullKey() throws {
         let json: JSON = ["a": nil]
@@ -158,6 +221,82 @@ struct SerializationTests {
                 #expect(stringified == expected)
             }
 
+            @Test(
+                "Signed Integer Boundaries",
+                arguments: [
+                    (0, "0"),
+                    (9, "9"),
+                    (10, "10"),
+                    (-9, "-9"),
+                    (-10, "-10"),
+                    (99, "99"),
+                    (100, "100"),
+                    (-100, "-100"),
+                    (4_294_967_295, "4294967295"),
+                    (4_294_967_296, "4294967296"),
+                    (-2_147_483_648, "-2147483648"),
+                    (.max, "9223372036854775807"),
+                    (.min, "-9223372036854775808")
+                ] as [(Int64, String)]
+            )
+            func signedBoundaries(
+                value: Int64,
+                expected: String
+            ) throws {
+                #expect(try JSON.string(from: JSON(value)) == expected)
+            }
+
+            @Test(
+                "Unsigned Integer Boundaries",
+                arguments: [
+                    (0, "0"),
+                    (9_223_372_036_854_775_807, "9223372036854775807"),
+                    (9_223_372_036_854_775_808, "9223372036854775808"),
+                    (9_999_999_999_999_999_999, "9999999999999999999"),
+                    (10_000_000_000_000_000_000, "10000000000000000000"),
+                    (.max, "18446744073709551615")
+                ] as [(UInt64, String)]
+            )
+            func unsignedBoundaries(
+                value: UInt64,
+                expected: String
+            ) throws {
+                #expect(try JSON.string(from: JSON(value)) == expected)
+            }
+
+            @Test("Powers Of Ten")
+            func powersOfTen() throws {
+                for exponent in 0...18 {
+                    let power = (0..<exponent).reduce(Int64(1)) { value, _ in value * 10 }
+                    let zeros = String(repeating: "0", count: exponent)
+                    let nines = String(repeating: "9", count: exponent)
+                    #expect(try JSON.string(from: JSON(power)) == "1" + zeros)
+                    #expect(try JSON.string(from: JSON(-power)) == "-1" + zeros)
+                    #expect(try JSON.string(from: JSON(power - 1)) == (exponent == 0 ? "0" : nines))
+                }
+            }
+
+            @Test("Every Bit Width")
+            func everyBitWidth() throws {
+                for shift in 0..<64 {
+                    #expect(try JSON.string(from: JSON(Int64.max >> shift)) == (Int64.max >> shift).description)
+                    #expect(try JSON.string(from: JSON(Int64.min >> shift)) == (Int64.min >> shift).description)
+                    #expect(try JSON.string(from: JSON(UInt64.max >> shift)) == (UInt64.max >> shift).description)
+                }
+            }
+
+            @Test("Integers In Containers")
+            func containers() throws {
+                let json: JSON = [0, -1, [JSON(Int64.min), JSON(UInt64.max)], ["a": 42]]
+                #expect(try JSON.string(from: json) == #"[0,-1,[-9223372036854775808,18446744073709551615],{"a":42}]"#)
+            }
+
+            @Test("Integers Are Unaffected By Whole Number Truncation")
+            func truncation() throws {
+                let json: JSON = [0, 10, 100, -1000, JSON(UInt64.max)]
+                #expect(try JSON.string(from: json, options: .truncateWholeFloatingPointValues) == "[0,10,100,-1000,18446744073709551615]")
+            }
+
         }
 
         @Suite("Floating Point Serialization Tests")
@@ -239,6 +378,83 @@ struct SerializationTests {
                 #expect(str == expected)
                 let stringified = try json.stringify()
                 #expect(stringified == expected)
+            }
+
+            @Test(
+                "Double Notation",
+                arguments: [
+                    (-0.0, "-0.0"),
+                    (0.1, "0.1"),
+                    (0.1 + 0.2, "0.30000000000000004"),
+                    (100.0, "100.0"),
+                    (0.0001, "0.0001"),
+                    (0.00001, "1e-05"),
+                    (1.5e-7, "1.5e-07"),
+                    (1e15, "1000000000000000.0"),
+                    (9_007_199_254_740_992.0, "9007199254740992.0"),
+                    (1e16, "1e+16"),
+                    (1.5e300, "1.5e+300"),
+                    (.pi, "3.141592653589793"),
+                    (.greatestFiniteMagnitude, "1.7976931348623157e+308"),
+                    (.leastNormalMagnitude, "2.2250738585072014e-308"),
+                    (.leastNonzeroMagnitude, "5e-324")
+                ] as [(Double, String)]
+            )
+            func notation(
+                double: Double,
+                expected: String
+            ) throws {
+                let negated = expected.hasPrefix("-") ? String(expected.dropFirst()) : "-" + expected
+                #expect(try JSON.string(from: JSON(double)) == expected)
+                #expect(try JSON.string(from: JSON(-double)) == negated)
+                #expect(try JSON(jsonString: expected) == JSON(double))
+            }
+
+            @Test("Doubles In Containers")
+            func containers() throws {
+                let json: JSON = [1.0, -2.5, [1e-7], ["a": 1e20]]
+                #expect(try JSON.string(from: json) == #"[1.0,-2.5,[1e-07],{"a":1e+20}]"#)
+            }
+
+            @Test("Doubles Match Their Description")
+            func matchesDescription() throws {
+                var generator = SystemRandomNumberGenerator()
+                var doubles: [Double] = [
+                    0.1 + 0.2,
+                    -65.613616999999977,
+                    123_456_789.123_456_79,
+                    .greatestFiniteMagnitude,
+                    -.greatestFiniteMagnitude,
+                    -.leastNormalMagnitude,
+                    .leastNonzeroMagnitude,
+                    1e21,
+                    -1e-7,
+                    100,
+                    -0.0
+                ]
+                for _ in 0..<2000 {
+                    let double = Double(bitPattern: generator.next())
+                    if double.isFinite {
+                        doubles.append(double)
+                    }
+                    doubles.append(Double.random(in: -1000...1000, using: &generator))
+                    doubles.append(Double(Int.random(in: -1_000_000...1_000_000, using: &generator)))
+                }
+                for double in doubles {
+                    let description = double.description
+                    let truncated = description.hasSuffix(".0") ? String(description.dropLast(2)) : description
+                    #expect(try JSON.string(from: JSON(double)) == description, "\(double)")
+                    #expect(try JSON.string(from: JSON(double), options: [.fragmentsAllowed, .truncateWholeFloatingPointValues]) == truncated, "\(double)")
+                }
+                let joined = doubles.map(\.description).joined(separator: ",")
+                #expect(try JSON.string(from: .array(doubles.map { double in JSON(double) })) == "[\(joined)]")
+            }
+
+            @Test("Longest Doubles")
+            func longest() throws {
+                let doubles: [Double] = [-.greatestFiniteMagnitude, -.leastNormalMagnitude]
+                #expect(doubles.map(\.description.utf8.count) == [24, 24])
+                #expect(try JSON.string(from: .array(doubles.map { double in JSON(double) })) == "[-1.7976931348623157e+308,-2.2250738585072014e-308]")
             }
 
             @Suite("Non Conforming Floating Point Serialization")
@@ -453,6 +669,56 @@ struct SerializationTests {
                     #expect(try JSON(jsonString: expected) == json)
                 }
 
+                @Test(
+                    "Typed Doubles",
+                    arguments: [
+                        (-0.0, "-0"),
+                        (10.0, "10"),
+                        (100.0, "100"),
+                        (1_000_000.0, "1000000"),
+                        (1e15, "1000000000000000"),
+                        (9_007_199_254_740_992.0, "9007199254740992"),
+                        (1e16, "1e+16"),
+                        (1e100, "1e+100"),
+                        (0.5, "0.5"),
+                        (1.5, "1.5"),
+                        (10.01, "10.01"),
+                        (100.25, "100.25"),
+                        (0.00001, "1e-05"),
+                        (.greatestFiniteMagnitude, "1.7976931348623157e+308"),
+                        (.leastNonzeroMagnitude, "5e-324")
+                    ] as [(Double, String)]
+                )
+                func typed(
+                    double: Double,
+                    expected: String
+                ) throws {
+                    #expect(try JSON.string(from: JSON(double), options: [.fragmentsAllowed, .truncateWholeFloatingPointValues]) == expected)
+                    #expect(try JSON(jsonString: expected) == JSON(double))
+                }
+
+                @Test("Whole Powers Of Ten")
+                func wholePowersOfTen() throws {
+                    let options: JSON.SerializationOptions = [.fragmentsAllowed, .truncateWholeFloatingPointValues]
+                    for exponent in 0...15 {
+                        let double = try #require(Double("1e\(exponent)"))
+                        let zeros = String(repeating: "0", count: exponent)
+                        #expect(try JSON.string(from: JSON(double), options: options) == "1" + zeros)
+                        #expect(try JSON.string(from: JSON(-double), options: options) == "-1" + zeros)
+                    }
+                    for exponent in 16...30 {
+                        let double = try #require(Double("1e\(exponent)"))
+                        #expect(try JSON.string(from: JSON(double), options: options) == "1e+\(exponent)")
+                    }
+                }
+
+                @Test("Containers")
+                func containers() throws {
+                    let json: JSON = [1.0, 2.5, [3.0], ["a": 4.0, "b": 0.5]]
+                    #expect(try JSON.string(from: json, options: [.sortedKeys, .truncateWholeFloatingPointValues]) == #"[1,2.5,[3],{"a":4,"b":0.5}]"#)
+                    #expect(try JSON.string(from: json, options: .sortedKeys) == #"[1.0,2.5,[3.0],{"a":4.0,"b":0.5}]"#)
+                }
+
             }
 
         }
@@ -473,6 +739,69 @@ struct SerializationTests {
             #expect(str == expected)
             let stringified = try json.stringify()
             #expect(stringified == expected)
+        }
+
+        @Test("Single Element Array")
+        func singleElement() throws {
+            #expect(try JSON.string(from: [1]) == "[1]")
+            #expect(try JSON.string(from: [nil]) == "[null]")
+            #expect(try JSON.string(from: [[]]) == "[[]]")
+        }
+
+        @Test("Mixed Element Array")
+        func mixedElements() throws {
+            let json: JSON = [1, -2.5, "three", true, false, nil, [], [:]]
+            #expect(try JSON.string(from: json) == #"[1,-2.5,"three",true,false,null,[],{}]"#)
+        }
+
+        @Test("Nested Arrays")
+        func nested() throws {
+            let json: JSON = [[], [[]], [1, [2, [3, [4]]]], [[5], [6]]]
+            #expect(try JSON.string(from: json) == "[[],[[]],[1,[2,[3,[4]]]],[[5],[6]]]")
+        }
+
+        @Test("Element Order Is Preserved")
+        func elementOrder() throws {
+            let json = JSON.array((0..<1000).map { index in JSON(index) })
+            let expected = "[" + (0..<1000).map { index in "\(index)" }.joined(separator: ",") + "]"
+            #expect(try JSON.string(from: json) == expected)
+        }
+
+        @Test("Pretty Printed Array Serialization")
+        func prettyPrinted() throws {
+            let json: JSON = [1, [2, 3], [], [:], [["a": 1]]]
+            let expected = #"""
+            [
+              1,
+              [
+                2,
+                3
+              ],
+              [],
+              {},
+              [
+                {
+                  "a" : 1
+                }
+              ]
+            ]
+            """#
+            #expect(try JSON.string(from: json, options: .prettyPrinted) == expected)
+            #expect(try JSON.string(from: [], options: .prettyPrinted) == "[]")
+        }
+
+        @Test("Array Serialization Without Null Values")
+        func omitNullValues() throws {
+            #expect(try JSON.string(from: [nil, 1, nil, 2, nil], options: .omitNullValues) == "[1,2]")
+            #expect(try JSON.string(from: [nil, nil], options: .omitNullValues) == "[]")
+            #expect(try JSON.string(from: [[nil], [nil, 1]], options: .omitNullValues) == "[[],[1]]")
+            #expect(try JSON.string(from: [nil, 1, nil, 2, nil], options: [.omitNullValues, .prettyPrinted]) == "[\n  1,\n  2\n]")
+            #expect(try JSON.string(from: [nil, nil], options: [.omitNullValues, .prettyPrinted]) == "[]")
+        }
+
+        @Test("Array Serialization Without Null Keys Keeps Null Elements")
+        func omitNullKeys() throws {
+            #expect(try JSON.string(from: [nil, 1, nil], options: .omitNullKeys) == "[null,1,null]")
         }
 
     }
@@ -596,6 +925,96 @@ struct SerializationTests {
             #expect(str == expected)
             let stringified = try JSON.string(from: json, options: [.sortedKeys, .omitNullValues])
             #expect(stringified == expected)
+        }
+
+        @Test("Object Serialization Without Null Keys Or Values")
+        func omitNullKeysAndValues() throws {
+            let json: JSON = ["a": nil, "b": [nil, 1], "c": ["d": nil]]
+            #expect(try JSON.string(from: json, options: [.sortedKeys, .omitNullKeys, .omitNullValues]) == #"{"b":[1],"c":{}}"#)
+        }
+
+        @Test("Pretty Printed Object Serialization Without Null Keys")
+        func prettyPrintedOmitNullKeys() throws {
+            let json: JSON = ["a": 1, "b": nil, "c": ["d": nil, "e": 2], "f": nil]
+            let expected = #"""
+            {
+              "a" : 1,
+              "c" : {
+                "e" : 2
+              }
+            }
+            """#
+            #expect(try JSON.string(from: json, options: [.sortedKeys, .prettyPrinted, .omitNullKeys]) == expected)
+            #expect(try JSON.string(from: json, options: [.sortedKeys, .prettyPrinted, .omitNullValues]) == expected)
+        }
+
+        @Test("Pretty Printed Object Serialization With Every Member Omitted")
+        func prettyPrintedEveryMemberOmitted() throws {
+            let json: JSON = ["a": nil, "b": ["c": nil], "d": [["e": nil, "f": nil]]]
+            let expected = #"""
+            {
+              "b" : {},
+              "d" : [
+                {}
+              ]
+            }
+            """#
+            #expect(try JSON.string(from: json, options: [.sortedKeys, .prettyPrinted, .omitNullKeys]) == expected)
+            #expect(try JSON.string(from: json, options: [.sortedKeys, .prettyPrinted, .omitNullValues]) == expected)
+            #expect(try JSON.string(from: ["a": nil, "b": nil], options: [.prettyPrinted, .omitNullKeys]) == "{}")
+            #expect(try JSON.string(from: ["a": nil, "b": nil], options: [.prettyPrinted, .omitNullValues]) == "{}")
+            #expect(try JSON.string(from: ["a": nil, "b": nil], options: [.omitNullKeys, .omitNullValues]) == "{}")
+        }
+
+        @Test("Pretty Printed Empty Containers")
+        func prettyPrintedEmptyContainers() throws {
+            let json: JSON = ["a": [], "b": [:]]
+            let expected = #"""
+            {
+              "a" : [],
+              "b" : {}
+            }
+            """#
+            #expect(try JSON.string(from: json, options: [.sortedKeys, .prettyPrinted]) == expected)
+            #expect(try JSON.string(from: [:], options: .prettyPrinted) == "{}")
+        }
+
+        @Test("Unsorted Members Are Each Written Once", arguments: [2, 3, 8, 64, 257])
+        func unsortedMembers(
+            count: Int
+        ) throws {
+            var object = JSON.Object()
+            for index in 0..<count {
+                object["key\(index)"] = JSON(index)
+            }
+            let json = JSON.object(object)
+            let compact = try JSON.string(from: json)
+            #expect(compact.hasPrefix(#"{"key"#))
+            #expect(compact.hasSuffix("}"))
+            #expect(compact.filter { character in character == "," }.count == count - 1)
+            #expect(try JSON(jsonString: compact) == json)
+            let pretty = try JSON.string(from: json, options: .prettyPrinted)
+            #expect(pretty.split(separator: "\n").count == count + 2)
+            #expect(try JSON(jsonString: pretty) == json)
+        }
+
+        @Test("Sorted Keys Order")
+        func sortedKeysOrder() throws {
+            let json: JSON = ["b": 1, "a": 2, "B": 3, "é": 4, "10": 5, "9": 6, "": 7, "aa": 8]
+            #expect(try JSON.string(from: json, options: .sortedKeys) == #"{"":7,"10":5,"9":6,"B":3,"a":2,"aa":8,"b":1,"é":4}"#)
+        }
+
+        @Test("Sorted Keys In Nested Objects")
+        func sortedKeysNested() throws {
+            let json: JSON = ["b": ["d": 1, "c": 2], "a": [["f": 1, "e": 2]]]
+            #expect(try JSON.string(from: json, options: .sortedKeys) == #"{"a":[{"e":2,"f":1}],"b":{"c":2,"d":1}}"#)
+        }
+
+        @Test("Keys Are Escaped Like Strings")
+        func escapedKeys() throws {
+            #expect(try JSON.string(from: ["a\"b\\c\nd": 1]) == #"{"a\"b\\c\nd":1}"#)
+            #expect(try JSON.string(from: ["é/😀": 1], options: []) == #"{"é/😀":1}"#)
+            #expect(try JSON.string(from: ["é/😀": 1], options: [.escapeNonASCII, .escapeForwardSlash]) == #"{"\u00E9\/\uD83D\uDE00":1}"#)
         }
 
     }
@@ -778,6 +1197,360 @@ struct SerializationTests {
             """#
             #expect(str == expected)
         }
+
+        @Test("Empty String Serialization")
+        func empty() throws {
+            #expect(try JSON.string(from: "") == #""""#)
+        }
+
+        @Test("Long String Serialization")
+        func long() throws {
+            let string = String(repeating: "The quick brown fox jumps over the lazy dog. ", count: 100)
+            #expect(try JSON.string(from: JSON(string)) == "\"\(string)\"")
+        }
+
+        @Test(
+            "Control Character Serialization",
+            arguments: [
+                (0x00, #"\u0000"#),
+                (0x01, #"\u0001"#),
+                (0x02, #"\u0002"#),
+                (0x03, #"\u0003"#),
+                (0x04, #"\u0004"#),
+                (0x05, #"\u0005"#),
+                (0x06, #"\u0006"#),
+                (0x07, #"\u0007"#),
+                (0x08, #"\b"#),
+                (0x09, #"\t"#),
+                (0x0A, #"\n"#),
+                (0x0B, #"\u000B"#),
+                (0x0C, #"\f"#),
+                (0x0D, #"\r"#),
+                (0x0E, #"\u000E"#),
+                (0x0F, #"\u000F"#),
+                (0x10, #"\u0010"#),
+                (0x11, #"\u0011"#),
+                (0x12, #"\u0012"#),
+                (0x13, #"\u0013"#),
+                (0x14, #"\u0014"#),
+                (0x15, #"\u0015"#),
+                (0x16, #"\u0016"#),
+                (0x17, #"\u0017"#),
+                (0x18, #"\u0018"#),
+                (0x19, #"\u0019"#),
+                (0x1A, #"\u001A"#),
+                (0x1B, #"\u001B"#),
+                (0x1C, #"\u001C"#),
+                (0x1D, #"\u001D"#),
+                (0x1E, #"\u001E"#),
+                (0x1F, #"\u001F"#)
+            ] as [(UInt8, String)]
+        )
+        func controlCharacters(
+            byte: UInt8,
+            expected: String
+        ) throws {
+            let string = String(Unicode.Scalar(byte))
+            #expect(try JSON.string(from: JSON(string)) == "\"\(expected)\"")
+            #expect(try JSON.string(from: JSON(string + string)) == "\"\(expected)\(expected)\"")
+            #expect(try JSON.string(from: JSON("a\(string)b")) == "\"a\(expected)b\"")
+            #expect(try JSON(jsonString: "\"a\(expected)b\"") == JSON("a\(string)b"))
+        }
+
+        @Test("Printable ASCII Serialization")
+        func printableASCII() throws {
+            let string = String(decoding: Array(UInt8(0x20)...0x7F), as: UTF8.self)
+            let escaped = string
+                .replacingOccurrences(of: "\\", with: "\\\\")
+                .replacingOccurrences(of: "\"", with: "\\\"")
+            #expect(try JSON.string(from: JSON(string)) == "\"\(escaped)\"")
+            let escapedSlash = escaped.replacingOccurrences(of: "/", with: "\\/")
+            #expect(try JSON.string(from: JSON(string), options: [.fragmentsAllowed, .escapeForwardSlash]) == "\"\(escapedSlash)\"")
+        }
+
+        @Test(
+            "Escapes Within Longer Strings",
+            arguments: [
+                ("\"abc", #""\"abc""#),
+                ("abc\"", #""abc\"""#),
+                ("ab\"cd", #""ab\"cd""#),
+                ("\"\"", #""\"\"""#),
+                ("\\\"\\", #""\\\"\\""#),
+                ("a\nb\tc\rd", #""a\nb\tc\rd""#),
+                ("line one\r\nline two", #""line one\r\nline two""#),
+                ("\u{1}\u{2}text\u{1F}", #""\u0001\u0002text\u001F""#),
+                ("a/b", #""a/b""#),
+                ("C:\\path\\file", #""C:\\path\\file""#)
+            ]
+        )
+        func escapesWithinStrings(
+            string: String,
+            expected: String
+        ) throws {
+            #expect(try JSON.string(from: JSON(string)) == expected)
+            #expect(try JSON(jsonString: expected) == JSON(string))
+        }
+
+        @Test("Escaped Slashes Within Longer Strings")
+        func escapedSlashes() throws {
+            let json: JSON = "https://example.com/a/b"
+            #expect(try JSON.string(from: json, options: [.fragmentsAllowed, .escapeForwardSlash]) == #""https:\/\/example.com\/a\/b""#)
+            #expect(try JSON.string(from: json, options: .fragmentsAllowed) == #""https://example.com/a/b""#)
+        }
+
+        @Test(
+            "Unescaped Non-ASCII Serialization",
+            arguments: [
+                "é",
+                "ß→€",
+                "世界",
+                "😀",
+                "👨\u{200D}👩\u{200D}👧",
+                "e\u{301}",
+                "\u{7F}\u{80}\u{7FF}\u{800}\u{FFFF}\u{10000}\u{10FFFF}",
+                "plain é / 世界 \"quoted\" 😀 text"
+            ]
+        )
+        func unescapedNonASCII(
+            string: String
+        ) throws {
+            let escaped = string.replacingOccurrences(of: "\"", with: "\\\"")
+            #expect(try JSON.data(from: JSON(string), options: .fragmentsAllowed) == Data("\"\(escaped)\"".utf8))
+        }
+
+        @Test(
+            "Escaped Non-ASCII Scalars",
+            arguments: [
+                ("\u{80}", #""\u0080""#),
+                ("\u{7FF}", #""\u07FF""#),
+                ("\u{800}", #""\u0800""#),
+                ("€", #""\u20AC""#),
+                ("世", #""\u4E16""#),
+                ("\u{D7FF}", #""\uD7FF""#),
+                ("\u{E000}", #""\uE000""#),
+                ("\u{FFFF}", #""\uFFFF""#),
+                ("\u{10000}", #""\uD800\uDC00""#),
+                ("\u{10FFFF}", #""\uDBFF\uDFFF""#),
+                ("e\u{301}", #""e\u0301""#),
+                ("\u{7F}", "\"\u{7F}\""),
+                ("aéb€c😀d", #""a\u00E9b\u20ACc\uD83D\uDE00d""#),
+                ("é/\"\\\n", #""\u00E9/\"\\\n""#)
+            ]
+        )
+        func escapedNonASCIIScalars(
+            string: String,
+            expected: String
+        ) throws {
+            let serialized = try JSON.string(from: JSON(string), options: [.fragmentsAllowed, .escapeNonASCII])
+            #expect(serialized == expected)
+            #expect(serialized.utf8.allSatisfy { byte in byte < 0x80 })
+            #expect(try JSON(jsonString: serialized) == JSON(string))
+        }
+
+        @Test(
+            "Escaped Supplementary Plane Scalars",
+            arguments: [
+                ("é", #""é""#),
+                ("€", #""€""#),
+                ("\u{FFFF}", "\"\u{FFFF}\""),
+                ("\u{10000}", #""\uD800\uDC00""#),
+                ("\u{10FFFF}", #""\uDBFF\uDFFF""#),
+                ("😀😀", #""\uD83D\uDE00\uD83D\uDE00""#),
+                ("é😀€", #""é\uD83D\uDE00€""#),
+                ("a😀/\"", #""a\uD83D\uDE00/\"""#),
+                ("👨\u{200D}👩", "\"\\uD83D\\uDC68\u{200D}\\uD83D\\uDC69\"")
+            ]
+        )
+        func escapedSupplementaryScalars(
+            string: String,
+            expected: String
+        ) throws {
+            let serialized = try JSON.data(from: JSON(string), options: [.fragmentsAllowed, .escapeSpecialCharacters])
+            #expect(serialized == Data(expected.utf8))
+            #expect(try JSON.value(for: serialized) == JSON(string))
+        }
+
+        @Test("Default Options Escape Only Supplementary Plane Scalars")
+        func defaultOptions() throws {
+            let json: JSON = "é€😀/"
+            #expect(try json.stringify() == #""é€\uD83D\uDE00/""#)
+            #expect(try JSON.string(from: json) == #""é€\uD83D\uDE00/""#)
+        }
+
+        @Test("Every Escaping Option Combined")
+        func everyEscapingOption() throws {
+            let json: JSON = "é/\"\\\n\u{1}😀"
+            let options: JSON.SerializationOptions = [.fragmentsAllowed, .escapeNonASCII, .escapeSpecialCharacters, .escapeForwardSlash]
+            #expect(try JSON.string(from: json, options: options) == #""\u00E9\/\"\\\n\u0001\uD83D\uDE00""#)
+        }
+
+        @Test(
+            "Strings Round Trip",
+            arguments: [
+                [.fragmentsAllowed],
+                .default,
+                [.fragmentsAllowed, .escapeForwardSlash],
+                [.fragmentsAllowed, .escapeNonASCII],
+                [.fragmentsAllowed, .escapeSpecialCharacters, .escapeForwardSlash],
+                [.fragmentsAllowed, .escapeNonASCII, .escapeSpecialCharacters, .escapeForwardSlash, .prettyPrinted]
+            ] as [JSON.SerializationOptions]
+        )
+        func roundTrip(
+            options: JSON.SerializationOptions
+        ) throws {
+            let samples = [
+                "",
+                String(decoding: Array(UInt8(0x00)...0x7F), as: UTF8.self),
+                String(String.UnicodeScalarView((UInt32(0x80)...0x24F).compactMap { value in Unicode.Scalar(value) })),
+                "\u{7FF}\u{800}\u{D7FF}\u{E000}\u{FFFF}\u{10000}\u{10FFFF}",
+                "e\u{301}",
+                String(repeating: "abc/\"\\é\n😀", count: 200)
+            ]
+            for sample in samples {
+                let serialized = try JSON.string(from: JSON(sample), options: options)
+                let reparsed = try JSON(jsonString: serialized).stringValue
+                #expect(Array(reparsed.utf8) == Array(sample.utf8))
+            }
+        }
+
+        static let escapingOptions: [JSON.SerializationOptions] = [
+            [.fragmentsAllowed],
+            .default,
+            [.fragmentsAllowed, .escapeForwardSlash],
+            [.fragmentsAllowed, .escapeNonASCII],
+            [.fragmentsAllowed, .escapeSpecialCharacters, .escapeForwardSlash],
+            [.fragmentsAllowed, .escapeNonASCII, .escapeSpecialCharacters, .escapeForwardSlash]
+        ]
+
+        static func reference(
+            _ string: String,
+            options: JSON.SerializationOptions
+        ) -> String {
+            func escape(
+                _ value: UInt32
+            ) -> String {
+                let digits = String(value, radix: 16, uppercase: true)
+                return "\\u" + String(repeating: "0", count: 4 - digits.count) + digits
+            }
+            var result = "\""
+            for scalar in string.unicodeScalars {
+                switch scalar.value {
+                case 0x22:
+                    result += "\\\""
+                case 0x5C:
+                    result += "\\\\"
+                case 0x2F where options.contains(.escapeForwardSlash):
+                    result += "\\/"
+                case 0x08:
+                    result += "\\b"
+                case 0x0C:
+                    result += "\\f"
+                case 0x0A:
+                    result += "\\n"
+                case 0x0D:
+                    result += "\\r"
+                case 0x09:
+                    result += "\\t"
+                case 0x00...0x1F:
+                    result += escape(scalar.value)
+                case 0x10000... where options.contains(.escapeNonASCII) || options.contains(.escapeSpecialCharacters):
+                    let codepoint = scalar.value - 0x10000
+                    result += escape(0xD800 + (codepoint >> 10)) + escape(0xDC00 + (codepoint & 0x3FF))
+                case 0x80... where options.contains(.escapeNonASCII):
+                    result += escape(scalar.value)
+                default:
+                    result.unicodeScalars.append(scalar)
+                }
+            }
+            return result + "\""
+        }
+
+        @Test("Escapes At Every Offset", arguments: escapingOptions)
+        func escapesAtEveryOffset(
+            options: JSON.SerializationOptions
+        ) throws {
+            let specials = [
+                "\"",
+                "\\",
+                "/",
+                "\n",
+                "\u{0}",
+                "\u{1F}",
+                " ",
+                "!",
+                "#",
+                "[",
+                "]",
+                ".",
+                "0",
+                "~",
+                "\u{7F}",
+                "\u{80}",
+                "é",
+                "\u{7FF}",
+                "\u{800}",
+                "世",
+                "\u{FFFF}",
+                "\u{10000}",
+                "😀",
+                "\u{10FFFF}"
+            ]
+            for length in [1, 15, 16, 17, 31, 32, 33, 48, 50] {
+                for special in specials {
+                    for offset in 0..<length {
+                        let string = String(repeating: "a", count: offset) + special + String(repeating: "b", count: length - offset - 1)
+                        let expected = StringTests.reference(string, options: options)
+                        #expect(try JSON.string(from: JSON(string), options: options) == expected, "\(special.unicodeScalars.map(\.value)) at \(offset) of \(length)")
+                    }
+                }
+            }
+        }
+
+        @Test("Escapes Spread Through Longer Strings", arguments: escapingOptions)
+        func escapesSpreadThroughStrings(
+            options: JSON.SerializationOptions
+        ) throws {
+            let specials: [Character] = ["\"", "\\", "/", "\n", "\u{1}", "é", "世", "😀"]
+            for stride in 1...40 {
+                var string = ""
+                for index in 0..<200 {
+                    string.append(index % stride == 0 ? specials[(index / stride) % specials.count] : "a")
+                }
+                let expected = StringTests.reference(string, options: options)
+                let serialized = try JSON.string(from: JSON(string), options: options)
+                #expect(serialized == expected, "every \(stride)")
+                #expect(try Array(JSON(jsonString: serialized).stringValue.utf8) == Array(string.utf8), "every \(stride)")
+                #expect(try JSON.string(from: .object([string: .string(string)]), options: options) == "{\(expected):\(expected)}", "every \(stride)")
+                #expect(try JSON.string(from: .array([.string(string), .string(string)]), options: options) == "[\(expected),\(expected)]", "every \(stride)")
+            }
+        }
+
+        @Test("Strings Without Escapes At Every Length", arguments: escapingOptions)
+        func stringsWithoutEscapes(
+            options: JSON.SerializationOptions
+        ) throws {
+            for length in 0...100 {
+                let string = String(repeating: "The quick brown fox jumps over the lazy dog. ", count: 3).prefix(length)
+                #expect(try JSON.string(from: JSON(String(string)), options: options) == "\"\(string)\"", "\(length)")
+            }
+        }
+
+        #if canImport(ObjectiveC)
+            @Test("Bridged String Serialization")
+            func bridged() throws {
+                let string = NSString(characters: [0x68, 0xE9, 0x4E16, 0xD83D, 0xDE00, 0x2F, 0x22], length: 7) as String
+                #expect(try JSON.string(from: JSON(string), options: .fragmentsAllowed) == #""hé世😀/\"""#)
+                #expect(try JSON.string(from: JSON(string), options: [.fragmentsAllowed, .escapeNonASCII, .escapeForwardSlash]) == #""h\u00E9\u4E16\uD83D\uDE00\/\"""#)
+            }
+
+            @Test("Bridged String With Unpaired Surrogate Serialization")
+            func bridgedUnpairedSurrogate() throws {
+                let string = NSString(characters: [0x61, 0xD800, 0x62], length: 3) as String
+                #expect(try JSON.string(from: JSON(string), options: .fragmentsAllowed) == "\"a\u{FFFD}b\"")
+                #expect(try JSON.string(from: JSON(string), options: [.fragmentsAllowed, .escapeNonASCII]) == #""a\uFFFDb""#)
+            }
+        #endif
+
     }
 
 }

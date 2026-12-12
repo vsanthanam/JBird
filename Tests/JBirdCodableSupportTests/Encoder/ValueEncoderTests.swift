@@ -273,6 +273,52 @@ struct ValueEncoderTests {
         #expect(decoded == value)
     }
 
+    @Test("Encode Single Value Scalars")
+    func encodeSingleValueScalars() throws {
+        #expect(try JSONEncoder().encode(SingleValue(value: "foo/bar")) == JSON.Encoder().encode(SingleValue(value: "foo/bar")))
+        #expect(try JSONEncoder().encode(SingleValue(value: true)) == JSON.Encoder().encode(SingleValue(value: true)))
+        #expect(try JSONEncoder().encode(SingleValue(value: -12)) == JSON.Encoder().encode(SingleValue(value: -12)))
+        #expect(try JSONEncoder().encode(SingleValue(value: UInt8.max)) == JSON.Encoder().encode(SingleValue(value: UInt8.max)))
+        #expect(try JSONEncoder().encode(SingleValue(value: UInt64.max)) == JSON.Encoder().encode(SingleValue(value: UInt64.max)))
+        #expect(try JSONEncoder().encode(SingleValue(value: 1.5)) == JSON.Encoder().encode(SingleValue(value: 1.5)))
+        #expect(try JSONEncoder().encode(SingleValue(value: Float(2.5))) == JSON.Encoder().encode(SingleValue(value: Float(2.5))))
+        #expect(try JSONEncoder().encode(SingleValue(value: Int?.some(3))) == JSON.Encoder().encode(SingleValue(value: Int?.some(3))))
+        #expect(try JSONEncoder().encode(SingleValue(value: Int?.none)) == JSON.Encoder().encode(SingleValue(value: Int?.none)))
+        let number = try JSON.Encoder().encode(SingleValue(value: JSON.Number(42)))
+        #expect(String(decoding: number, as: UTF8.self) == "42")
+    }
+
+    @Test("Encode Single Value Array")
+    func encodeSingleValueArray() throws {
+        #expect(try JSONEncoder().encode(SingleValue(value: [1, 2, 3])) == JSON.Encoder().encode(SingleValue(value: [1, 2, 3])))
+        #expect(try JSONEncoder().encode(SingleValue(value: [1.5, 2.5])) == JSON.Encoder().encode(SingleValue(value: [1.5, 2.5])))
+        #expect(try JSONEncoder().encode(SingleValue(value: ["foo", "bar"])) == JSON.Encoder().encode(SingleValue(value: ["foo", "bar"])))
+        #expect(try JSONEncoder().encode(SingleValue(value: [Bool]())) == JSON.Encoder().encode(SingleValue(value: [Bool]())))
+        let value = SingleValue(value: [1.5, 2.5, .nan])
+        do {
+            _ = try JSON.Encoder().encode(value)
+            Issue.record("A single value NaN was encoded")
+        } catch let EncodingError.invalidValue(_, context) {
+            #expect(context.codingPath.map(\.intValue) == [2])
+        }
+        let nullifying = JSON.Encoder()
+        nullifying.nonConformingFloatEncodingStrategy = .useNull
+        #expect(try String(decoding: nullifying.encode(value), as: UTF8.self) == "[1.5,2.5,null]")
+    }
+
+    @Test("Encode Root Numbers")
+    func encodeRootNumbers() throws {
+        #expect(try String(decoding: JSON.Encoder().encode(JSON.Number(42)), as: UTF8.self) == "42")
+        #expect(try String(decoding: JSON.Encoder().encode(JSON.Number(1.5)), as: UTF8.self) == "1.5")
+        #expect(try String(decoding: JSON.Encoder().encode(JSON.Number?.some(JSON.Number(42))), as: UTF8.self) == "42")
+        #expect(throws: EncodingError.self) {
+            try JSON.Encoder().encode(JSON.Number.nan)
+        }
+        let converting = JSON.Encoder()
+        converting.nonConformingFloatEncodingStrategy = .convertToString()
+        #expect(try String(decoding: converting.encode(JSON.Number.nan), as: UTF8.self) == #""NaN""#)
+    }
+
     @Test("Repeated single value container request reuses like Foundation")
     func singleValueForwarderMatchesFoundation() throws {
         let value = ForwardedSingleValue(value: "hello")
