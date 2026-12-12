@@ -252,6 +252,48 @@ struct EncoderTests {
             #expect(foundation == jbird)
         }
 
+        @Test("Encode Optional Dates In Containers")
+        func encodeOptionalDatesInContainers() throws {
+            let date = Date(timeIntervalSince1970: 1_700_000_000)
+            let foundationEncoder = JSONEncoder()
+            foundationEncoder.outputFormatting = .sortedKeys
+            foundationEncoder.dateEncodingStrategy = .iso8601
+            let jbirdEncoder = JSON.Encoder()
+            jbirdEncoder.outputFormatting = .sortedKeys
+            jbirdEncoder.dateEncodingStrategy = .iso8601
+
+            let unkeyed: [Date?] = [date, nil, date]
+            #expect(try foundationEncoder.encode(unkeyed) == jbirdEncoder.encode(unkeyed))
+            #expect(try String(decoding: jbirdEncoder.encode(unkeyed), as: UTF8.self) == #"["2023-11-14T22:13:20Z",null,"2023-11-14T22:13:20Z"]"#)
+
+            let nested: [Date??] = [.some(.some(date)), .some(nil), nil]
+            #expect(try foundationEncoder.encode(nested) == jbirdEncoder.encode(nested))
+
+            let keyed = KeyedValue(value: Date?.some(date))
+            #expect(try foundationEncoder.encode(keyed) == jbirdEncoder.encode(keyed))
+
+            let single = SingleValue(value: Date?.some(date))
+            #expect(try foundationEncoder.encode(single) == jbirdEncoder.encode(single))
+        }
+
+        @Test("Encode Optional Dates With Custom Strategy")
+        func encodeOptionalDatesWithCustomStrategy() throws {
+            let date = Date(timeIntervalSince1970: 1_700_000_000)
+            let foundationEncoder = JSONEncoder()
+            foundationEncoder.dateEncodingStrategy = .custom { _, encoder in
+                var container = encoder.singleValueContainer()
+                try container.encode(encoder.codingPath.map { $0.intValue ?? -1 })
+            }
+            let jbirdEncoder = JSON.Encoder()
+            jbirdEncoder.dateEncodingStrategy = .custom { _, encoder in
+                var container = encoder.singleValueContainer()
+                try container.encode(encoder.codingPath.map { $0.intValue ?? -1 })
+            }
+            let value: [[Date?]] = [[date, nil], [], [nil, date]]
+            #expect(try foundationEncoder.encode(value) == jbirdEncoder.encode(value))
+            #expect(try String(decoding: jbirdEncoder.encode(value), as: UTF8.self) == "[[[0,0],null],[],[null,[2,1]]]")
+        }
+
     }
 
     @Suite("Encode Root Data")
@@ -368,6 +410,25 @@ struct EncoderTests {
             jbirdEncoder.outputFormatting = .sortedKeys
             let jbird = try jbirdEncoder.encode(data)
             #expect(foundation == jbird)
+        }
+
+        @Test("Encode Optional Data In Containers")
+        func encodeOptionalDataInContainers() throws {
+            let data = Data("foo".utf8)
+            let foundationEncoder = JSONEncoder()
+            foundationEncoder.outputFormatting = .sortedKeys
+            let jbirdEncoder = JSON.Encoder()
+            jbirdEncoder.outputFormatting = .sortedKeys
+
+            let unkeyed: [Data?] = [data, nil]
+            #expect(try foundationEncoder.encode(unkeyed) == jbirdEncoder.encode(unkeyed))
+            #expect(try String(decoding: jbirdEncoder.encode(unkeyed), as: UTF8.self) == #"["Zm9v",null]"#)
+
+            let keyed = KeyedValue(value: Data?.some(data))
+            #expect(try foundationEncoder.encode(keyed) == jbirdEncoder.encode(keyed))
+
+            let single = SingleValue(value: Data?.some(data))
+            #expect(try foundationEncoder.encode(single) == jbirdEncoder.encode(single))
         }
 
     }
@@ -1035,6 +1096,37 @@ struct EncoderTests {
             #expect(try Self.string(["value": Double.nan], using: nullifying) == #"{"value":null}"#)
         }
 
+        static func invalidValuePath(
+            _ encode: () throws -> Data
+        ) -> [Int?]? {
+            do {
+                _ = try encode()
+                return nil
+            } catch let EncodingError.invalidValue(_, context) {
+                return context.codingPath.map(\.intValue)
+            } catch {
+                return nil
+            }
+        }
+
+        @Test("Exceptional Values In Arrays Report Their Index")
+        func exceptionalValuesInArraysReportTheirIndex() {
+            let doubles: [Double] = [1.5, 2.5, .nan, 3.5]
+            #expect(Self.invalidValuePath { try JSON.Encoder().encode(doubles) } == [2])
+
+            let floats: [Float] = [.infinity, 1.5]
+            #expect(Self.invalidValuePath { try JSON.Encoder().encode(floats) } == [0])
+
+            let nested: [[Double]] = [[1.5], [2.5, -.infinity]]
+            #expect(Self.invalidValuePath { try JSON.Encoder().encode(nested) } == [1, 1])
+
+            let keyed = KeyedValue(value: doubles)
+            #expect(Self.invalidValuePath { try JSON.Encoder().encode(keyed) } == [nil, 2])
+
+            let single = SingleValue(value: floats)
+            #expect(Self.invalidValuePath { try JSON.Encoder().encode(single) } == [0])
+        }
+
     }
 
     @Suite("Encode Root URLs")
@@ -1107,6 +1199,25 @@ struct EncoderTests {
             jbirdEncoder.outputFormatting = .sortedKeys
             let jbird = try jbirdEncoder.encode(urls)
             #expect(foundation == jbird)
+        }
+
+        @Test("Encode Optional URLs In Containers")
+        func encodeOptionalURLsInContainers() throws {
+            let url = try #require(URL(string: "https://example.com/path"))
+            let foundationEncoder = JSONEncoder()
+            foundationEncoder.outputFormatting = .sortedKeys
+            let jbirdEncoder = JSON.Encoder()
+            jbirdEncoder.outputFormatting = .sortedKeys
+
+            let unkeyed: [URL?] = [url, nil]
+            #expect(try foundationEncoder.encode(unkeyed) == jbirdEncoder.encode(unkeyed))
+            #expect(try String(decoding: jbirdEncoder.encode(unkeyed), as: UTF8.self) == #"["https:\/\/example.com\/path",null]"#)
+
+            let keyed = KeyedValue(value: URL?.some(url))
+            #expect(try foundationEncoder.encode(keyed) == jbirdEncoder.encode(keyed))
+
+            let single = SingleValue(value: URL?.some(url))
+            #expect(try foundationEncoder.encode(single) == jbirdEncoder.encode(single))
         }
 
         @Test("JBird-Encoded URL Round-Trips Through Foundation Decoder")
@@ -1209,6 +1320,25 @@ struct EncoderTests {
             jbirdEncoder.outputFormatting = .sortedKeys
             let jbird = try jbirdEncoder.encode(decimals)
             #expect(foundation == jbird)
+        }
+
+        @Test("Encode Optional Decimals In Containers")
+        func encodeOptionalDecimalsInContainers() throws {
+            let decimal = try #require(Decimal(string: "2.5"))
+            let foundationEncoder = JSONEncoder()
+            foundationEncoder.outputFormatting = .sortedKeys
+            let jbirdEncoder = JSON.Encoder()
+            jbirdEncoder.outputFormatting = .sortedKeys
+
+            let unkeyed: [Decimal?] = [decimal, nil, Decimal(7)]
+            #expect(try foundationEncoder.encode(unkeyed) == jbirdEncoder.encode(unkeyed))
+            #expect(try String(decoding: jbirdEncoder.encode(unkeyed), as: UTF8.self) == "[2.5,null,7]")
+
+            let keyed = KeyedValue(value: Decimal?.some(decimal))
+            #expect(try foundationEncoder.encode(keyed) == jbirdEncoder.encode(keyed))
+
+            let single = SingleValue(value: Decimal?.some(decimal))
+            #expect(try foundationEncoder.encode(single) == jbirdEncoder.encode(single))
         }
 
         @Test("JBird-Encoded Decimal Round-Trips Through Foundation Decoder")

@@ -23,6 +23,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+import Foundation
 import JBirdCore
 
 @available(macOS 14.0, macCatalyst 17.0, iOS 17.0, watchOS 10.0, tvOS 17.0, visionOS 2.0, *)
@@ -193,6 +194,47 @@ final class InternalEncoder: Encoder {
     ) {
         storage.set(json, forKey: key, inObjectAt: index)
         onValueChange?(storage.container(at: index))
+    }
+
+    func encode<T>(
+        _ value: T
+    ) throws where T: Encodable {
+        switch ObjectIdentifier(T.self) {
+        case ObjectIdentifier(Date.self):
+            try JSON.Encoder.encodeDate(
+                unsafeBitCast(
+                    value,
+                    to: Date.self
+                ),
+                to: self
+            )
+        case ObjectIdentifier(Data.self):
+            try JSON.Encoder.encodeData(
+                unsafeBitCast(
+                    value,
+                    to: Data.self
+                ),
+                to: self
+            )
+        case ObjectIdentifier(URL.self):
+            try JSON.Encoder.encodeURL(
+                unsafeBitCast(
+                    value,
+                    to: URL.self
+                ),
+                to: self
+            )
+        case ObjectIdentifier(Decimal.self):
+            try JSON.Encoder.encodeDecimal(
+                unsafeBitCast(
+                    value,
+                    to: Decimal.self
+                ),
+                to: self
+            )
+        default:
+            try value.encode(to: self)
+        }
     }
 
     func recordSingleValueWrite() {

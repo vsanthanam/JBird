@@ -178,42 +178,17 @@ final class ArrayEncoder: UnkeyedEncodingContainer {
     func encode<T>(
         _ value: T
     ) throws where T: Encodable {
-        if let number = value as? JSON.Number,
-           !number.isNonConformingFloatingPointValue {
-            append(.number(number))
-            return
+        let encoded = try JSON.encodePrimitive(value) {
+            let nestedEncoder = InternalEncoder(
+                storage: encoder.storage,
+                codingPath: codingPath + CollectionOfOne<any CodingKey>(IndexCodingKey(count)),
+                userInfo: encoder.userInfo,
+                autoPopContainers: false,
+                onValueChange: nil
+            )
+            try nestedEncoder.encode(value)
+            return nestedEncoder.popContainer()
         }
-        let nestedEncoder = InternalEncoder(
-            storage: encoder.storage,
-            codingPath: codingPath + CollectionOfOne<any CodingKey>(IndexCodingKey(count)),
-            userInfo: encoder.userInfo,
-            autoPopContainers: false,
-            onValueChange: nil
-        )
-        if let data = value as? Data {
-            try JSON.Encoder.encodeData(
-                data,
-                to: nestedEncoder
-            )
-        } else if let date = value as? Date {
-            try JSON.Encoder.encodeDate(
-                date,
-                to: nestedEncoder
-            )
-        } else if let url = value as? URL {
-            try JSON.Encoder.encodeURL(
-                url,
-                to: nestedEncoder
-            )
-        } else if let decimal = value as? Decimal {
-            try JSON.Encoder.encodeDecimal(
-                decimal,
-                to: nestedEncoder
-            )
-        } else {
-            try value.encode(to: nestedEncoder)
-        }
-        let encoded = nestedEncoder.popContainer()
         append(encoded)
     }
 
