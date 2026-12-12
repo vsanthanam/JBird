@@ -15,6 +15,7 @@ disabled_rules:
   - type_body_length
   - unneeded_synthesized_initializer
   - trailing_comma
+  - identifier_name
 identifier_name:
   min_length: 1
 type_name:

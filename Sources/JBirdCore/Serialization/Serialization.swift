@@ -482,8 +482,9 @@ extension JSON {
                 }
             }
 
-            var string = double.description
-            string.withUTF8 { utf8 in
+            var digits = FloatingPointDigits()
+            double.write(to: &digits)
+            digits.withBytes { utf8 in
                 var count = utf8.count
                 if options.contains(.truncateWholeFloatingPointValues),
                    count > 2,
@@ -517,6 +518,58 @@ extension JSON {
                 into: &bytes
             )
         }
+    }
+
+    private struct FloatingPointDigits: TextOutputStream {
+
+        mutating func write(
+            _ string: String
+        ) {
+            var string = string
+            string.withUTF8 { utf8 in
+                append(utf8)
+            }
+        }
+
+        /// This function looks like dead code, but it's not.
+        /// It can be found in a hidden part of the standard library's protocol definition for `TextOutputStream`:
+        /// https://github.com/swiftlang/swift/blob/main/stdlib/public/core/OutputStream.swift
+        ///
+        /// It exists so that the standard library's floating-point types can hand their formatted digits,
+        /// which are always ASCII, to a stream as raw bytes instead of first building a `String`.
+        ///
+        /// In our case, we use this to take advantage of `Double.write(to:)`, which passes its digits
+        /// to this method as ASCII bytes, so we can copy them into `storage` without creating a `String`.
+        ///
+        /// Deleting this function will not cause any correctness issues, nor will it cause the tests to fail.
+        /// It will, however, regress performance.
+        mutating func _writeASCII(
+            _ buffer: UnsafeBufferPointer<UInt8>
+        ) {
+            append(buffer)
+        }
+
+        func withBytes(
+            _ body: (UnsafeBufferPointer<UInt8>) -> Void
+        ) {
+            withUnsafeBytes(of: storage) { bytes in
+                body(UnsafeBufferPointer(rebasing: bytes.bindMemory(to: UInt8.self)[..<count]))
+            }
+        }
+
+        private var storage: (UInt64, UInt64, UInt64, UInt64) = (0, 0, 0, 0)
+        private var count = 0
+
+        private mutating func append(
+            _ buffer: UnsafeBufferPointer<UInt8>
+        ) {
+            precondition(count + buffer.count <= MemoryLayout.size(ofValue: storage))
+            withUnsafeMutableBytes(of: &storage) { bytes in
+                UnsafeMutableRawBufferPointer(rebasing: bytes[count...]).copyMemory(from: UnsafeRawBufferPointer(buffer))
+            }
+            count += buffer.count
+        }
+
     }
 
     @inline(__always)
@@ -562,15 +615,35 @@ extension JSON {
             var start = 0
             var index = 0
             let count = utf8.count
+            let quote = SIMD16<UInt8>(repeating: 0x22)
+            let backslash = SIMD16<UInt8>(repeating: 0x5C)
+            let space = SIMD16<UInt8>(repeating: 0x20)
+            let slash = SIMD16<UInt8>(repeating: escapeForwardSlash ? 0x2F : 0x22)
+            let high = SIMD16<UInt8>(repeating: escapeNonASCII ? 0x80 : escapeSupplementary ? 0xF0 : 0xFF)
             while index < count {
-                let byte = utf8[index]
-                if byte >= 0x20,
-                   byte != 0x22,
-                   byte != 0x5C,
-                   byte != 0x2F || !escapeForwardSlash,
-                   byte < 0x80 || !escapeNonASCII && (byte < 0xF0 || !escapeSupplementary) {
-                    index &+= 1
-                    continue
+                while count &- index >= 16 {
+                    let chunk = UnsafeRawPointer(utf8.baseAddress.unsafelyUnwrapped + index).loadUnaligned(as: SIMD16<UInt8>.self)
+                    let stops = (chunk .== quote) .| (chunk .== backslash) .| (chunk .== slash) .| (chunk .< space) .| (chunk .>= high)
+                    if any(stops) {
+                        break
+                    }
+                    index &+= 16
+                }
+                var byte: UInt8 = 0
+                while index < count {
+                    byte = utf8[index]
+                    if byte >= 0x20,
+                       byte != 0x22,
+                       byte != 0x5C,
+                       byte != 0x2F || !escapeForwardSlash,
+                       byte < 0x80 || !escapeNonASCII && (byte < 0xF0 || !escapeSupplementary) {
+                        index &+= 1
+                        continue
+                    }
+                    break
+                }
+                if index == count {
+                    break
                 }
                 if start < index {
                     bytes.append(contentsOf: UnsafeBufferPointer(rebasing: utf8[start..<index]))
