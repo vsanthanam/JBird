@@ -500,6 +500,10 @@ extension JSON {
             }
         }
 
+        static var currentKeyEncodingStrategy: KeyEncodingStrategy {
+            encodingStrategy.unsafelyUnwrapped.keyEncodingStrategy
+        }
+
         static func encodeKey(
             path: [any CodingKey],
             key: any CodingKey

@@ -39,11 +39,27 @@ final class InternalEncoder: Encoder {
         onValueChange: ((JSON) -> Void)?
     ) {
         self.storage = storage
-        self.codingPath = codingPath
+        parentPath = codingPath
+        key = nil
         self.userInfo = userInfo
         self.autoPopContainers = autoPopContainers
         self.onValueChange = onValueChange
         self.depth = storage.count
+    }
+
+    init(
+        storage: Storage,
+        parentPath: [any CodingKey],
+        key: any CodingKey,
+        userInfo: [CodingUserInfoKey: Any]
+    ) {
+        self.storage = storage
+        self.parentPath = parentPath
+        self.key = key
+        self.userInfo = userInfo
+        autoPopContainers = false
+        onValueChange = nil
+        depth = storage.count
     }
 
     // MARK: - API
@@ -65,6 +81,8 @@ final class InternalEncoder: Encoder {
     final class Storage {
 
         // MARK: - API
+
+        let keyEncodingStrategy = JSON.Encoder.currentKeyEncodingStrategy
 
         var count: Int {
             containers.count
@@ -99,13 +117,16 @@ final class InternalEncoder: Encoder {
             _ json: JSON,
             toArrayAt index: Int
         ) -> Int {
-            guard case var .array(array) = containers[index] else {
-                preconditionFailure("Expected array container at index \(index)")
+            containers.withUnsafeMutableBufferPointer { containers in
+                precondition(containers.indices.contains(index), "Expected array container at index \(index)")
+                guard case var .array(array) = containers[index] else {
+                    preconditionFailure("Expected array container at index \(index)")
+                }
+                containers[index] = .null
+                array.append(json)
+                containers[index] = .array(array)
+                return array.count - 1
             }
-            containers[index] = .null
-            array.append(json)
-            containers[index] = .array(array)
-            return array.count - 1
         }
 
         func set(
@@ -113,17 +134,40 @@ final class InternalEncoder: Encoder {
             forKey key: String,
             inObjectAt index: Int
         ) {
-            guard case var .object(object) = containers[index] else {
-                preconditionFailure("Expected object container at index \(index)")
+            containers.withUnsafeMutableBufferPointer { containers in
+                precondition(containers.indices.contains(index), "Expected object container at index \(index)")
+                guard case var .object(object) = containers[index] else {
+                    preconditionFailure("Expected object container at index \(index)")
+                }
+                containers[index] = .null
+                object[key] = json
+                containers[index] = .object(object)
             }
-            containers[index] = .null
-            object[key] = json
-            containers[index] = .object(object)
+        }
+
+        func keyCount(
+            for keyType: ObjectIdentifier
+        ) -> Int {
+            keyCounts[keyType] ?? 0
+        }
+
+        func record(
+            keyCountOfObjectAt index: Int,
+            for keyType: ObjectIdentifier,
+            replacing reserved: Int
+        ) {
+            guard index < containers.count,
+                  case let .object(object) = containers[index],
+                  object.count != reserved else {
+                return
+            }
+            keyCounts[keyType] = object.count
         }
 
         // MARK: - Private
 
         private var containers: [JSON] = []
+        private var keyCounts: [ObjectIdentifier: Int] = [:]
 
     }
 
@@ -259,7 +303,11 @@ final class InternalEncoder: Encoder {
 
     // MARK: - Encoder
 
-    var codingPath: [any CodingKey]
+    private(set) lazy var codingPath: [any CodingKey] = if let key {
+        parentPath + CollectionOfOne(key)
+    } else {
+        parentPath
+    }
 
     var userInfo: [CodingUserInfoKey: Any]
 
@@ -334,6 +382,8 @@ final class InternalEncoder: Encoder {
         case singleValue
     }
 
+    private let parentPath: [any CodingKey]
+    private let key: (any CodingKey)?
     private let autoPopContainers: Bool
     private let depth: Int
     private let onValueChange: ((JSON) -> Void)?

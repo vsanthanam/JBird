@@ -181,10 +181,9 @@ final class ArrayEncoder: UnkeyedEncodingContainer {
         let encoded = try JSON.encodePrimitive(value) {
             let nestedEncoder = InternalEncoder(
                 storage: encoder.storage,
-                codingPath: codingPath + CollectionOfOne<any CodingKey>(IndexCodingKey(count)),
-                userInfo: encoder.userInfo,
-                autoPopContainers: false,
-                onValueChange: nil
+                parentPath: codingPath,
+                key: IndexCodingKey(count),
+                userInfo: encoder.userInfo
             )
             try nestedEncoder.encode(value)
             return nestedEncoder.popContainer()
