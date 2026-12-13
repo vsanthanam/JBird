@@ -39,6 +39,12 @@ extension JSON {
         /// Thrown when attempting to serialize a leaf JSON fragment without options that allow it
         case illegalFragment
 
+        /// Thrown when the JSON value exceeds the maximum allowed nesting depth.
+        /// By default, the depth limit is set for you automatically based on a heuristic applied to the system profile
+        ///
+        /// See ``JSON/withRecursionDepthLimit(_:operation:)-8riei`` or ``JSON/withRecursionDepthLimit(_:operation:)-9u6jf`` for more information.
+        case depthLimitExceeded
+
         // MARK: - CustomStringConvertible
 
         /// A human-readable description of the error.
@@ -48,6 +54,8 @@ extension JSON {
                 "Invalid floating point value"
             case .illegalFragment:
                 "Attempted to serialize a JSON fragment without required `fragmentsAllowed` option"
+            case .depthLimitExceeded:
+                "Depth limit exceeded"
             }
         }
 

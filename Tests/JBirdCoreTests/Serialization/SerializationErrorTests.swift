@@ -35,4 +35,7 @@ func serializationErrorDescriptions() {
     let illegalFragment = JSON.SerializationError.illegalFragment
     #expect(illegalFragment.description == "Attempted to serialize a JSON fragment without required `fragmentsAllowed` option")
 
+    let depthLimitExceeded = JSON.SerializationError.depthLimitExceeded
+    #expect(depthLimitExceeded.description == "Depth limit exceeded")
+
 }

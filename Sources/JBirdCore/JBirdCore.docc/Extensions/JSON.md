@@ -154,12 +154,6 @@ To avoid these issues, you can initialize `JSON` using Swift literals:
 - ``value(for:options:)-(Data,_)``
 - ``value(for:options:)-(String,_)``
 - ``DeserializationOptions``
-- ``withRecursionDepthLimit(_:operation:)-8riei``
-- ``withRecursionDepthLimit(_:operation:)-9u6jf``
-- ``withInputSizeLimit(_:operation:)-2sm2h``
-- ``withInputSizeLimit(_:operation:)-7cgom``
-- ``defaultRecursionDepthLimit``
-- ``defaultInputSizeLimit``
 
 ### Serialization
 
@@ -168,6 +162,16 @@ To avoid these issues, you can initialize `JSON` using Swift literals:
 - ``data(from:options:)``
 - ``string(from:options:)``
 - ``SerializationOptions``
+
+### Limits
+
+- ``withRecursionDepthLimit(_:operation:)-8riei``
+- ``withRecursionDepthLimit(_:operation:)-9u6jf``
+- ``withInputSizeLimit(_:operation:)-2sm2h``
+- ``withInputSizeLimit(_:operation:)-7cgom``
+- ``defaultRecursionDepthLimit``
+- ``defaultInputSizeLimit``
+- ``warmLimits()``
 
 ### Working with JSON Pointers
 

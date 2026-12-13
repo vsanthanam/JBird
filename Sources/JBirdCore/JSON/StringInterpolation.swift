@@ -34,8 +34,10 @@ extension String.StringInterpolation {
     ///
     /// The value is serialized as a JSON fragment, so scalars produce their bare JSON form (`42`, `true`,
     /// `null`) and strings are quoted (`"Ada"`). Non-conforming floating-point values are permitted and
-    /// serialized as their string forms (`"NaN"`, `"Infinity"`, `"-Infinity"`) rather than trapping. To
-    /// control serialization, use ``appendInterpolation(json:options:)`` instead.
+    /// serialized as their string forms (`"NaN"`, `"Infinity"`, `"-Infinity"`) rather than trapping. The
+    /// recursion depth limit is ignored for the same reason, so interpolating a value that is nested too
+    /// deeply can overflow the stack. To control serialization, use
+    /// ``appendInterpolation(json:options:)`` instead.
     ///
     /// - Parameter json: The value whose JSON representation is interpolated.
     public mutating func appendInterpolation<T>(
@@ -57,7 +59,8 @@ extension String.StringInterpolation {
     /// @Snippet(path: "JBird/Snippets/StringInterpolation/InterpolatingJSON", slice: "interpolation-options")
     ///
     /// Unlike ``appendInterpolation(json:)``, this overload throws rather than allowing non-conforming
-    /// floating-point values by default, so the containing string literal must be evaluated with `try`.
+    /// floating-point values or ignoring the recursion depth limit by default, so the containing string
+    /// literal must be evaluated with `try`.
     ///
     /// - Parameters:
     ///   - json: The value whose JSON representation is interpolated.
@@ -82,7 +85,8 @@ extension JSON.SerializationOptions {
     fileprivate static let interpolationDefault: JSON.SerializationOptions = [
         .allowNonConformingFloatingPointValues,
         .fragmentsAllowed,
-        .escapeSpecialCharacters
+        .escapeSpecialCharacters,
+        .ignoreRecursionDepthLimit
     ]
 
 }

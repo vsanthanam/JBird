@@ -1443,4 +1443,18 @@ struct EncoderTests {
         }
     }
 
+    @Test("Encode Enforces Recursion Depth Limit")
+    func depthLimit() throws {
+        let encoder = JSON.Encoder()
+        let data = try JSON.withRecursionDepthLimit(3) {
+            try encoder.encode([[1, 2]])
+        }
+        #expect(String(decoding: data, as: UTF8.self) == "[[1,2]]")
+        #expect(throws: JSON.SerializationError.depthLimitExceeded) {
+            try JSON.withRecursionDepthLimit(3) {
+                try encoder.encode([[[1, 2]]])
+            }
+        }
+    }
+
 }

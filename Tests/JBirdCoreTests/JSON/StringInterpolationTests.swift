@@ -123,4 +123,23 @@ struct StringInterpolationTests {
             _ = try "\(json: Double.nan, options: [.fragmentsAllowed])"
         }
     }
+
+    @Test("Ignores the recursion depth limit")
+    func ignoresDepthLimit() {
+        let value: JSON = [[1, 2]]
+        let result: String = JSON.withRecursionDepthLimit(1) {
+            "\(json: value)"
+        }
+        #expect(result == "[[1,2]]")
+    }
+
+    @Test("The options overload enforces the recursion depth limit")
+    func withOptionsDepthLimit() {
+        let value: JSON = [[1, 2]]
+        #expect(throws: JSON.SerializationError.depthLimitExceeded) {
+            try JSON.withRecursionDepthLimit(1) {
+                _ = try "\(json: value, options: [.fragmentsAllowed])"
+            }
+        }
+    }
 }

@@ -105,6 +105,12 @@ extension JSON {
         /// The default behavior does not allow nonconforming values at all. If you do not also include ``allowNonConformingFloatingPointValues``, this option has no effect on the serialized output.
         public static let nullifyNonConformingFloatingPointValues = SerializationOptions(rawValue: 1 << 11)
 
+        /// Ignore the actively configured recursion depth limit.
+        ///
+        /// When this option is enabled, the serialization will not be limited by the configured recursion depth limit.
+        /// This can be useful for serializing deeply nested JSON structures, but serialization uses stack space in proportion to the depth of the value, so serializing a value that is nested too deeply can overflow the stack.
+        public static let ignoreRecursionDepthLimit = SerializationOptions(rawValue: 1 << 12)
+
         /// The default set of serialization options
         public static let `default`: SerializationOptions = [.fragmentsAllowed, .escapeSpecialCharacters]
 
