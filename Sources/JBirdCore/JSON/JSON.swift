@@ -1376,11 +1376,17 @@ public enum JSON: Equatable, Hashable, Sendable, ExpressibleByBooleanLiteral, Ex
             var container = encoder.singleValueContainer()
             try container.encode(number)
         case let .array(array):
+            guard StackSpace.isAvailable(above: StackSpace.limit) else {
+                throw SerializationError.depthLimitExceeded
+            }
             var container = encoder.unkeyedContainer()
             for value in array {
                 try container.encode(value)
             }
         case let .object(object):
+            guard StackSpace.isAvailable(above: StackSpace.limit) else {
+                throw SerializationError.depthLimitExceeded
+            }
             var container = encoder.container(keyedBy: Field.self)
             for (key, value) in object {
                 let field = Field(key)
@@ -1404,6 +1410,9 @@ public enum JSON: Equatable, Hashable, Sendable, ExpressibleByBooleanLiteral, Ex
         from decoder: any Decoder
     ) throws {
         if let container = try? decoder.container(keyedBy: Field.self) {
+            guard StackSpace.isAvailable(above: StackSpace.limit) else {
+                throw DeserializationError.depthLimitExceeded
+            }
             let object: Object = try container.allKeys.reduce(into: [:]) { object, key in
                 object[key.stringValue] = try container.decode(
                     JSON.self,
@@ -1412,6 +1421,9 @@ public enum JSON: Equatable, Hashable, Sendable, ExpressibleByBooleanLiteral, Ex
             }
             self = .object(object)
         } else if var container = try? decoder.unkeyedContainer() {
+            guard StackSpace.isAvailable(above: StackSpace.limit) else {
+                throw DeserializationError.depthLimitExceeded
+            }
             var array = Array()
             while !container.isAtEnd {
                 let value = try container.decode(JSON.self)

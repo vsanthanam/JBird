@@ -1891,6 +1891,51 @@ struct JSONTests {
             }
         }
 
+        #if canImport(Darwin)
+            @Test("Encode Beyond Available Stack Space")
+            func encodeStackSpaceExhausted() async {
+                var nested: JSON = []
+                for _ in 1..<500 {
+                    nested = [nested]
+                }
+                let error: (any Error)? = await withCheckedContinuation { [nested] continuation in
+                    Thread.detachNewThread {
+                        do {
+                            _ = try JSONEncoder().encode(nested)
+                            continuation.resume(returning: nil)
+                        } catch {
+                            continuation.resume(returning: error)
+                        }
+                    }
+                }
+                #expect(error as? JSON.SerializationError == .depthLimitExceeded)
+            }
+
+            @Test("Decode Near Available Stack Space")
+            func decodeNearStackSpaceLimit() async {
+                var nested: JSON = [:]
+                for _ in 1..<512 {
+                    nested = ["k": nested]
+                }
+                let document = String(repeating: #"{"k":"#, count: 511) + "{}" + String(repeating: "}", count: 511)
+                let result: Result<JSON, any Error> = await withCheckedContinuation { continuation in
+                    Thread.detachNewThread {
+                        continuation.resume(
+                            returning: Result {
+                                try JSONDecoder().decode(JSON.self, from: Data(document.utf8))
+                            }
+                        )
+                    }
+                }
+                switch result {
+                case let .success(decoded):
+                    #expect(decoded == nested)
+                case let .failure(error):
+                    #expect(error as? JSON.DeserializationError == .depthLimitExceeded)
+                }
+            }
+        #endif
+
     }
 
     @Suite("Patch Application Tests")

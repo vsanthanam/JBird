@@ -42,6 +42,7 @@ final class InternalDecoder: Decoder {
         self.codingPath = codingPath
         self.userInfo = userInfo
         self.parent = parent
+        stackLimit = storage.stackLimit
         self.storage.push(container: value)
     }
 
@@ -69,6 +70,8 @@ final class InternalDecoder: Decoder {
         init(containers: [JSON] = []) {
             self.containers = containers
         }
+
+        let stackLimit = StackSpace.limit
 
         var topContainer: JSON {
             guard let container = containers.last else {
@@ -98,7 +101,10 @@ final class InternalDecoder: Decoder {
     func decode<T>(
         _ type: T.Type
     ) throws -> T where T: Decodable {
-        switch ObjectIdentifier(type) {
+        guard StackSpace.isAvailable(above: stackLimit) else {
+            throw JSON.DeserializationError.depthLimitExceeded
+        }
+        return switch ObjectIdentifier(type) {
         case ObjectIdentifier(Date.self),
              ObjectIdentifier(Data.self),
              ObjectIdentifier(URL.self),
@@ -195,6 +201,7 @@ final class InternalDecoder: Decoder {
     }
 
     private let parent: InternalDecoder?
+    private let stackLimit: UInt
 
     // MARK: - Deinit
 

@@ -1639,3 +1639,7 @@ indirect enum RecursiveValue: Codable, Sendable {
         }
     }
 }
+
+struct RecursiveTree: Codable, Sendable {
+    var children: [String: RecursiveTree]
+}

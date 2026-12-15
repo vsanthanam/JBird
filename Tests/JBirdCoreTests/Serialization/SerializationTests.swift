@@ -147,6 +147,27 @@ struct SerializationTests {
         #expect(unlimited == string)
     }
 
+    #if DEBUG && canImport(Darwin)
+        @Test("Serialize Beyond Available Stack Space")
+        func stackSpaceExhausted() async {
+            var nested: JSON = [:]
+            for _ in 1..<400 {
+                nested = ["k": nested]
+            }
+            let error: (any Error)? = await withCheckedContinuation { [nested] continuation in
+                Thread.detachNewThread {
+                    do {
+                        _ = try JSON.string(from: nested)
+                        continuation.resume(returning: nil)
+                    } catch {
+                        continuation.resume(returning: error)
+                    }
+                }
+            }
+            #expect(error as? JSON.SerializationError == .depthLimitExceeded)
+        }
+    #endif
+
     static let nestedValues: [JSON] = [
         1,
         "a",
