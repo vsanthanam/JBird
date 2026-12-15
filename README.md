@@ -9,39 +9,37 @@
 
 A blazing fast, type-safe library for working with JSON in Swift
 
+
 ## Why JBird?
 
 Between the Standard Library and Foundation, Swift developers have two standard methods to read JSON, neither of which are ideal:
 
-- If you just want to work with Swift types and know the structure of your document ahead of time, you can use `Codable`. But your Swift types must have the same structure as the JSON document. It is difficult to read one field from a document that has no matching Swift type.
+- If you just want to work with Swift types and know the structure of your document ahead of time, you can use `Codable`. But your Swift types must have the same structure as the JSON document, and it is difficult to read one field from a document that has no matching Swift type.
 - For arbitrary JSON documents, developers can use `JSONSerialization`. This works for any payload, but returns values of type `Any`. You must cast and unwrap each value before it can be used.
 
 JBird is a complete, standardized way to work with JSON documents in Swift that solves both of these issues, and then some. It stores a JSON document as a Swift value of type `JSON`. You can read, move through, and change this value directly while preserving type safety.
 
-JBird can also convert a `JSON` value to and from your own Swift types. This can be done via the `JSONRepresentable` protocols, or through an encoder and a decoder that you can use in place of Foundation's `JSONEncoder` and `JSONDecoder` types.
-
 ```swift
-// Foundation: cast and unwrap at each level
-if let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-   let user = root["user"] as? [String: Any],
-   let name = user["name"] as? String {
-    // ...finally usable
-}
+var json = try JSON(jsonString: """
+    {"user": {"name": "Alice", "roles": ["admin", "editor"]}}
+    """)
 
-// JBird: read the value in one expression
-let json = try JSON(data)
-let name: String = try json["user"]["name"]
+let name: String = try json["user"]["name"]        // "Alice"
+let roles: [String] = try json["user"]["roles"]    // ["admin", "editor"]
+
+try json.setValue(true, forKey: "verified")
+let data = try json.serialize()
 ```
 
-For more information, see [the documentation](https://www.usejbird.com/docs/documentation/jbird/whyjbird).
+Each read throws if the key is missing or the value has a different type.
+
+See [Why JBird?](https://www.usejbird.com/docs/documentation/jbird/whyjbird) for more on working with partially known documents.
 
 ## Features
 
-JBird is organized around five capabilities, all built on the same `JSON` value type — so they share a consistent, type-safe API and compose freely.
+### The `JSON` value type
 
-### A type-safe model for creating and manipulating JSON
-
-`JSON` is an enum with one case per JSON valid type (`null`, `bool`, `number`, `string`, `array`, `object`).
+`JSON` is an enum. Arrays and objects contain other `JSON` values, so a single array can hold elements of different types.
 
 ```swift
 public enum JSON {
@@ -54,7 +52,9 @@ public enum JSON {
 }
 ```
 
-It conforms to the standard `ExpressibleBy*Literal` protocols, so you build values using ordinary Swift literals:
+`JSON.Number` preserves decimal precision when parsing. For example, `1.50` and `1.5` compare equal, but each retains its trailing digits when serialized.
+
+You can also construct a `JSON` value from Swift literals.
 
 ```swift
 var user: JSON = [
@@ -65,17 +65,17 @@ var user: JSON = [
 ]
 ```
 
-Read values through throwing, typed accessors and subscripts. Subscripts chain across nested objects and arrays, and can convert to a concrete type inline:
+Chain subscripts to traverse objects and arrays:
 
 ```swift
-let name = try user["name"].convert(to: String.self)    // String
+let name = try user["name"].convert(into: String.self)  // String
 let firstRole: String = try user["roles"][0]            // String, via type inference
 let age = try user["age", as: Int.self]                 // Int
 
 if user.containsValue(forKey: "email") { /* ... */ }
 ```
 
-Mutate in place — set keys, append to arrays, merge, and remove — without rebuilding intermediate containers:
+Mutate JSON documents with familiar, collection-like methods:
 
 ```swift
 try user.setValue(31, forKey: "age")
@@ -84,9 +84,9 @@ try user.removeValue(forKey: "active")
 try user.merge(["verified": true], uniquingKeysWith: { _, new in new })
 ```
 
-### A blazing fast JSON serializer and deserializer
+### Parsing and serialization
 
-Parsing and serialization are written in pure Swift and heavily optimized. They work directly with the `JSON` model, with no intermediate `Any` representation to slow things down.
+Parse a `JSON` value from UTF-8 data or a string. Use `serialize()` for `Data` and `stringify()` for `String`.
 
 ```swift
 // Deserialize from Data or String
@@ -98,9 +98,9 @@ let data = try json.serialize()
 let string = try json.stringify()
 ```
 
-Both directions can be customized for control over things like pretty-printing, key sorting, and duplicate-key handling. Cancellable `async` variants are available for large payloads.
+Both directions can be customized for control over things like pretty-printing, key sorting, and duplicate-key handling.
 
-### Conversion between typed JSON and Swift types
+### Converting between `JSON` and Swift types
 
 JBird defines a small protocol family for bridging typed `JSON` and other Swift types:
 
@@ -129,9 +129,9 @@ let article = try Article(json: json)
 let roundTrip = JSON(article)
 ```
 
-### A result builder for declarative JSON
+### The JSON result builder
 
-The `JSON { ... }` result builder constructs values declaratively, with the `=>` operator for object keys, nesting via trailing closures, and full support for `if`/`else`/`for` control flow:
+The `@JSON.Builder` result builder enables you to construct JSON documents declaratively, with the `=>` operator for object keys, nesting via trailing closures, and full support for `if`/`else`/`for` control flow:
 
 ```swift
 let payload = JSON {
@@ -150,9 +150,9 @@ let payload = JSON {
 }
 ```
 
-### A drop-in replacement for `JSONEncoder` / `JSONDecoder`
+### `Codable` support
 
-`JSON.Encoder` and `JSON.Decoder` mirror Foundation's `Codable` API surface, so existing `Codable` types work unchanged — while encoding and decoding run through JBird's fast core, no migration required.
+`JSON.Encoder` and `JSON.Decoder` mirror the API of Foundation's `JSONEncoder` and `JSONDecoder`, so existing `Codable` types work unchanged.
 
 ```swift
 struct Person: Codable {
@@ -170,9 +170,9 @@ decoder.keyDecodingStrategy = .convertFromSnakeCase
 let person = try decoder.decode(Person.self, from: data)
 ```
 
-The familiar configuration strategies are all present, along with support for `EncodableWithConfiguration` / `DecodableWithConfiguration`.
+Both types support key, date, and data conversion strategies. Use `EncodableWithConfiguration` or `DecodableWithConfiguration` to supply a configuration at the call site.
 
-> The declarative builder, conformance macros, and `Codable` support are exposed as package traits — `DeclarativeAPI`, `ConformanceMacros`, and `CodableSupport` — all enabled by default and individually opt-out.
+> The `DeclarativeAPI`, `ConformanceMacros`, and `CodableSupport` package traits enable the builder, macros, and `Codable` support, respectively. All three are enabled by default.
 
 JBird is rigorously validated against [RFC 8259](https://datatracker.ietf.org/doc/html/rfc8259) by a comprehensive test suite and a software fuzzer.
 
@@ -188,7 +188,7 @@ dependencies: [
 ]
 ```
 
-Then, add the `JBird` dependency to your target or targets of choice:
+Then, add the `JBird` product to your target or targets of choice:
 
 ```swift
 .target(
@@ -224,9 +224,9 @@ JBird has been tested to work with the following platforms and Swift toolchains:
 | WebAssembly | ⚠️ Supported (No Tests) | ⚠️ Supported (No Tests) | ✅ Supported & Tested|
 | Android |  ❌ Unsupported | ⚠️ Supported (No Tests) | ✅ Supported & Tested |
 
-All supported platforms undergo continuous integration testing to ensure compatibility across different environments. Other platforms such as FreeBSD may also work, but are not validated in the built-in GitHub Actions powered CI environment.
+CI runs tests for the combinations marked “Supported & Tested.” Other platforms, including FreeBSD, may work but are outside the CI matrix.
 
-For additional installation instructions, see [the documentation](https://www.usejbird.com/docs/documentation/jbird/setup).
+See [Setup](https://www.usejbird.com/docs/documentation/jbird/setup) for additional installation instructions.
 
 ## Performance
 
@@ -250,8 +250,6 @@ Additional information is available on the [Swift Package Index](https://swiftpa
 
 [![](https://img.shields.io/endpoint?url=https%3A%2F%2Fswiftpackageindex.com%2Fapi%2Fpackages%2Fvsanthanam%2FJBird%2Fbadge%3Ftype%3Dswift-versions)](https://swiftpackageindex.com/vsanthanam/JBird)
 [![](https://img.shields.io/endpoint?url=https%3A%2F%2Fswiftpackageindex.com%2Fapi%2Fpackages%2Fvsanthanam%2FJBird%2Fbadge%3Ftype%3Dplatforms)](https://swiftpackageindex.com/vsanthanam/JBird)
-
-Explore [the documentation](https://usejbird.com/docs/documentation/jbird) for more details.
 
 ## License
 
