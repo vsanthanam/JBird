@@ -178,7 +178,8 @@ final class ArrayEncoder: UnkeyedEncodingContainer {
     func encode<T>(
         _ value: T
     ) throws where T: Encodable {
-        let encoded = try JSON.encodePrimitive(value) {
+        @inline(__always)
+        func nested() throws -> JSON {
             let nestedEncoder = InternalEncoder(
                 storage: encoder.storage,
                 parentPath: codingPath,
@@ -188,6 +189,10 @@ final class ArrayEncoder: UnkeyedEncodingContainer {
             try nestedEncoder.encode(value)
             return nestedEncoder.popContainer()
         }
+        let encoded = try JSON.encodePrimitive(
+            value,
+            otherwise: nested
+        )
         append(encoded)
     }
 

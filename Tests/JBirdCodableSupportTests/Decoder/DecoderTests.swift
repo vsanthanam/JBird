@@ -965,4 +965,24 @@ struct DecoderTests {
         }
     }
 
+    #if !DEBUG && !os(WASI)
+        @Test("Decode At Default Recursion Depth Limit")
+        func defaultRecursionDepthLimit() async {
+            let depth = JSON.defaultRecursionDepthLimit
+            let documents = [
+                String(repeating: "[", count: depth) + String(repeating: "]", count: depth),
+                String(repeating: #"{"k":"#, count: depth - 1) + "{}" + String(repeating: "}", count: depth - 1)
+            ]
+            for document in documents {
+                let decoded = await withCheckedContinuation { continuation in
+                    Thread.detachNewThread {
+                        let value = try? JSON.Decoder().decode(RecursiveValue.self, from: Data(document.utf8))
+                        continuation.resume(returning: value?.depth)
+                    }
+                }
+                #expect(decoded == depth)
+            }
+        }
+    #endif
+
 }

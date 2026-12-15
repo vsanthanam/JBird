@@ -342,16 +342,18 @@ final class ArrayDecoder: UnkeyedDecodingContainer {
         _ type: T.Type
     ) throws -> T where T: Decodable {
         let (value, index) = try next(type)
-        return try value.decodePrimitive(type) {
-            let nestedDecoder = InternalDecoder(
-                storage: decoder.storage,
-                value: value,
-                codingPath: codingPath + CollectionOfOne<any CodingKey>(IndexCodingKey(index)),
-                userInfo: decoder.userInfo,
-                parent: decoder
+        @inline(__always)
+        func nested() throws -> T {
+            try nestedDecoder(
+                for: value,
+                at: index
             )
-            return try nestedDecoder.decode(type)
+            .decode(type)
         }
+        return try value.decodePrimitive(
+            type,
+            otherwise: nested
+        )
     }
 
     func nestedContainer<NestedKey>(
@@ -394,6 +396,20 @@ final class ArrayDecoder: UnkeyedDecodingContainer {
     }
 
     // MARK: - Private
+
+    @inline(never)
+    private func nestedDecoder(
+        for value: JSON,
+        at index: Int
+    ) -> InternalDecoder {
+        InternalDecoder(
+            storage: decoder.storage,
+            value: value,
+            codingPath: codingPath + CollectionOfOne<any CodingKey>(IndexCodingKey(index)),
+            userInfo: decoder.userInfo,
+            parent: decoder
+        )
+    }
 
     private func next<T>(
         _ type: T.Type = T.self

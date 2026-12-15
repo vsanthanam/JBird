@@ -661,18 +661,18 @@ extension JSON {
             }
         }
 
-        /// This function looks like dead code, but it's not.
+        /// This function looks like dead code, but it is not!
         /// It can be found in a hidden part of the standard library's protocol definition for `TextOutputStream`:
         /// https://github.com/swiftlang/swift/blob/main/stdlib/public/core/OutputStream.swift
         ///
-        /// It exists so that the standard library's floating-point types can hand their formatted digits,
-        /// which are always ASCII, to a stream as raw bytes instead of first building a `String`.
+        /// It exists so that certain standard library types that only contain ASCII can hand their values
+        /// to a stream directly as raw bytes, without needing to allocate, initialize, and validate a new `String` instance.
         ///
         /// In our case, we use this to take advantage of `Double.write(to:)`, which passes its digits
-        /// to this method as ASCII bytes, so we can copy them into `storage` without creating a `String`.
+        /// to this method as ASCII bytes, so we can copy them directly into `storage` without the `String` creation overhead.
         ///
         /// Deleting this function will not cause any correctness issues, nor will it cause the tests to fail.
-        /// It will, however, regress performance.
+        /// It will, however, regress serialization performance.
         mutating func _writeASCII(
             _ buffer: UnsafeBufferPointer<UInt8>
         ) {

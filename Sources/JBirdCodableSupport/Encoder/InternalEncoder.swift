@@ -240,42 +240,16 @@ final class InternalEncoder: Encoder {
         onValueChange?(storage.container(at: index))
     }
 
+    @inline(__always)
     func encode<T>(
         _ value: T
     ) throws where T: Encodable {
         switch ObjectIdentifier(T.self) {
-        case ObjectIdentifier(Date.self):
-            try JSON.Encoder.encodeDate(
-                unsafeBitCast(
-                    value,
-                    to: Date.self
-                ),
-                to: self
-            )
-        case ObjectIdentifier(Data.self):
-            try JSON.Encoder.encodeData(
-                unsafeBitCast(
-                    value,
-                    to: Data.self
-                ),
-                to: self
-            )
-        case ObjectIdentifier(URL.self):
-            try JSON.Encoder.encodeURL(
-                unsafeBitCast(
-                    value,
-                    to: URL.self
-                ),
-                to: self
-            )
-        case ObjectIdentifier(Decimal.self):
-            try JSON.Encoder.encodeDecimal(
-                unsafeBitCast(
-                    value,
-                    to: Decimal.self
-                ),
-                to: self
-            )
+        case ObjectIdentifier(Date.self),
+             ObjectIdentifier(Data.self),
+             ObjectIdentifier(URL.self),
+             ObjectIdentifier(Decimal.self):
+            try encodeFoundationValue(value)
         default:
             try value.encode(to: self)
         }
@@ -380,6 +354,48 @@ final class InternalEncoder: Encoder {
         case keyed
         case unkeyed
         case singleValue
+    }
+
+    @inline(never)
+    private func encodeFoundationValue<T>(
+        _ value: T
+    ) throws where T: Encodable {
+        switch ObjectIdentifier(T.self) {
+        case ObjectIdentifier(Date.self):
+            try JSON.Encoder.encodeDate(
+                unsafeBitCast(
+                    value,
+                    to: Date.self
+                ),
+                to: self
+            )
+        case ObjectIdentifier(Data.self):
+            try JSON.Encoder.encodeData(
+                unsafeBitCast(
+                    value,
+                    to: Data.self
+                ),
+                to: self
+            )
+        case ObjectIdentifier(URL.self):
+            try JSON.Encoder.encodeURL(
+                unsafeBitCast(
+                    value,
+                    to: URL.self
+                ),
+                to: self
+            )
+        case ObjectIdentifier(Decimal.self):
+            try JSON.Encoder.encodeDecimal(
+                unsafeBitCast(
+                    value,
+                    to: Decimal.self
+                ),
+                to: self
+            )
+        default:
+            try value.encode(to: self)
+        }
     }
 
     private let parentPath: [any CodingKey]

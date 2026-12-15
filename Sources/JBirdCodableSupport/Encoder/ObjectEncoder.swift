@@ -275,7 +275,8 @@ final class ObjectEncoder<Key: CodingKey>: KeyedEncodingContainerProtocol {
         forKey key: Key
     ) throws where T: Encodable {
         let encodedKey = encodedKey(for: key)
-        let encoded = try JSON.encodePrimitive(value) {
+        @inline(__always)
+        func nested() throws -> JSON {
             let nestedEncoder = InternalEncoder(
                 storage: encoder.storage,
                 parentPath: codingPath,
@@ -285,6 +286,10 @@ final class ObjectEncoder<Key: CodingKey>: KeyedEncodingContainerProtocol {
             try nestedEncoder.encode(value)
             return nestedEncoder.popContainer()
         }
+        let encoded = try JSON.encodePrimitive(
+            value,
+            otherwise: nested
+        )
         set(
             encoded,
             forKey: encodedKey

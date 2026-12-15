@@ -300,16 +300,14 @@ struct ValueDecoder: SingleValueDecodingContainer {
     func decode<T>(
         _ type: T.Type
     ) throws -> T where T: Decodable {
-        try value.decodePrimitive(type) {
-            let nestedDecoder = InternalDecoder(
-                storage: decoder.storage,
-                value: value,
-                codingPath: codingPath,
-                userInfo: decoder.userInfo,
-                parent: decoder
-            )
-            return try nestedDecoder.decode(type)
+        @inline(__always)
+        func nested() throws -> T {
+            try decoder.decode(type)
         }
+        return try value.decodePrimitive(
+            type,
+            otherwise: nested
+        )
     }
 
     // MARK: - Private

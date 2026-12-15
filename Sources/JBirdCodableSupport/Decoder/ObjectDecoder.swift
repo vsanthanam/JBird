@@ -368,6 +368,28 @@ final class ObjectDecoder<Key>: KeyedDecodingContainerProtocol where Key: Coding
         forKey key: Key
     ) throws -> T where T: Decodable {
         let value = try value(forKey: key)
+        @inline(__always)
+        func nested() throws -> T {
+            try nestedDecoder(
+                for: value,
+                forKey: key
+            )
+            .decode(type)
+        }
+        return try value.decodePrimitive(
+            type,
+            otherwise: nested
+        )
+    }
+
+    func decodeIfPresent(
+        _ type: Bool.Type,
+        forKey key: Key
+    ) throws -> Bool? {
+        guard let value = valueIfPresent(forKey: key),
+              !value.isNull else {
+            return nil
+        }
         return try value.decodePrimitive(type) {
             let nestedDecoder = InternalDecoder(
                 storage: decoder.storage,
@@ -378,6 +400,330 @@ final class ObjectDecoder<Key>: KeyedDecodingContainerProtocol where Key: Coding
             )
             return try nestedDecoder.decode(type)
         }
+    }
+
+    func decodeIfPresent(
+        _ type: Float.Type,
+        forKey key: Key
+    ) throws -> Float? {
+        guard let value = valueIfPresent(forKey: key),
+              !value.isNull else {
+            return nil
+        }
+        return try value.decodePrimitive(type) {
+            let nestedDecoder = InternalDecoder(
+                storage: decoder.storage,
+                value: value,
+                codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
+                userInfo: decoder.userInfo,
+                parent: decoder
+            )
+            return try nestedDecoder.decode(type)
+        }
+    }
+
+    func decodeIfPresent(
+        _ type: Double.Type,
+        forKey key: Key
+    ) throws -> Double? {
+        guard let value = valueIfPresent(forKey: key),
+              !value.isNull else {
+            return nil
+        }
+        return try value.decodePrimitive(type) {
+            let nestedDecoder = InternalDecoder(
+                storage: decoder.storage,
+                value: value,
+                codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
+                userInfo: decoder.userInfo,
+                parent: decoder
+            )
+            return try nestedDecoder.decode(type)
+        }
+    }
+
+    func decodeIfPresent(
+        _ type: Int.Type,
+        forKey key: Key
+    ) throws -> Int? {
+        guard let value = valueIfPresent(forKey: key),
+              !value.isNull else {
+            return nil
+        }
+        return try value.decodePrimitive(type) {
+            let nestedDecoder = InternalDecoder(
+                storage: decoder.storage,
+                value: value,
+                codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
+                userInfo: decoder.userInfo,
+                parent: decoder
+            )
+            return try nestedDecoder.decode(type)
+        }
+    }
+
+    func decodeIfPresent(
+        _ type: Int8.Type,
+        forKey key: Key
+    ) throws -> Int8? {
+        guard let value = valueIfPresent(forKey: key),
+              !value.isNull else {
+            return nil
+        }
+        return try value.decodePrimitive(type) {
+            let nestedDecoder = InternalDecoder(
+                storage: decoder.storage,
+                value: value,
+                codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
+                userInfo: decoder.userInfo,
+                parent: decoder
+            )
+            return try nestedDecoder.decode(type)
+        }
+    }
+
+    func decodeIfPresent(
+        _ type: Int16.Type,
+        forKey key: Key
+    ) throws -> Int16? {
+        guard let value = valueIfPresent(forKey: key),
+              !value.isNull else {
+            return nil
+        }
+        return try value.decodePrimitive(type) {
+            let nestedDecoder = InternalDecoder(
+                storage: decoder.storage,
+                value: value,
+                codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
+                userInfo: decoder.userInfo,
+                parent: decoder
+            )
+            return try nestedDecoder.decode(type)
+        }
+    }
+
+    func decodeIfPresent(
+        _ type: Int32.Type,
+        forKey key: Key
+    ) throws -> Int32? {
+        guard let value = valueIfPresent(forKey: key),
+              !value.isNull else {
+            return nil
+        }
+        return try value.decodePrimitive(type) {
+            let nestedDecoder = InternalDecoder(
+                storage: decoder.storage,
+                value: value,
+                codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
+                userInfo: decoder.userInfo,
+                parent: decoder
+            )
+            return try nestedDecoder.decode(type)
+        }
+    }
+
+    func decodeIfPresent(
+        _ type: Int64.Type,
+        forKey key: Key
+    ) throws -> Int64? {
+        guard let value = valueIfPresent(forKey: key),
+              !value.isNull else {
+            return nil
+        }
+        return try value.decodePrimitive(type) {
+            let nestedDecoder = InternalDecoder(
+                storage: decoder.storage,
+                value: value,
+                codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
+                userInfo: decoder.userInfo,
+                parent: decoder
+            )
+            return try nestedDecoder.decode(type)
+        }
+    }
+
+    @available(macOS 15.0, macCatalyst 18.0, iOS 18.0, watchOS 11.0, tvOS 18.0, *)
+    func decodeIfPresent(
+        _ type: Int128.Type,
+        forKey key: Key
+    ) throws -> Int128? {
+        guard let value = valueIfPresent(forKey: key),
+              !value.isNull else {
+            return nil
+        }
+        return try value.decodePrimitive(type) {
+            let nestedDecoder = InternalDecoder(
+                storage: decoder.storage,
+                value: value,
+                codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
+                userInfo: decoder.userInfo,
+                parent: decoder
+            )
+            return try nestedDecoder.decode(type)
+        }
+    }
+
+    func decodeIfPresent(
+        _ type: UInt.Type,
+        forKey key: Key
+    ) throws -> UInt? {
+        guard let value = valueIfPresent(forKey: key),
+              !value.isNull else {
+            return nil
+        }
+        return try value.decodePrimitive(type) {
+            let nestedDecoder = InternalDecoder(
+                storage: decoder.storage,
+                value: value,
+                codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
+                userInfo: decoder.userInfo,
+                parent: decoder
+            )
+            return try nestedDecoder.decode(type)
+        }
+    }
+
+    func decodeIfPresent(
+        _ type: UInt8.Type,
+        forKey key: Key
+    ) throws -> UInt8? {
+        guard let value = valueIfPresent(forKey: key),
+              !value.isNull else {
+            return nil
+        }
+        return try value.decodePrimitive(type) {
+            let nestedDecoder = InternalDecoder(
+                storage: decoder.storage,
+                value: value,
+                codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
+                userInfo: decoder.userInfo,
+                parent: decoder
+            )
+            return try nestedDecoder.decode(type)
+        }
+    }
+
+    func decodeIfPresent(
+        _ type: UInt16.Type,
+        forKey key: Key
+    ) throws -> UInt16? {
+        guard let value = valueIfPresent(forKey: key),
+              !value.isNull else {
+            return nil
+        }
+        return try value.decodePrimitive(type) {
+            let nestedDecoder = InternalDecoder(
+                storage: decoder.storage,
+                value: value,
+                codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
+                userInfo: decoder.userInfo,
+                parent: decoder
+            )
+            return try nestedDecoder.decode(type)
+        }
+    }
+
+    func decodeIfPresent(
+        _ type: UInt32.Type,
+        forKey key: Key
+    ) throws -> UInt32? {
+        guard let value = valueIfPresent(forKey: key),
+              !value.isNull else {
+            return nil
+        }
+        return try value.decodePrimitive(type) {
+            let nestedDecoder = InternalDecoder(
+                storage: decoder.storage,
+                value: value,
+                codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
+                userInfo: decoder.userInfo,
+                parent: decoder
+            )
+            return try nestedDecoder.decode(type)
+        }
+    }
+
+    func decodeIfPresent(
+        _ type: UInt64.Type,
+        forKey key: Key
+    ) throws -> UInt64? {
+        guard let value = valueIfPresent(forKey: key),
+              !value.isNull else {
+            return nil
+        }
+        return try value.decodePrimitive(type) {
+            let nestedDecoder = InternalDecoder(
+                storage: decoder.storage,
+                value: value,
+                codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
+                userInfo: decoder.userInfo,
+                parent: decoder
+            )
+            return try nestedDecoder.decode(type)
+        }
+    }
+
+    @available(macOS 15.0, macCatalyst 18.0, iOS 18.0, watchOS 11.0, tvOS 18.0, *)
+    func decodeIfPresent(
+        _ type: UInt128.Type,
+        forKey key: Key
+    ) throws -> UInt128? {
+        guard let value = valueIfPresent(forKey: key),
+              !value.isNull else {
+            return nil
+        }
+        return try value.decodePrimitive(type) {
+            let nestedDecoder = InternalDecoder(
+                storage: decoder.storage,
+                value: value,
+                codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
+                userInfo: decoder.userInfo,
+                parent: decoder
+            )
+            return try nestedDecoder.decode(type)
+        }
+    }
+
+    func decodeIfPresent(
+        _ type: String.Type,
+        forKey key: Key
+    ) throws -> String? {
+        guard let value = valueIfPresent(forKey: key),
+              !value.isNull else {
+            return nil
+        }
+        return try value.decodePrimitive(type) {
+            let nestedDecoder = InternalDecoder(
+                storage: decoder.storage,
+                value: value,
+                codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
+                userInfo: decoder.userInfo,
+                parent: decoder
+            )
+            return try nestedDecoder.decode(type)
+        }
+    }
+
+    func decodeIfPresent<T>(
+        _ type: T.Type,
+        forKey key: Key
+    ) throws -> T? where T: Decodable {
+        guard let value = valueIfPresent(forKey: key),
+              !value.isNull else {
+            return nil
+        }
+        @inline(__always)
+        func nested() throws -> T {
+            try nestedDecoder(
+                for: value,
+                forKey: key
+            )
+            .decode(type)
+        }
+        return try value.decodePrimitive(
+            type,
+            otherwise: nested
+        )
     }
 
     func nestedContainer<NestedKey>(
@@ -460,6 +806,34 @@ final class ObjectDecoder<Key>: KeyedDecodingContainerProtocol where Key: Coding
             )
         }
         return value
+    }
+
+    @inline(never)
+    private func nestedDecoder(
+        for value: JSON,
+        forKey key: Key
+    ) -> InternalDecoder {
+        InternalDecoder(
+            storage: decoder.storage,
+            value: value,
+            codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
+            userInfo: decoder.userInfo,
+            parent: decoder
+        )
+    }
+
+    @inline(__always)
+    private func valueIfPresent(
+        forKey key: Key
+    ) -> JSON? {
+        if let keyMapping {
+            keyMapping[key.stringValue]
+                .flatMap { objectKey in
+                    object[objectKey]
+                }
+        } else {
+            object[key.stringValue]
+        }
     }
 
 }
