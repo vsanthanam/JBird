@@ -49,98 +49,98 @@ extension JSON {
                 )
             }
         case let .number(number):
-            switch ObjectIdentifier(type) {
-            case ObjectIdentifier(Int.self):
-                if let primitive = try? number.convert(into: Int.self) {
-                    return unsafeBitCast(
-                        primitive,
-                        to: type
-                    )
-                }
-            case ObjectIdentifier(Double.self):
-                if let primitive = try? number.convert(into: Double.self) {
-                    return unsafeBitCast(
-                        primitive,
-                        to: type
-                    )
-                }
-            case ObjectIdentifier(Float.self):
-                if let primitive = try? number.convert(into: Float.self) {
-                    return unsafeBitCast(
-                        primitive,
-                        to: type
-                    )
-                }
-            case ObjectIdentifier(Int8.self):
-                if let primitive = try? number.convert(into: Int8.self) {
-                    return unsafeBitCast(
-                        primitive,
-                        to: type
-                    )
-                }
-            case ObjectIdentifier(Int16.self):
-                if let primitive = try? number.convert(into: Int16.self) {
-                    return unsafeBitCast(
-                        primitive,
-                        to: type
-                    )
-                }
-            case ObjectIdentifier(Int32.self):
-                if let primitive = try? number.convert(into: Int32.self) {
-                    return unsafeBitCast(
-                        primitive,
-                        to: type
-                    )
-                }
-            case ObjectIdentifier(Int64.self):
-                if let primitive = try? number.convert(into: Int64.self) {
-                    return unsafeBitCast(
-                        primitive,
-                        to: type
-                    )
-                }
-            case ObjectIdentifier(UInt.self):
-                if let primitive = try? number.convert(into: UInt.self) {
-                    return unsafeBitCast(
-                        primitive,
-                        to: type
-                    )
-                }
-            case ObjectIdentifier(UInt8.self):
-                if let primitive = try? number.convert(into: UInt8.self) {
-                    return unsafeBitCast(
-                        primitive,
-                        to: type
-                    )
-                }
-            case ObjectIdentifier(UInt16.self):
-                if let primitive = try? number.convert(into: UInt16.self) {
-                    return unsafeBitCast(
-                        primitive,
-                        to: type
-                    )
-                }
-            case ObjectIdentifier(UInt32.self):
-                if let primitive = try? number.convert(into: UInt32.self) {
-                    return unsafeBitCast(
-                        primitive,
-                        to: type
-                    )
-                }
-            case ObjectIdentifier(UInt64.self):
-                if let primitive = try? number.convert(into: UInt64.self) {
-                    return unsafeBitCast(
-                        primitive,
-                        to: type
-                    )
-                }
-            case ObjectIdentifier(JSON.Number.self):
+            if type == Int.self,
+               let primitive = try? number.convert(into: Int.self) {
+                return unsafeBitCast(
+                    primitive,
+                    to: type
+                )
+            } else if type == Float.self,
+                      let primitive = try? number.convert(into: Float.self) {
+                return unsafeBitCast(
+                    primitive,
+                    to: type
+                )
+            } else if type == Double.self,
+                      let primitive = try? number.convert(into: Double.self) {
+                return unsafeBitCast(
+                    primitive,
+                    to: type
+                )
+            } else if type == Int8.self,
+                      let primitive = try? number.convert(into: Int8.self) {
+                return unsafeBitCast(
+                    primitive,
+                    to: type
+                )
+            } else if type == Int16.self,
+                      let primitive = try? number.convert(into: Int16.self) {
+                return unsafeBitCast(
+                    primitive,
+                    to: type
+                )
+            } else if type == Int32.self,
+                      let primitive = try? number.convert(into: Int32.self) {
+                return unsafeBitCast(
+                    primitive,
+                    to: type
+                )
+            } else if type == Int64.self,
+                      let primitive = try? number.convert(into: Int64.self) {
+                return unsafeBitCast(
+                    primitive,
+                    to: type
+                )
+            } else if type == UInt.self,
+                      let primitive = try? number.convert(into: UInt.self) {
+                return unsafeBitCast(
+                    primitive,
+                    to: type
+                )
+            } else if type == UInt8.self,
+                      let primitive = try? number.convert(into: UInt8.self) {
+                return unsafeBitCast(
+                    primitive,
+                    to: type
+                )
+            } else if type == UInt16.self,
+                      let primitive = try? number.convert(into: UInt16.self) {
+                return unsafeBitCast(
+                    primitive,
+                    to: type
+                )
+            } else if type == UInt32.self,
+                      let primitive = try? number.convert(into: UInt32.self) {
+                return unsafeBitCast(
+                    primitive,
+                    to: type
+                )
+            } else if type == UInt64.self,
+                      let primitive = try? number.convert(into: UInt64.self) {
+                return unsafeBitCast(
+                    primitive,
+                    to: type
+                )
+            } else if type == JSON.Number.self {
                 return unsafeBitCast(
                     number,
                     to: type
                 )
-            default:
-                break
+            } else if MemoryLayout<T>.size == 16,
+                      #available(macOS 15.0, macCatalyst 18.0, iOS 18.0, watchOS 11.0, tvOS 18.0, *) {
+                if type == Int128.self,
+                   let primitive = try? number.convert(into: Int128.self) {
+                    return unsafeBitCast(
+                        primitive,
+                        to: type
+                    )
+                } else if type == UInt128.self,
+                          let primitive = try? number.convert(into: UInt128.self) {
+                    return unsafeBitCast(
+                        primitive,
+                        to: type
+                    )
+                }
             }
         case let .array(array):
             switch ObjectIdentifier(type) {

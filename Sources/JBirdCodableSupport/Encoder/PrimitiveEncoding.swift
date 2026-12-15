@@ -243,7 +243,25 @@ extension JSON {
                 )
             )
         default:
-            break
+            if MemoryLayout<T>.size == 16,
+               MemoryLayout<T>.alignment == 16,
+               #available(macOS 15.0, macCatalyst 18.0, iOS 18.0, watchOS 11.0, tvOS 18.0, *) {
+                if T.self == Int128.self {
+                    return JSON(
+                        unsafeBitCast(
+                            value,
+                            to: Int128.self
+                        )
+                    )
+                } else if T.self == UInt128.self {
+                    return JSON(
+                        unsafeBitCast(
+                            value,
+                            to: UInt128.self
+                        )
+                    )
+                }
+            }
         }
         return try encode()
     }

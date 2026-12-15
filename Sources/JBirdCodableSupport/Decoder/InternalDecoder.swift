@@ -94,30 +94,16 @@ final class InternalDecoder: Decoder {
 
     let storage: Storage
 
+    @inline(__always)
     func decode<T>(
         _ type: T.Type
     ) throws -> T where T: Decodable {
         switch ObjectIdentifier(type) {
-        case ObjectIdentifier(Date.self):
-            try unsafeBitCast(
-                JSON.Decoder.decodeDate(decoder: self),
-                to: type
-            )
-        case ObjectIdentifier(Data.self):
-            try unsafeBitCast(
-                JSON.Decoder.decodeData(decoder: self),
-                to: type
-            )
-        case ObjectIdentifier(URL.self):
-            try unsafeBitCast(
-                JSON.Decoder.decodeURL(decoder: self),
-                to: type
-            )
-        case ObjectIdentifier(Decimal.self):
-            try unsafeBitCast(
-                JSON.Decoder.decodeDecimal(decoder: self),
-                to: type
-            )
+        case ObjectIdentifier(Date.self),
+             ObjectIdentifier(Data.self),
+             ObjectIdentifier(URL.self),
+             ObjectIdentifier(Decimal.self):
+            try decodeFoundationValue(type)
         default:
             try T(from: self)
         }
@@ -177,6 +163,36 @@ final class InternalDecoder: Decoder {
     }
 
     // MARK: - Private
+
+    @inline(never)
+    private func decodeFoundationValue<T>(
+        _ type: T.Type
+    ) throws -> T where T: Decodable {
+        switch ObjectIdentifier(type) {
+        case ObjectIdentifier(Date.self):
+            try unsafeBitCast(
+                JSON.Decoder.decodeDate(decoder: self),
+                to: type
+            )
+        case ObjectIdentifier(Data.self):
+            try unsafeBitCast(
+                JSON.Decoder.decodeData(decoder: self),
+                to: type
+            )
+        case ObjectIdentifier(URL.self):
+            try unsafeBitCast(
+                JSON.Decoder.decodeURL(decoder: self),
+                to: type
+            )
+        case ObjectIdentifier(Decimal.self):
+            try unsafeBitCast(
+                JSON.Decoder.decodeDecimal(decoder: self),
+                to: type
+            )
+        default:
+            try T(from: self)
+        }
+    }
 
     private let parent: InternalDecoder?
 

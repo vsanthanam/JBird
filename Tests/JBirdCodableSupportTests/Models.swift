@@ -1572,3 +1572,70 @@ struct DoubleSingleValueWrite: Encodable {
         try second.encode(2)
     }
 }
+
+indirect enum RecursiveValue: Codable, Sendable {
+
+    case null
+    case bool(Bool)
+    case number(Double)
+    case string(String)
+    case array([RecursiveValue])
+    case object([String: RecursiveValue])
+
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        if container.decodeNil() {
+            self = .null
+        } else if let value = try? container.decode(Bool.self) {
+            self = .bool(value)
+        } else if let value = try? container.decode(Double.self) {
+            self = .number(value)
+        } else if let value = try? container.decode(String.self) {
+            self = .string(value)
+        } else if let value = try? container.decode([RecursiveValue].self) {
+            self = .array(value)
+        } else {
+            self = try .object(container.decode([String: RecursiveValue].self))
+        }
+    }
+
+    func encode(to encoder: any Encoder) throws {
+        var container = encoder.singleValueContainer()
+        switch self {
+        case .null:
+            try container.encodeNil()
+        case let .bool(value):
+            try container.encode(value)
+        case let .number(value):
+            try container.encode(value)
+        case let .string(value):
+            try container.encode(value)
+        case let .array(value):
+            try container.encode(value)
+        case let .object(value):
+            try container.encode(value)
+        }
+    }
+
+    var depth: Int {
+        var depth = 1
+        var current = self
+        while true {
+            switch current {
+            case let .array(values):
+                guard let first = values.first else {
+                    return depth
+                }
+                current = first
+            case let .object(values):
+                guard let first = values.values.first else {
+                    return depth
+                }
+                current = first
+            case .null, .bool, .number, .string:
+                return depth
+            }
+            depth += 1
+        }
+    }
+}

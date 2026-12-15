@@ -171,7 +171,8 @@ struct ValueEncoder: SingleValueEncodingContainer {
     mutating func encode<T>(
         _ value: T
     ) throws where T: Encodable {
-        let encoded = try JSON.encodePrimitive(value) {
+        @inline(__always)
+        func nested() throws -> JSON {
             let nestedEncoder = InternalEncoder(
                 storage: encoder.storage,
                 codingPath: codingPath,
@@ -182,6 +183,10 @@ struct ValueEncoder: SingleValueEncodingContainer {
             try nestedEncoder.encode(value)
             return nestedEncoder.popContainer()
         }
+        let encoded = try JSON.encodePrimitive(
+            value,
+            otherwise: nested
+        )
         write(encoded)
     }
 
