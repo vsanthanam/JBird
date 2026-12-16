@@ -538,12 +538,32 @@ extension JSON {
             for: token,
             in: self
         )
-        var child = try value(forSubscript: `subscript`)
-        try body(&child)
-        try setValue(
-            child,
-            forSubscript: `subscript`
-        )
+        switch `subscript` {
+        case let .key(key):
+            guard case var .object(object) = self else {
+                throw OperationError.invalidSubscript(`subscript`)
+            }
+            guard let index = object.index(forKey: key) else {
+                throw OperationError.keyNotFound(key)
+            }
+            self = .null
+            defer {
+                self = .object(object)
+            }
+            try body(&object.values[index])
+        case let .index(index):
+            guard case var .array(array) = self else {
+                throw OperationError.invalidSubscript(`subscript`)
+            }
+            guard case array.indices = index else {
+                throw OperationError.indexOutOfBounds(index)
+            }
+            self = .null
+            defer {
+                self = .array(array)
+            }
+            try body(&array[index])
+        }
     }
 
 }

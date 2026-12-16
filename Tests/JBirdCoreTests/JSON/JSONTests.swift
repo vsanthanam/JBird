@@ -1665,6 +1665,45 @@ struct JSONTests {
             }
         }
 
+        @Test(
+            "A failed nested set leaves the document unchanged",
+            arguments: [
+                ("/nested/values/3", .indexOutOfBounds(3)),
+                ("/nested/values/0/deeper", .invalidSubscript(.key("deeper"))),
+                ("/nested/values/x/child", .invalidSubscript(.key("x"))),
+                ("/nested/missing/child", .keyNotFound("missing"))
+            ] as [(pointer: String, error: JSON.OperationError)]
+        )
+        func failedNestedSet(
+            pointer: String,
+            error: JSON.OperationError
+        ) {
+            var document = Self.document
+            #expect(throws: error) {
+                try document.setValue(0, atPointer: JSON.Pointer(pointer))
+            }
+            #expect(document == Self.document)
+        }
+
+        @Test(
+            "A failed nested remove leaves the document unchanged",
+            arguments: [
+                ("/nested/values/9", .indexOutOfBounds(9)),
+                ("/nested/values/0/deeper", .invalidSubscript(.key("deeper"))),
+                ("/nested/missing", .keyNotFound("missing"))
+            ] as [(pointer: String, error: JSON.OperationError)]
+        )
+        func failedNestedRemove(
+            pointer: String,
+            error: JSON.OperationError
+        ) {
+            var document = Self.document
+            #expect(throws: error) {
+                try document.removeValue(atPointer: JSON.Pointer(pointer))
+            }
+            #expect(document == Self.document)
+        }
+
     }
 
     @Suite("Codable Tests")
