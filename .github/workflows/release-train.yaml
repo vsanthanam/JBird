@@ -1,6 +1,11 @@
 name: "Release: Increment Train"
 on:
   workflow_dispatch:
+    inputs:
+      issue:
+        description: "The number of the issue tracking this release. Pre-releases are recorded on it, and a final release closes it"
+        type: number
+        required: true
 permissions:
   contents: read
 concurrency:
@@ -12,8 +17,10 @@ jobs:
     uses: ./.github/workflows/release.yaml
     with:
       flow: train
+      issue: ${{ inputs.issue }}
     secrets: inherit
     permissions:
       contents: write
+      issues: write
       pages: write
       id-token: write

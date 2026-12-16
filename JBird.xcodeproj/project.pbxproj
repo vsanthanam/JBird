@@ -305,20 +305,20 @@
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = 1;
-				LastSwiftUpdateCheck = 2720;
-				LastUpgradeCheck = 2720;
+				LastSwiftUpdateCheck = 2730;
+				LastUpgradeCheck = 2730;
 				TargetAttributes = {
 					0782A38F2DECCDA500CE9465 = {
-						CreatedOnToolsVersion = 27.2;
+						CreatedOnToolsVersion = 27.3;
 					};
 					0782A3C22DECCDF600CE9465 = {
-						CreatedOnToolsVersion = 27.2;
+						CreatedOnToolsVersion = 27.3;
 					};
 					07FA698B2EDB9FA200124BCB = {
-						CreatedOnToolsVersion = 27.2;
+						CreatedOnToolsVersion = 27.3;
 					};
 					07FE9CD22DF3440A0033B758 = {
-						CreatedOnToolsVersion = 27.2;
+						CreatedOnToolsVersion = 27.3;
 					};
 				};
 			};

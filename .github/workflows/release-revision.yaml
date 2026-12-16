@@ -1,6 +1,11 @@
 name: "Release: Increment Revision"
 on:
   workflow_dispatch:
+    inputs:
+      issue:
+        description: "The number of the issue tracking this release, which the pre-release is recorded on"
+        type: number
+        required: true
 permissions:
   contents: read
 concurrency:
@@ -12,8 +17,10 @@ jobs:
     uses: ./.github/workflows/release.yaml
     with:
       flow: revision
+      issue: ${{ inputs.issue }}
     secrets: inherit
     permissions:
       contents: write
+      issues: write
       pages: write
       id-token: write

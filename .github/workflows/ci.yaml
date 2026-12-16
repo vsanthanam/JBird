@@ -27,7 +27,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        version: ["27.2", "26.6", "18.6", "17.7"]
+        version: ["27.3", "26.6", "18.6", "17.7"]
     runs-on: xcode-27
     steps:
       - name: Checkout
@@ -35,7 +35,7 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
       - name: Select Xcode Version
-        run: ./.scripts/xcode-select 27.2
+        run: ./.scripts/xcode-select 27.3
       - name: Build JBird for iOS ${{ matrix.version }}
         run: ./.scripts/build-ios-xcode JBird ${{ matrix.version }}
 
@@ -44,7 +44,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        version: ["27.2", "26.6", "18.6", "17.7"]
+        version: ["27.3", "26.6", "18.6", "17.7"]
     runs-on: xcode-27
     steps:
       - name: Checkout
@@ -52,7 +52,7 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
       - name: Select Xcode Version
-        run: ./.scripts/xcode-select 27.2
+        run: ./.scripts/xcode-select 27.3
       - name: Build JBird for tvOS ${{ matrix.version }}
         run: ./.scripts/build-tvos-xcode JBird ${{ matrix.version }}
 
@@ -61,7 +61,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        version: ["27.2", "26.6", "11.6", "10.7"]
+        version: ["27.3", "26.6", "11.6", "10.7"]
     runs-on: xcode-27
     steps:
       - name: Checkout
@@ -69,7 +69,7 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
       - name: Select Xcode Version
-        run: ./.scripts/xcode-select 27.2
+        run: ./.scripts/xcode-select 27.3
       - name: Build JBird for watchOS ${{ matrix.version }}
         run: ./.scripts/build-watchos-xcode JBird ${{ matrix.version }}
 
@@ -78,11 +78,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        version: ["27.2", "26.5"]
+        version: ["27.3", "26.5"]
         include:
-          - version: "27.2"
+          - version: "27.3"
             runner: xcode-27
-            xcode: "27.2"
+            xcode: "27.3"
           - version: "26.5"
             runner: macos-26
             xcode: "26.6"
@@ -105,11 +105,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        version: ["27.2", "26.5"]
+        version: ["27.3", "26.5"]
         include:
-          - version: "27.2"
+          - version: "27.3"
             runner: xcode-27
-            xcode: "27.2"
+            xcode: "27.3"
           - version: "26.5"
             runner: macos-26
             xcode: "26.6"
@@ -132,7 +132,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        version: ["27.2", "26.6", "2.6"]
+        version: ["27.3", "26.6", "2.6"]
     runs-on: xcode-27
     steps:
       - name: Checkout
@@ -140,7 +140,7 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
       - name: Select Xcode Version
-        run: ./.scripts/xcode-select 27.2
+        run: ./.scripts/xcode-select 27.3
       - name: Build JBird for visionOS ${{ matrix.version }}
         run: ./.scripts/build-visionos-xcode JBird ${{ matrix.version }}
 
@@ -160,9 +160,9 @@ jobs:
             runner: "macos-26"
             xcode: "26.6"
           - swift: "6.4"
-            toolchain: "6.4.3"
+            toolchain: "6.4.4"
             runner: "xcode-27"
-            xcode: "27.2"
+            xcode: "27.3"
     runs-on: ${{ matrix.runner }}
     steps:
       - name: Checkout
@@ -205,9 +205,9 @@ jobs:
             runner: "macos-26"
             xcode: "26.6"
           - swift: "6.4"
-            toolchain: "6.4.3"
+            toolchain: "6.4.4"
             runner: "xcode-27"
-            xcode: "27.2"
+            xcode: "27.3"
     needs: build-macos-spm
     runs-on: ${{ matrix.runner }}
     steps:
@@ -247,7 +247,7 @@ jobs:
           - swift: "6.3"
             toolchain: "6.3.3"
           - swift: "6.4"
-            toolchain: "6.4.3"
+            toolchain: "6.4.4"
     runs-on: ubuntu-latest
     container:
       image: swift:${{ matrix.toolchain }}
@@ -280,7 +280,7 @@ jobs:
           - swift: "6.3"
             toolchain: "6.3.3"
           - swift: "6.4"
-            toolchain: "6.4.3"
+            toolchain: "6.4.4"
     needs: build-ubuntu-spm
     runs-on: ubuntu-latest
     container:
@@ -314,7 +314,7 @@ jobs:
           - swift: "6.3"
             toolchain: "6.3.3"
           - swift: "6.4"
-            toolchain: "6.4.3"
+            toolchain: "6.4.4"
     runs-on: windows-latest
     steps:
       - name: Checkout
@@ -322,7 +322,7 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
       - name: Setup Swift
-        uses: compnerd/gha-setup-swift@main
+        uses: compnerd/gha-setup-swift@v0.5.1
         with:
           swift-version: swift-${{ matrix.toolchain }}-release
           swift-build: ${{ matrix.toolchain }}-RELEASE
@@ -350,7 +350,7 @@ jobs:
           - swift: "6.3"
             toolchain: "6.3.3"
           - swift: "6.4"
-            toolchain: "6.4.3"
+            toolchain: "6.4.4"
     needs: build-windows-spm
     runs-on: windows-latest
     steps:
@@ -359,7 +359,7 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
       - name: Setup Swift
-        uses: compnerd/gha-setup-swift@main
+        uses: compnerd/gha-setup-swift@v0.5.1
         with:
           swift-version: swift-${{ matrix.toolchain }}-release
           swift-build: ${{ matrix.toolchain }}-RELEASE
@@ -393,10 +393,10 @@ jobs:
             url: "https://download.swift.org/swift-6.3.3-release/wasm-sdk/swift-6.3.3-RELEASE/swift-6.3.3-RELEASE_wasm.artifactbundle.tar.gz"
             checksum: "cabfa08b73bb8ac783927ecd15fa386e99d0c139c5f232445067bcf58379cae7"
           - swift: "6.4"
-            toolchain: "6.4.3"
-            sdk: "swift-6.4.3-RELEASE_wasm"
-            url: "https://download.swift.org/swift-6.4.3-release/wasm-sdk/swift-6.4.3-RELEASE/swift-6.4.3-RELEASE_wasm.artifactbundle.tar.gz"
-            checksum: "5f24408dc9737ce4cb23b7e3ed4306cabfa02cc02f22ab260b14579b955d4b12"
+            toolchain: "6.4.4"
+            sdk: "swift-6.4.4-RELEASE_wasm"
+            url: "https://download.swift.org/swift-6.4.4-release/wasm-sdk/swift-6.4.4-RELEASE/swift-6.4.4-RELEASE_wasm.artifactbundle.tar.gz"
+            checksum: "01e9c7af493f398d545050d5279901fff0fd9f3d0bd2fb345fd5ea862063a734"
             # Test binaries are only built (and run, see test-wasm-spm) on 6.4. The prebuilt
             # swift-syntax archive is a host (macOS/Linux) library, and SwiftPM substitutes it into
             # the wasm test-runner link, so swift-syntax is compiled from source for wasm instead.
@@ -434,10 +434,10 @@ jobs:
         swift: ["6.4"]
         include:
           - swift: "6.4"
-            toolchain: "6.4.3"
-            sdk: "swift-6.4.3-RELEASE_wasm"
-            url: "https://download.swift.org/swift-6.4.3-release/wasm-sdk/swift-6.4.3-RELEASE/swift-6.4.3-RELEASE_wasm.artifactbundle.tar.gz"
-            checksum: "5f24408dc9737ce4cb23b7e3ed4306cabfa02cc02f22ab260b14579b955d4b12"
+            toolchain: "6.4.4"
+            sdk: "swift-6.4.4-RELEASE_wasm"
+            url: "https://download.swift.org/swift-6.4.4-release/wasm-sdk/swift-6.4.4-RELEASE/swift-6.4.4-RELEASE_wasm.artifactbundle.tar.gz"
+            checksum: "01e9c7af493f398d545050d5279901fff0fd9f3d0bd2fb345fd5ea862063a734"
     needs: build-wasm-spm
     runs-on: ubuntu-latest
     container:
@@ -479,10 +479,10 @@ jobs:
             checksum: "d160cc3206dd1886dae3fef2337af5e25ec034692cd0ec225721c56cc69da7f5"
             android-api: "28"
           - swift: "6.4"
-            toolchain: "6.4.3"
-            sdk: "swift-6.4.3-RELEASE_android"
-            url: "https://download.swift.org/swift-6.4.3-release/android-sdk/swift-6.4.3-RELEASE/swift-6.4.3-RELEASE_android.artifactbundle.tar.gz"
-            checksum: "a78839edf4ec161e03b9f1e22a0ef94e565ece3f3ce5c03e3c79246c6b71f0a9"
+            toolchain: "6.4.4"
+            sdk: "swift-6.4.4-RELEASE_android"
+            url: "https://download.swift.org/swift-6.4.4-release/android-sdk/swift-6.4.4-RELEASE/swift-6.4.4-RELEASE_android.artifactbundle.tar.gz"
+            checksum: "02cbb6152920de71709c135d21e4b6797ee136825f834ed68396246f4a20f770"
             android-api: "23"
             # Test binaries are only built (and run, see test-android-spm) on 6.4. Prebuilt
             # swift-syntax is disabled so that it is compiled from source for the Android target,
@@ -683,7 +683,7 @@ jobs:
         with:
           version: 2026.11.7
       - name: Select Xcode Version
-        run: ./.scripts/xcode-select 27.2
+        run: ./.scripts/xcode-select 27.3
       - name: Build XCFramework
         run: mise run build-xcframework ${{ matrix.target }}
 
@@ -696,7 +696,7 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
       - name: Select Xcode Version
-        run: ./.scripts/xcode-select 27.2
+        run: ./.scripts/xcode-select 27.3
       - name: Run llvm-cov
         env:
           FAIL_ON_THRESHOLD: "true"
