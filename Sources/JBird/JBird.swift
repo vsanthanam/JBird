@@ -41,6 +41,14 @@
     #if CodableSupport
         @_exported import JBirdCodableSupport
     #endif
+
+    #if CombineSupport && canImport(Combine)
+        #if CodableSupport
+            @_exported import JBirdCombineSupport
+        #else
+            #error("You cannot use the `CombineSupport` trait without the `CodableSupport` trait.")
+        #endif
+    #endif
 #else
     #if canImport(JBirdCore)
         @_exported import JBirdCore
@@ -58,6 +66,14 @@
 
         #if canImport(JBirdCodableSupport)
             @_exported import JBirdCodableSupport
+        #endif
+
+        #if canImport(JBirdCombineSupport) && canImport(Combine)
+            #if canImport(JBirdCodableSupport)
+                @_exported import JBirdCombineSupport
+            #else
+                #error("You cannot use the JBirdCombineSupport without JBirdCodableSupport.")
+            #endif
         #endif
     #else
         #error("The umbrella module JBird requires JBirdCore.")
