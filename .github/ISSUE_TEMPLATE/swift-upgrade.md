@@ -12,7 +12,7 @@ assignees: vsanthanam
 Every upgrade, including patch releases:
 
 - [ ] Confirm the hosted runner image ships the new Xcode before merging (see [actions/runner-images](https://github.com/actions/runner-images/releases))
-- [ ] Update `.swift-version` and `Fuzzer/.swift-version`
+- [ ] Update `.swift-version`, `Benchmarks/.swift-version`, and `Fuzzer/.swift-version`
 - [ ] Update the default version in `.scripts/xcode-select`, and the version passed to it in `ci.yaml`, `release.yaml`, and `release-artifacts.yaml`
 - [ ] Update the newest SDK or simulator version in each Xcode build matrix in `ci.yaml`
 - [ ] Update `toolchain` and `xcode` for the newest Swift version in the macOS, Ubuntu, and Windows build and test jobs in `ci.yaml`
