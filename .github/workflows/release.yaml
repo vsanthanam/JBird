@@ -30,6 +30,7 @@ permissions:
   contents: read
 env:
   MISE_ENABLE_TOOLS: uv,pipx:bump-my-version
+  XCODE_VERSION: "27.3"
 jobs:
   plan:
     name: Plan Release
@@ -141,7 +142,7 @@ jobs:
           ref: ${{ needs.plan.outputs.sha }}
           fetch-depth: 0
       - name: Select Xcode Version
-        run: ./.scripts/xcode-select 27.3
+        run: ./.scripts/xcode-select "$XCODE_VERSION"
       - name: Check Breaking Changes
         env:
           KIND: ${{ needs.plan.outputs.kind }}
