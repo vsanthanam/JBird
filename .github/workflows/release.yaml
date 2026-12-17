@@ -18,6 +18,10 @@ on:
         description: "The commits on main to cherry-pick, for the hotfix flow"
         type: string
         default: ""
+      issue:
+        description: "The number of the issue tracking the release. Pre-releases are recorded on it, and a final release closes it"
+        type: number
+        required: true
     secrets:
       RELEASE_APP_PRIVATE_KEY:
         description: "The release app's private key, a secret of the release environment. The publish job receives it only when the caller uses secrets: inherit"
@@ -32,6 +36,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      issues: read
     outputs:
       version: ${{ steps.plan.outputs.version }}
       baseline: ${{ steps.plan.outputs.baseline }}
@@ -46,6 +51,16 @@ jobs:
         run: |
           echo "::error::Releases must be started from main, not $GITHUB_REF."
           exit 1
+      - name: Require Open Issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ inputs.issue }}
+        run: |
+          state="$(gh api "repos/$GITHUB_REPOSITORY/issues/$ISSUE" --jq 'if has("pull_request") then "pull request" else .state end' || true)"
+          if [ "$state" != open ]; then
+            echo "::error::#$ISSUE is not an open issue."
+            exit 1
+          fi
       - name: Checkout
         uses: actions/checkout@v6.1.0
         with:
@@ -126,7 +141,7 @@ jobs:
           ref: ${{ needs.plan.outputs.sha }}
           fetch-depth: 0
       - name: Select Xcode Version
-        run: ./.scripts/xcode-select 27.2
+        run: ./.scripts/xcode-select 27.3
       - name: Check Breaking Changes
         env:
           KIND: ${{ needs.plan.outputs.kind }}
@@ -322,3 +337,26 @@ jobs:
       contents: read
       pages: write
       id-token: write
+
+  issue:
+    name: Update Issue
+    needs: [plan, publish, website]
+    if: ${{ !cancelled() && needs.publish.result == 'success' && needs.website.result == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - name: Update Issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ISSUE: ${{ inputs.issue }}
+          VERSION: ${{ needs.plan.outputs.version }}
+          PRERELEASE: ${{ needs.plan.outputs.prerelease }}
+        run: |
+          comment="Released [$VERSION]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$VERSION)."
+          if [ "$PRERELEASE" = true ]; then
+            gh issue comment "$ISSUE" --body "$comment"
+          else
+            gh issue close "$ISSUE" --reason completed --comment "$comment"
+          fi

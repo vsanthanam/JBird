@@ -6,6 +6,10 @@ on:
         description: "The commits on main to cherry-pick onto the latest release, in order, separated by spaces or commas"
         type: string
         required: true
+      issue:
+        description: "The number of the issue tracking this hotfix, which the release closes"
+        type: number
+        required: true
 permissions:
   contents: read
 concurrency:
@@ -18,8 +22,10 @@ jobs:
     with:
       flow: hotfix
       commits: ${{ inputs.commits }}
+      issue: ${{ inputs.issue }}
     secrets: inherit
     permissions:
       contents: write
+      issues: write
       pages: write
       id-token: write
