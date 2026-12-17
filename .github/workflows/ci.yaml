@@ -20,6 +20,9 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  XCODE_VERSION: "27.3"
+
 jobs:
 
   build-ios-xcode:
@@ -35,7 +38,7 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
       - name: Select Xcode Version
-        run: ./.scripts/xcode-select 27.3
+        run: ./.scripts/xcode-select "$XCODE_VERSION"
       - name: Build JBird for iOS ${{ matrix.version }}
         run: ./.scripts/build-ios-xcode JBird ${{ matrix.version }}
 
@@ -52,7 +55,7 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
       - name: Select Xcode Version
-        run: ./.scripts/xcode-select 27.3
+        run: ./.scripts/xcode-select "$XCODE_VERSION"
       - name: Build JBird for tvOS ${{ matrix.version }}
         run: ./.scripts/build-tvos-xcode JBird ${{ matrix.version }}
 
@@ -69,7 +72,7 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
       - name: Select Xcode Version
-        run: ./.scripts/xcode-select 27.3
+        run: ./.scripts/xcode-select "$XCODE_VERSION"
       - name: Build JBird for watchOS ${{ matrix.version }}
         run: ./.scripts/build-watchos-xcode JBird ${{ matrix.version }}
 
@@ -140,7 +143,7 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
       - name: Select Xcode Version
-        run: ./.scripts/xcode-select 27.3
+        run: ./.scripts/xcode-select "$XCODE_VERSION"
       - name: Build JBird for visionOS ${{ matrix.version }}
         run: ./.scripts/build-visionos-xcode JBird ${{ matrix.version }}
 
@@ -683,7 +686,7 @@ jobs:
         with:
           version: 2026.11.7
       - name: Select Xcode Version
-        run: ./.scripts/xcode-select 27.3
+        run: ./.scripts/xcode-select "$XCODE_VERSION"
       - name: Build XCFramework
         run: mise run build-xcframework ${{ matrix.target }}
 
@@ -696,7 +699,7 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
       - name: Select Xcode Version
-        run: ./.scripts/xcode-select 27.3
+        run: ./.scripts/xcode-select "$XCODE_VERSION"
       - name: Run llvm-cov
         env:
           FAIL_ON_THRESHOLD: "true"
