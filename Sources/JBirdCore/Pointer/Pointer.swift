@@ -4,9 +4,9 @@
 // MIT License
 //
 // Copyright (c) 2026 Varun Santhanam
-// Permission is hereby granted, free of charge, to any person obtaining a copy
-// of this software and associated documentation files (the  Software), to deal
 //
+// Permission is hereby granted, free of charge, to any person obtaining a copy
+// of this software and associated documentation files (the "Software"), to deal
 // in the Software without restriction, including without limitation the rights
 // to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
 // copies of the Software, and to permit persons to whom the Software is
@@ -15,7 +15,7 @@
 // The above copyright notice and this permission notice shall be included in all
 // copies or substantial portions of the Software.
 //
-// THE SOFTWARE IS PROVIDED  AS IS, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 // IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
 // FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
 // AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
@@ -538,12 +538,32 @@ extension JSON {
             for: token,
             in: self
         )
-        var child = try value(forSubscript: `subscript`)
-        try body(&child)
-        try setValue(
-            child,
-            forSubscript: `subscript`
-        )
+        switch `subscript` {
+        case let .key(key):
+            guard case var .object(object) = self else {
+                throw OperationError.invalidSubscript(`subscript`)
+            }
+            guard let index = object.index(forKey: key) else {
+                throw OperationError.keyNotFound(key)
+            }
+            self = .null
+            defer {
+                self = .object(object)
+            }
+            try body(&object.values[index])
+        case let .index(index):
+            guard case var .array(array) = self else {
+                throw OperationError.invalidSubscript(`subscript`)
+            }
+            guard case array.indices = index else {
+                throw OperationError.indexOutOfBounds(index)
+            }
+            self = .null
+            defer {
+                self = .array(array)
+            }
+            try body(&array[index])
+        }
     }
 
 }

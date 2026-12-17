@@ -4,9 +4,9 @@
 // MIT License
 //
 // Copyright (c) 2026 Varun Santhanam
-// Permission is hereby granted, free of charge, to any person obtaining a copy
-// of this software and associated documentation files (the  Software), to deal
 //
+// Permission is hereby granted, free of charge, to any person obtaining a copy
+// of this software and associated documentation files (the "Software"), to deal
 // in the Software without restriction, including without limitation the rights
 // to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
 // copies of the Software, and to permit persons to whom the Software is
@@ -15,7 +15,7 @@
 // The above copyright notice and this permission notice shall be included in all
 // copies or substantial portions of the Software.
 //
-// THE SOFTWARE IS PROVIDED  AS IS, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 // IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
 // FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
 // AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
@@ -1663,6 +1663,45 @@ struct JSONTests {
             #expect(throws: JSON.PatchError.cannotRemoveWholeDocument) {
                 try document.removeValue(atPointer: .wholeDocument)
             }
+        }
+
+        @Test(
+            "A failed nested set leaves the document unchanged",
+            arguments: [
+                ("/nested/values/3", .indexOutOfBounds(3)),
+                ("/nested/values/0/deeper", .invalidSubscript(.key("deeper"))),
+                ("/nested/values/x/child", .invalidSubscript(.key("x"))),
+                ("/nested/missing/child", .keyNotFound("missing"))
+            ] as [(pointer: String, error: JSON.OperationError)]
+        )
+        func failedNestedSet(
+            pointer: String,
+            error: JSON.OperationError
+        ) {
+            var document = Self.document
+            #expect(throws: error) {
+                try document.setValue(0, atPointer: JSON.Pointer(pointer))
+            }
+            #expect(document == Self.document)
+        }
+
+        @Test(
+            "A failed nested remove leaves the document unchanged",
+            arguments: [
+                ("/nested/values/9", .indexOutOfBounds(9)),
+                ("/nested/values/0/deeper", .invalidSubscript(.key("deeper"))),
+                ("/nested/missing", .keyNotFound("missing"))
+            ] as [(pointer: String, error: JSON.OperationError)]
+        )
+        func failedNestedRemove(
+            pointer: String,
+            error: JSON.OperationError
+        ) {
+            var document = Self.document
+            #expect(throws: error) {
+                try document.removeValue(atPointer: JSON.Pointer(pointer))
+            }
+            #expect(document == Self.document)
         }
 
     }

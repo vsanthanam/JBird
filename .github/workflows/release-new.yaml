@@ -18,6 +18,10 @@ on:
           - beta
           - rc
         default: none
+      issue:
+        description: "The number of the issue tracking this release. Pre-releases are recorded on it, and a final release closes it"
+        type: number
+        required: true
 permissions:
   contents: read
 concurrency:
@@ -31,8 +35,10 @@ jobs:
       flow: new
       bump: ${{ inputs.bump }}
       train: ${{ inputs.train }}
+      issue: ${{ inputs.issue }}
     secrets: inherit
     permissions:
       contents: write
+      issues: write
       pages: write
       id-token: write
