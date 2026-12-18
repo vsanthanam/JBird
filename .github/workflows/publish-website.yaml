@@ -4,7 +4,7 @@ on:
   workflow_call:
     inputs:
       ref:
-        description: "The release tag to publish"
+        description: "Release tag"
         type: string
         required: true
 permissions:

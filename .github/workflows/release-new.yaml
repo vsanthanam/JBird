@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       bump:
-        description: "The version to bump, relative to the latest final release"
+        description: "New Version"
         type: choice
         options:
           - patch
@@ -11,7 +11,7 @@ on:
           - major
         default: patch
       train:
-        description: "The train to release on"
+        description: "Train"
         type: choice
         options:
           - none
@@ -19,7 +19,7 @@ on:
           - rc
         default: none
       issue:
-        description: "The number of the issue tracking this release. Pre-releases are recorded on it, and a final release closes it"
+        description: "Issue number"
         type: number
         required: true
 permissions:
@@ -35,7 +35,7 @@ jobs:
       flow: new
       bump: ${{ inputs.bump }}
       train: ${{ inputs.train }}
-      issue: ${{ inputs.issue }}
+      issue: ${{ fromJSON(inputs.issue) }}
     secrets: inherit
     permissions:
       contents: write
