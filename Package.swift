@@ -149,6 +149,9 @@ let package = Package(
             dependencies: [
                 "JBirdCore"
             ],
+            resources: [
+                .copy("Resources/JSONTestSuite")
+            ],
             swiftSettings: swiftSettings
         ),
         .target(
