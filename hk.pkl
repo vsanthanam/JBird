@@ -61,7 +61,12 @@ steps {
   }
   ["newlines"] = (Builtins.newlines) {
     exclude =
-      List("Benchmarks/Support/Fixtures/*.json", "Benchmarks/Results/**", "Fuzzer/corpus/**")
+      List(
+        "Benchmarks/Support/Fixtures/*.json",
+        "Benchmarks/Results/**",
+        "Fuzzer/corpus/**",
+        "Tests/JBirdCoreTests/Resources/JSONTestSuite/test_parsing/**",
+      )
   }
   ["version"] = new Step {
     glob = bumpversionFiles

@@ -11,6 +11,7 @@
     "**/Package.resolved",
     "Benchmarks/Results",
     "Fuzzer/corpus",
+    "Tests/JBirdCoreTests/Resources/JSONTestSuite",
     "Fuzzer/json.dict"
   ],
   "ignoreRegExpList": [
