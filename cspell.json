@@ -23,6 +23,7 @@
     "avdmanager",
     "avds",
     "bumpversion",
+    "caffeinate",
     "callsite",
     "cmdline",
     "codables",
