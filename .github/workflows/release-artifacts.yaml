@@ -27,7 +27,7 @@ jobs:
         with:
           version: 2026.11.7
       - name: Xcode Version
-        run: ./.scripts/xcode-select "$XCODE_VERSION"
+        run: sudo xcode-select --switch "/Applications/Xcode_${XCODE_VERSION}.app"
       - name: Build XCFramework
         run: mise run build-xcframework ${{ matrix.target }}
       - name: Upload XCFramework
@@ -45,7 +45,7 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
       - name: Xcode Version
-        run: ./.scripts/xcode-select "$XCODE_VERSION"
+        run: sudo xcode-select --switch "/Applications/Xcode_${XCODE_VERSION}.app"
       - name: Build Documentation
         # --build-system native: see .scripts/build-static-docc
         run: swift package --build-system native generate-documentation --enable-experimental-combined-documentation --product JBird --product JBirdCore --product JBirdBuilders --product JBirdMacros --product JBirdCodableSupport

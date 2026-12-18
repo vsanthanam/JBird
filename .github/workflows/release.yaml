@@ -142,7 +142,7 @@ jobs:
           ref: ${{ needs.plan.outputs.sha }}
           fetch-depth: 0
       - name: Select Xcode Version
-        run: ./.scripts/xcode-select "$XCODE_VERSION"
+        run: sudo xcode-select --switch "/Applications/Xcode_${XCODE_VERSION}.app"
       - name: Check Breaking Changes
         env:
           KIND: ${{ needs.plan.outputs.kind }}
