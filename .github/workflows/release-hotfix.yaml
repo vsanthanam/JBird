@@ -3,11 +3,11 @@ on:
   workflow_dispatch:
     inputs:
       commits:
-        description: "The commits on main to cherry-pick onto the latest release, in order, separated by spaces or commas"
+        description: "Commits to cherry-pick, in order, separated by spaces or commas"
         type: string
         required: true
       issue:
-        description: "The number of the issue tracking this hotfix, which the release closes"
+        description: "Issue number"
         type: number
         required: true
 permissions:
@@ -22,7 +22,7 @@ jobs:
     with:
       flow: hotfix
       commits: ${{ inputs.commits }}
-      issue: ${{ inputs.issue }}
+      issue: ${{ fromJSON(inputs.issue) }}
     secrets: inherit
     permissions:
       contents: write

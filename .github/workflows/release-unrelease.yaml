@@ -3,11 +3,11 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "The latest release, typed out to confirm that it should be unreleased. Version strings on main return to the release before it; code on main is not reverted"
+        description: "Confirm last release version"
         type: string
         required: true
       issue:
-        description: "The number of the issue tracking this unrelease, which a successful run closes"
+        description: "Issue number"
         type: number
         required: true
 permissions:

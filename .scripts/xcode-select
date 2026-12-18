@@ -1,5 +1,0 @@
-#!/bin/bash
-
-VERSION="${1:-27.3}"
-
-sudo xcode-select --switch "/Applications/Xcode_${VERSION}.app"

@@ -38,7 +38,7 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
       - name: Select Xcode Version
-        run: ./.scripts/xcode-select "$XCODE_VERSION"
+        run: sudo xcode-select --switch "/Applications/Xcode_${XCODE_VERSION}.app"
       - name: Build JBird for iOS ${{ matrix.version }}
         run: ./.scripts/build-ios-xcode JBird ${{ matrix.version }}
 
@@ -55,7 +55,7 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
       - name: Select Xcode Version
-        run: ./.scripts/xcode-select "$XCODE_VERSION"
+        run: sudo xcode-select --switch "/Applications/Xcode_${XCODE_VERSION}.app"
       - name: Build JBird for tvOS ${{ matrix.version }}
         run: ./.scripts/build-tvos-xcode JBird ${{ matrix.version }}
 
@@ -72,7 +72,7 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
       - name: Select Xcode Version
-        run: ./.scripts/xcode-select "$XCODE_VERSION"
+        run: sudo xcode-select --switch "/Applications/Xcode_${XCODE_VERSION}.app"
       - name: Build JBird for watchOS ${{ matrix.version }}
         run: ./.scripts/build-watchos-xcode JBird ${{ matrix.version }}
 
@@ -96,7 +96,7 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
       - name: Select Xcode Version
-        run: ./.scripts/xcode-select ${{ matrix.xcode }}
+        run: sudo xcode-select --switch "/Applications/Xcode_${{ matrix.xcode }}.app"
       - name: List SDKs
         shell: bash
         run: xcodebuild -showsdks | grep macosx
@@ -123,7 +123,7 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
       - name: Select Xcode Version
-        run: ./.scripts/xcode-select ${{ matrix.xcode }}
+        run: sudo xcode-select --switch "/Applications/Xcode_${{ matrix.xcode }}.app"
       - name: List SDKs
         shell: bash
         run: xcodebuild -showsdks | grep macosx
@@ -143,7 +143,7 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
       - name: Select Xcode Version
-        run: ./.scripts/xcode-select "$XCODE_VERSION"
+        run: sudo xcode-select --switch "/Applications/Xcode_${XCODE_VERSION}.app"
       - name: Build JBird for visionOS ${{ matrix.version }}
         run: ./.scripts/build-visionos-xcode JBird ${{ matrix.version }}
 
@@ -173,7 +173,7 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
       - name: Select Xcode Version
-        run: ./.scripts/xcode-select ${{ matrix.xcode }}
+        run: sudo xcode-select --switch "/Applications/Xcode_${{ matrix.xcode }}.app"
       - name: Install Swiftly
         run: |
           curl -fsSLO https://download.swift.org/swiftly/darwin/swiftly-1.1.2.pkg
@@ -219,7 +219,7 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
       - name: Select Xcode Version
-        run: ./.scripts/xcode-select ${{ matrix.xcode }}
+        run: sudo xcode-select --switch "/Applications/Xcode_${{ matrix.xcode }}.app"
       - name: Install Swiftly
         run: |
           curl -fsSLO https://download.swift.org/swiftly/darwin/swiftly-1.1.2.pkg
@@ -649,7 +649,7 @@ jobs:
         with:
           version: 2026.11.7
       - name: Select Xcode Version
-        run: ./.scripts/xcode-select
+        run: sudo xcode-select --switch "/Applications/Xcode_${XCODE_VERSION}.app"
       - name: Lint Sources
         run: mise run check
 
@@ -666,7 +666,7 @@ jobs:
         with:
           version: 2026.11.7
       - name: Select Xcode Version
-        run: ./.scripts/xcode-select
+        run: sudo xcode-select --switch "/Applications/Xcode_${XCODE_VERSION}.app"
       - name: Validate Documentation
         run: mise run validate-docc
 
@@ -687,7 +687,7 @@ jobs:
         with:
           version: 2026.11.7
       - name: Select Xcode Version
-        run: ./.scripts/xcode-select "$XCODE_VERSION"
+        run: sudo xcode-select --switch "/Applications/Xcode_${XCODE_VERSION}.app"
       - name: Build XCFramework
         run: mise run build-xcframework ${{ matrix.target }}
 
@@ -700,7 +700,7 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
       - name: Select Xcode Version
-        run: ./.scripts/xcode-select "$XCODE_VERSION"
+        run: sudo xcode-select --switch "/Applications/Xcode_${XCODE_VERSION}.app"
       - name: Run llvm-cov
         env:
           FAIL_ON_THRESHOLD: "true"

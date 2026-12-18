@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       issue:
-        description: "The number of the issue tracking this release, which the pre-release is recorded on"
+        description: "Issue number"
         type: number
         required: true
 permissions:
@@ -17,7 +17,7 @@ jobs:
     uses: ./.github/workflows/release.yaml
     with:
       flow: revision
-      issue: ${{ inputs.issue }}
+      issue: ${{ fromJSON(inputs.issue) }}
     secrets: inherit
     permissions:
       contents: write

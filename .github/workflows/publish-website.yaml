@@ -4,7 +4,7 @@ on:
   workflow_call:
     inputs:
       ref:
-        description: "The release tag to publish"
+        description: "Release tag"
         type: string
         required: true
 permissions:
@@ -12,6 +12,8 @@ permissions:
 concurrency:
   group: "pages"
   cancel-in-progress: false
+env:
+  XCODE_VERSION: "27.3"
 jobs:
   build-docc:
     name: Build Documentation
@@ -22,7 +24,7 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
       - name: Xcode Version
-        run: ./.scripts/xcode-select
+        run: sudo xcode-select --switch "/Applications/Xcode_${XCODE_VERSION}.app"
       - name: Build Documentation
         run: ./.scripts/build-static-docc
       - name: Compress Documentation
