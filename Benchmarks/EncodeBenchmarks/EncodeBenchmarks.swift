@@ -27,12 +27,10 @@ import Benchmark
 import BenchmarkSupport
 import Foundation
 import JBird
-import ReerJSON
 
 enum Library: String, CaseIterable {
     case foundation
     case jbird
-    case reerjson
 }
 
 func encode<Model>(
@@ -47,9 +45,6 @@ func encode<Model>(
             return { try blackHole(encoder.encode(value)) }
         case .jbird:
             let encoder = JBird.JSON.Encoder()
-            return { try blackHole(encoder.encode(value)) }
-        case .reerjson:
-            let encoder = ReerJSONEncoder()
             return { try blackHole(encoder.encode(value)) }
         }
     }

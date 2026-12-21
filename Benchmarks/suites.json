@@ -9,8 +9,7 @@
       "foundation": "Foundation",
       "freddy": "Freddy",
       "swiftyjson": "SwiftyJSON",
-      "ikigajson": "IkigaJSON",
-      "reerjson": "ReerJSON"
+      "ikigajson": "IkigaJSON"
     },
     "inputs": [
       "64kb",
@@ -39,8 +38,7 @@
     "description": "JBird's `JSON.Decoder` and Foundation's `JSONDecoder` decode the same JSON data into the same `Codable` types. The inputs are arrays of records from 64 KB to 5 MB, a Twitter search response, a GeoJSON outline of Canada, and arrays of integers, floating-point numbers, and strings.",
     "libraries": {
       "jbird": "JBird",
-      "foundation": "Foundation",
-      "reerjson": "ReerJSON"
+      "foundation": "Foundation"
     },
     "inputs": [
       "64kb",
@@ -63,8 +61,7 @@
     "description": "JBird's `JSON.Encoder` and Foundation's `JSONEncoder` encode the same `Codable` values into JSON data. The values are decoded from the decoding benchmark's inputs before timing starts.",
     "libraries": {
       "jbird": "JBird",
-      "foundation": "Foundation",
-      "reerjson": "ReerJSON"
+      "foundation": "Foundation"
     },
     "inputs": [
       "64kb",

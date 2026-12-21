@@ -29,7 +29,6 @@ import Foundation
 import Freddy
 import IkigaJSON
 import JBird
-import ReerJSON
 import SwiftyJSON
 
 let files: [(String, Data)] = [
@@ -58,7 +57,6 @@ enum Library: String, CaseIterable {
     case swiftyjson
     case freddy
     case ikigajson
-    case reerjson
 }
 
 nonisolated(unsafe) let benchmarks = {
@@ -89,11 +87,6 @@ nonisolated(unsafe) let benchmarks = {
             } else {
                 _ = try IkigaJSON.JSONObject(data: data)
             }
-        }
-        setup = nil
-    case .reerjson:
-        parse = { data in
-            _ = try JSONValue(data: data)
         }
         setup = nil
     }

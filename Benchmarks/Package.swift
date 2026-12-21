@@ -65,10 +65,6 @@ let package = Package(
         .package(
             url: "https://github.com/orlandos-nl/swift-json.git",
             exact: "2.5.4"
-        ),
-        .package(
-            url: "https://github.com/reers/ReerJSON.git",
-            exact: "1.2.2"
         )
     ],
     targets: [
@@ -96,10 +92,6 @@ let package = Package(
                 .product(
                     name: "IkigaJSON",
                     package: "swift-json"
-                ),
-                .product(
-                    name: "ReerJSON",
-                    package: "ReerJSON"
                 )
             ],
             path: "ParseBenchmarks",
@@ -121,10 +113,6 @@ let package = Package(
                 .product(
                     name: "JBird",
                     package: "JBird"
-                ),
-                .product(
-                    name: "ReerJSON",
-                    package: "ReerJSON"
                 )
             ],
             path: "DecodeBenchmarks",
