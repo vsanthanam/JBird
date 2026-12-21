@@ -134,10 +134,6 @@ let package = Package(
                 .product(
                     name: "JBird",
                     package: "JBird"
-                ),
-                .product(
-                    name: "ReerJSON",
-                    package: "ReerJSON"
                 )
             ],
             path: "EncodeBenchmarks",
