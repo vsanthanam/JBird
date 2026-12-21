@@ -204,6 +204,30 @@ struct ValueEncoderTests {
             let jbird = try JSON.Encoder().encode(value)
             #expect(foundation == jbird)
         }
+
+        @Test("Control Characters")
+        func controlCharacters() throws {
+            var value = ""
+            for scalar in 0..<0x80 {
+                value.unicodeScalars.append(Unicode.Scalar(UInt8(scalar)))
+            }
+            let sortingEncoder = JSON.Encoder()
+            sortingEncoder.outputFormatting = [.sortedKeys]
+            let jbird = try JSON.Encoder().encode(value)
+            #expect(try JSON(jbird) == .string(value))
+            #expect(try JSON(jbird) == JSON(JSONEncoder().encode(value)))
+            for payload in [[value: value], [value + value: value + "/" + value]] {
+                let unsorted = try JSON.Encoder().encode(payload)
+                #expect(try unsorted == sortingEncoder.encode(payload))
+                #expect(try JSON(unsorted) == JSON(JSONEncoder().encode(payload)))
+            }
+            for scalar in 0..<0x80 {
+                let single = String(Unicode.Scalar(UInt8(scalar)))
+                #expect(try JSON.Encoder().encode([single]) == sortingEncoder.encode([single]), "\(scalar)")
+                #expect(try JSON.Encoder().encode([single: single]) == sortingEncoder.encode([single: single]), "\(scalar)")
+                #expect(try JSON(JSON.Encoder().encode([single: single])) == .object([single: .string(single)]), "\(scalar)")
+            }
+        }
     }
 
     @Test("Encode Optional")
@@ -286,6 +310,96 @@ struct ValueEncoderTests {
         #expect(try JSONEncoder().encode(SingleValue(value: Int?.none)) == JSON.Encoder().encode(SingleValue(value: Int?.none)))
         let number = try JSON.Encoder().encode(SingleValue(value: JSON.Number(42)))
         #expect(String(decoding: number, as: UTF8.self) == "42")
+    }
+
+    @Test("Encode 128-Bit Integers Through Every Container Method", arguments: 0..<4)
+    @available(macOS 15.0, macCatalyst 18.0, iOS 18.0, watchOS 11.0, tvOS 18.0, visionOS 2.0, *)
+    func encodeConcreteWideIntegers(shape: Int) throws {
+        struct Wide: Encodable {
+            enum CodingKeys: String, CodingKey {
+                case signed, unsigned
+            }
+
+            let shape: Int
+
+            func encode(to encoder: any Encoder) throws {
+                switch shape {
+                case 0:
+                    var container = encoder.singleValueContainer()
+                    try container.encode(Int128.min)
+                case 1:
+                    var container = encoder.singleValueContainer()
+                    try container.encode(UInt128.max)
+                case 2:
+                    var container = encoder.unkeyedContainer()
+                    try container.encode(Int128.min)
+                    try container.encode(UInt128.max)
+                    var nested = container.nestedUnkeyedContainer()
+                    try nested.encode(Int128.max)
+                    try container.encode(Int128.min)
+                    try container.encode(UInt128.max)
+                default:
+                    var container = encoder.container(keyedBy: CodingKeys.self)
+                    try container.encode(Int128.max, forKey: .signed)
+                    try container.encode(UInt128.min, forKey: .unsigned)
+                    try container.encode(Int128.min, forKey: .signed)
+                    try container.encode(UInt128.max, forKey: .unsigned)
+                }
+            }
+        }
+        let value = Wide(shape: shape)
+        let foundationEncoder = JSONEncoder()
+        foundationEncoder.outputFormatting = [.sortedKeys]
+        let jbirdEncoder = JSON.Encoder()
+        jbirdEncoder.outputFormatting = [.sortedKeys]
+        for payload in [[value], [value, value]] {
+            let foundation = try foundationEncoder.encode(payload)
+            #expect(try jbirdEncoder.encode(payload) == foundation)
+            let unsorted = try JSON.Encoder().encode(payload)
+            #expect(try JSON(unsorted) == JSON(foundation))
+            #expect(unsorted.sorted() == foundation.sorted())
+        }
+        let foundation = try foundationEncoder.encode(["foo": value])
+        #expect(try jbirdEncoder.encode(["foo": value]) == foundation)
+        #expect(try JSON(JSON.Encoder().encode(["foo": value])) == JSON(foundation))
+        #expect(try JSON(JSON.Encoder().encode(value)) == JSON(jbirdEncoder.encode(value)))
+    }
+
+    @Test("Encode Single Values Through Every Container Method")
+    func encodeConcreteSingleValues() throws {
+        struct Concrete: Encodable {
+            let write: (inout any SingleValueEncodingContainer) throws -> Void
+
+            func encode(to encoder: any Encoder) throws {
+                var container = encoder.singleValueContainer()
+                try write(&container)
+            }
+        }
+        let values = [
+            Concrete { try $0.encodeNil() },
+            Concrete { try $0.encode(true) },
+            Concrete { try $0.encode("foo/bar") },
+            Concrete { try $0.encode(1.5) },
+            Concrete { try $0.encode(Float(2.5)) },
+            Concrete { try $0.encode(Int(-1)) },
+            Concrete { try $0.encode(Int8(-2)) },
+            Concrete { try $0.encode(Int16(-3)) },
+            Concrete { try $0.encode(Int32(-4)) },
+            Concrete { try $0.encode(Int64(-5)) },
+            Concrete { try $0.encode(UInt(1)) },
+            Concrete { try $0.encode(UInt8(2)) },
+            Concrete { try $0.encode(UInt16(3)) },
+            Concrete { try $0.encode(UInt32(4)) },
+            Concrete { try $0.encode(UInt64(5)) },
+            Concrete { try $0.encode([1, 2, 3]) },
+            Concrete { try $0.encode(KeyedValue(value: "foo")) }
+        ]
+        for value in values {
+            #expect(try JSONEncoder().encode(value) == JSON.Encoder().encode(value))
+            #expect(try JSONEncoder().encode([value, value]) == JSON.Encoder().encode([value, value]))
+            #expect(try JSONEncoder().encode(["foo": value]) == JSON.Encoder().encode(["foo": value]))
+        }
+        #expect(try JSONEncoder().encode(values) == JSON.Encoder().encode(values))
     }
 
     @Test("Encode Single Value Array")

@@ -168,6 +168,49 @@ struct JSONTestSuiteTests {
         )
     }
 
+    @Test("Tape Matches The Parser", arguments: files)
+    func tape(
+        file: String
+    ) throws {
+        let data = try Data(contentsOf: Self.directory.appendingPathComponent(file))
+        DeserializationTests.expectTapeParity(data)
+    }
+
+    @Test("Tape Matches The Parser On Mutated Files", arguments: files)
+    func mutatedTape(
+        file: String
+    ) throws {
+        let original = try Data(contentsOf: Self.directory.appendingPathComponent(file))
+        guard !original.isEmpty,
+              original.count < 4096 else {
+            return
+        }
+        var generator = DeserializationTests.SplitMix(seed: original.reduce(UInt64(original.count)) { ($0 ^ UInt64($1)) &* 0x100_0000_01B3 })
+        let alphabet = Array("[]{}:,\"\\ \n\t0123456789.-+eE/bx\u{7F}".utf8) + Array("true false null".utf8) + [0x00, 0x1F, 0x80, 0xBF, 0xC2, 0xE0, 0xED, 0xF0, 0xF4, 0xFF]
+        for _ in 0..<200 {
+            var bytes = [UInt8](original)
+            for _ in 0..<Int(generator.next() % 3 + 1) {
+                let position = bytes.isEmpty ? 0 : Int(generator.next() % UInt64(bytes.count))
+                let replacement = alphabet[Int(generator.next() % UInt64(alphabet.count))]
+                switch generator.next() % 4 {
+                case 0:
+                    if !bytes.isEmpty {
+                        bytes[position] = replacement
+                    }
+                case 1:
+                    bytes.insert(replacement, at: position)
+                case 2:
+                    if !bytes.isEmpty {
+                        bytes.remove(at: position)
+                    }
+                default:
+                    bytes.removeLast(min(bytes.count, Int(generator.next() % 4)))
+                }
+            }
+            DeserializationTests.expectTapeParity(Data(bytes))
+        }
+    }
+
     private static let directory: URL = {
         #if os(WASI)
             // `Bundle.main` traps on WASI, so the files are read from the checkout, which `swift test` maps into the sandbox.

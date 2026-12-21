@@ -208,6 +208,9 @@ struct ArrayEncoderTests {
         jbirdEncoder.outputFormatting = [.sortedKeys]
         let jbird = try jbirdEncoder.encode(value)
         #expect(foundation == jbird)
+        let unsorted = try JSON.Encoder().encode(value)
+        #expect(try JSON(unsorted) == JSON(foundation))
+        #expect(unsorted.sorted() == foundation.sorted())
     }
 
     @Test("Repeated unkeyed container request merges like Foundation")
@@ -224,6 +227,146 @@ struct ArrayEncoderTests {
         let data = try JSON.Encoder().encode(value)
         let decoded = try JSON.Decoder().decode(PrefixedNumbers.self, from: data)
         #expect(decoded == value)
+    }
+
+    @Test("Unkeyed Scalars Around Nested Containers", arguments: [false, true])
+    func encodeUnkeyedScalarsAroundNestedContainers(nestsFirst: Bool) throws {
+        struct Mixed: Encodable {
+            enum CodingKeys: String, CodingKey {
+                case nested
+            }
+
+            let nestsFirst: Bool
+
+            func encode(to encoder: any Encoder) throws {
+                var container = encoder.unkeyedContainer()
+                if nestsFirst {
+                    try nest(&container)
+                }
+                try container.encodeNil()
+                try container.encode(true)
+                try container.encode("foo")
+                try container.encode(1.5)
+                try container.encode(Float(2.5))
+                try container.encode(Int(-1))
+                try container.encode(Int8(-2))
+                try container.encode(Int16(-3))
+                try container.encode(Int32(-4))
+                try container.encode(Int64(-5))
+                try container.encode(UInt(1))
+                try container.encode(UInt8(2))
+                try container.encode(UInt16(3))
+                try container.encode(UInt32(4))
+                try container.encode(UInt64(5))
+                try container.encode([1, 2, 3])
+                try container.encode(KeyedValue(value: "bar"))
+                try container.encode(container.count)
+                if !nestsFirst {
+                    try nest(&container)
+                }
+            }
+
+            func nest(_ container: inout any UnkeyedEncodingContainer) throws {
+                do {
+                    var nested = container.nestedContainer(keyedBy: CodingKeys.self)
+                    try nested.encode("baz", forKey: .nested)
+                }
+                do {
+                    var list = container.nestedUnkeyedContainer()
+                    try list.encode(1)
+                    try list.encode(list.count)
+                }
+                try "quux".encode(to: container.superEncoder())
+                try container.encode(container.count)
+            }
+        }
+        let value = Mixed(nestsFirst: nestsFirst)
+        #expect(try JSONEncoder().encode(value) == JSON.Encoder().encode(value))
+        #expect(try JSONEncoder().encode([value, Mixed(nestsFirst: !nestsFirst)]) == JSON.Encoder().encode([value, Mixed(nestsFirst: !nestsFirst)]))
+        #expect(try JSONEncoder().encode(["foo": value]) == JSON.Encoder().encode(["foo": value]))
+    }
+
+    @Test("Unkeyed Failure Leaves No Partial Value")
+    func encodeUnkeyedFailureLeavesNoPartialValue() throws {
+        struct Failing: Encodable {
+            func encode(to encoder: any Encoder) throws {
+                var container = encoder.unkeyedContainer()
+                try container.encode("partial")
+                try container.encode([1.5, .nan])
+            }
+        }
+        struct Recovering: Encodable {
+            func encode(to encoder: any Encoder) throws {
+                var container = encoder.unkeyedContainer()
+                try container.encode(1)
+                try? container.encode(Failing())
+                try? container.encode(Double.nan)
+                try? container.encode([Double.infinity])
+                try? container.encode([[Failing()]])
+                try container.encode(container.count)
+                try container.encode("after")
+            }
+        }
+        let value = Recovering()
+        #expect(try JSONEncoder().encode(value) == JSON.Encoder().encode(value))
+        #expect(try JSONEncoder().encode([value, value]) == JSON.Encoder().encode([value, value]))
+        #expect(try JSONEncoder().encode(["foo": value]) == JSON.Encoder().encode(["foo": value]))
+        #expect(try String(decoding: JSON.Encoder().encode(value), as: UTF8.self) == #"[1,1,"after"]"#)
+    }
+
+    @Test("Unkeyed Coding Path")
+    func encodeUnkeyedCodingPath() throws {
+        struct Probe: Encodable {
+            func encode(to encoder: any Encoder) throws {
+                var container = encoder.unkeyedContainer()
+                try container.encode(container.codingPath.map { $0.intValue.map(String.init) ?? $0.stringValue })
+                try container.encode(encoder.codingPath.map { $0.intValue.map(String.init) ?? $0.stringValue })
+                var nested = container.nestedUnkeyedContainer()
+                try nested.encode(nested.codingPath.map { $0.intValue.map(String.init) ?? $0.stringValue })
+            }
+        }
+        #expect(try JSONEncoder().encode(Probe()) == JSON.Encoder().encode(Probe()))
+        #expect(try JSONEncoder().encode([Probe(), Probe()]) == JSON.Encoder().encode([Probe(), Probe()]))
+        #expect(try JSONEncoder().encode(["foo": Probe()]) == JSON.Encoder().encode(["foo": Probe()]))
+        #expect(try JSONEncoder().encode([[Probe()]]) == JSON.Encoder().encode([[Probe()]]))
+    }
+
+    @Test("Unkeyed Container Used While A Nested Value Encodes", arguments: 0..<2)
+    func encodeUnkeyedContainerUsedDuringNestedValue(mode: Int) throws {
+        final class Box {
+            var container: (any UnkeyedEncodingContainer)?
+        }
+        struct Child: Encodable {
+            let box: Box
+            let mode: Int
+
+            func encode(to encoder: any Encoder) throws {
+                var own = encoder.singleValueContainer()
+                try own.encode("child")
+                if mode == 0 {
+                    try box.container?.encode("sibling")
+                } else {
+                    var nested = box.container?.nestedUnkeyedContainer()
+                    try nested?.encode(1)
+                }
+            }
+        }
+        struct Parent: Encodable {
+            let mode: Int
+
+            func encode(to encoder: any Encoder) throws {
+                var container = encoder.unkeyedContainer()
+                let box = Box()
+                box.container = container
+                try container.encode(1)
+                try container.encode(Child(box: box, mode: mode))
+                try container.encode(2)
+            }
+        }
+        let value = Parent(mode: mode)
+        #expect(try JSONEncoder().encode(value) == JSON.Encoder().encode(value))
+        #expect(try JSONEncoder().encode([value, value]) == JSON.Encoder().encode([value, value]))
+        #expect(try JSONEncoder().encode(["foo": value]) == JSON.Encoder().encode(["foo": value]))
     }
 
     @Suite("Encode Standard Library Arrays")

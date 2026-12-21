@@ -658,6 +658,20 @@ struct ArrayDecoderTests {
             #expect(array.map(String.init(describing:)) == container.map(String.init(describing:)), sourceLocation: sourceLocation)
         }
 
+        static func nestedMismatchPath<Element>(
+            decoding type: Element.Type,
+            from payload: String
+        ) -> [Int?]? where Element: Codable & Equatable {
+            do {
+                _ = try JSON.Decoder().decode([[Element]].self, from: Data(payload.utf8))
+                return nil
+            } catch let DecodingError.typeMismatch(_, context) {
+                return context.codingPath.map(\.intValue)
+            } catch {
+                return nil
+            }
+        }
+
         @Test("Decode Strings")
         func decodeStrings() throws {
             try DecodeStandardLibraryArrays.expectParity(["foo", "", "bar\n\"baz\"", "🐦"])
@@ -720,6 +734,39 @@ struct ArrayDecoderTests {
             let foundation = try JSONDecoder().decode([[[Double]]].self, from: data)
             let jbird = try JSON.Decoder().decode([[[Double]]].self, from: data)
             #expect(foundation == jbird)
+
+            struct Leaf: Codable, Equatable {
+                let name: String
+                let count: Int
+            }
+            typealias Tower = [[[[[[[[[[[[Leaf]]]]]]]]]]]]
+            let leaves = [Leaf(name: "one", count: 1), Leaf(name: "two", count: 2)]
+            let tower: Tower = [[[[[[[[[[[leaves, [], leaves], [leaves]]]]]]]]]]]
+            let towerData = try JSONEncoder().encode(tower)
+            let foundationTower = try JSONDecoder().decode(Tower.self, from: towerData)
+            let jbirdTower = try JSON.Decoder().decode(Tower.self, from: towerData)
+            #expect(foundationTower == jbirdTower)
+            #expect(jbirdTower == tower)
+
+            let open = String(repeating: "[", count: 12)
+            let close = String(repeating: "]", count: 12)
+            let broken = Data((open + #"{"name":"one","count":1},{"name":"two","count":"2"}"# + close).utf8)
+            var paths: [[Int?]] = []
+            do {
+                _ = try JSONDecoder().decode(Tower.self, from: broken)
+                Issue.record("A string decoded as a deeply nested Int")
+            } catch let DecodingError.typeMismatch(_, context) {
+                paths.append(context.codingPath.map(\.intValue))
+            }
+            do {
+                _ = try JSON.Decoder().decode(Tower.self, from: broken)
+                Issue.record("A string decoded as a deeply nested Int")
+            } catch let DecodingError.typeMismatch(_, context) {
+                paths.append(context.codingPath.map(\.intValue))
+            }
+            #expect(paths.count == 2)
+            #expect(paths.first == paths.last)
+            #expect(paths.last == Array(repeating: 0, count: 11) + [1, nil])
         }
 
         @Test("Decode Mismatched Elements")
@@ -765,6 +812,19 @@ struct ArrayDecoderTests {
             } catch let DecodingError.typeMismatch(_, context) {
                 #expect(context.codingPath.map(\.intValue) == [1, 1])
             }
+            #expect(DecodeStandardLibraryArrays.nestedMismatchPath(decoding: String.self, from: #"[["one"], ["two", 3]]"#) == [1, 1])
+            #expect(DecodeStandardLibraryArrays.nestedMismatchPath(decoding: Bool.self, from: "[[true], [false, 1]]") == [1, 1])
+            #expect(DecodeStandardLibraryArrays.nestedMismatchPath(decoding: Double.self, from: "[[1.5], [2.5, true]]") == [1, 1])
+            #expect(DecodeStandardLibraryArrays.nestedMismatchPath(decoding: Float.self, from: "[[1.5], [2.5, true]]") == [1, 1])
+            #expect(DecodeStandardLibraryArrays.nestedMismatchPath(decoding: Int8.self, from: #"[[1], [2, "three"]]"#) == [1, 1])
+            #expect(DecodeStandardLibraryArrays.nestedMismatchPath(decoding: Int16.self, from: #"[[1], [2, "three"]]"#) == [1, 1])
+            #expect(DecodeStandardLibraryArrays.nestedMismatchPath(decoding: Int32.self, from: #"[[1], [2, "three"]]"#) == [1, 1])
+            #expect(DecodeStandardLibraryArrays.nestedMismatchPath(decoding: Int64.self, from: #"[[1], [2, "three"]]"#) == [1, 1])
+            #expect(DecodeStandardLibraryArrays.nestedMismatchPath(decoding: UInt.self, from: #"[[1], [2, "three"]]"#) == [1, 1])
+            #expect(DecodeStandardLibraryArrays.nestedMismatchPath(decoding: UInt8.self, from: #"[[1], [2, "three"]]"#) == [1, 1])
+            #expect(DecodeStandardLibraryArrays.nestedMismatchPath(decoding: UInt16.self, from: #"[[1], [2, "three"]]"#) == [1, 1])
+            #expect(DecodeStandardLibraryArrays.nestedMismatchPath(decoding: UInt32.self, from: #"[[1], [2, "three"]]"#) == [1, 1])
+            #expect(DecodeStandardLibraryArrays.nestedMismatchPath(decoding: UInt64.self, from: #"[[1], [2, "three"]]"#) == [1, 1])
         }
 
     }

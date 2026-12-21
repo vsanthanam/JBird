@@ -147,6 +147,22 @@ extension JSON {
         }
     #endif
 
+    package static func serialize(
+        _ json: JSON,
+        into bytes: inout [UInt8],
+        depth: Int,
+        limit: Int,
+        options: SerializationOptions
+    ) throws {
+        try Serialization.serializeValue(
+            json: json,
+            into: &bytes,
+            depth: depth,
+            limit: limit,
+            options: options
+        )
+    }
+
     // MARK: - Private
 
     private enum Serialization {
@@ -187,7 +203,7 @@ extension JSON {
             return Data(bytes)
         }
 
-        private static func serializeValue(
+        static func serializeValue(
             json: JSON,
             into bytes: inout [UInt8],
             depth: Int,

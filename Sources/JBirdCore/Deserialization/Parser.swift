@@ -46,7 +46,13 @@ extension JSON {
             omitNullValues = options.contains(.omitNullValues)
             omitNullObjectValues = omitNullValues || options.contains(.omitNullKeys)
 
-            valueCapacity = .initialValueCapacity
+            valueCapacity = min(
+                max(
+                    count / .estimatedBytesPerValue,
+                    .initialValueCapacity
+                ),
+                .largestInitialValueCapacity
+            )
             values = .allocate(capacity: valueCapacity)
             keyIDCapacity = .initialKeyIDCapacity
             keyIDs = .allocate(capacity: keyIDCapacity)
@@ -131,7 +137,7 @@ extension JSON {
                     pushNull()
                 case .minus,
                      UInt8.digitZero...UInt8.digitNine:
-                    try parseNumber()
+                    try parseNumbers(repeats: frameCount > 0 && frames[frameCount - 1].keyStart < 0)
                 default:
                     throw DeserializationError.invalidCharacter
                 }
@@ -190,17 +196,50 @@ extension JSON {
 
             init(
                 ids: [UInt32],
-                template: Object,
-                indices: [Object.Index]
+                template: [String: Int]
             ) {
                 self.ids = ids
                 self.template = template
-                self.indices = indices
             }
 
             let ids: [UInt32]
-            let template: Object
-            let indices: [Object.Index]
+            let template: [String: Int]
+
+        }
+
+        private struct Members: Sequence, IteratorProtocol {
+
+            init(
+                keys: UnsafePointer<String>,
+                ids: UnsafePointer<UInt32>,
+                values: UnsafeMutablePointer<JSON>,
+                count: Int
+            ) {
+                self.keys = keys
+                self.ids = ids
+                self.values = values
+                self.count = count
+            }
+
+            var underestimatedCount: Int {
+                count &- index
+            }
+
+            @inline(__always)
+            mutating func next() -> (String, JSON)? {
+                guard index < count else {
+                    return nil
+                }
+                let member = (keys[Int(ids[index])], (values + index).move())
+                index &+= 1
+                return member
+            }
+
+            private let keys: UnsafePointer<String>
+            private let ids: UnsafePointer<UInt32>
+            private let values: UnsafeMutablePointer<JSON>
+            private let count: Int
+            private var index = 0
 
         }
 
@@ -376,45 +415,10 @@ extension JSON {
                   is_whitespace(cursor.pointee) else {
                 return
             }
-            cursor = skipLongWhitespace(cursor + 1)
-        }
-
-        @inline(never)
-        private func skipLongWhitespace(
-            _ from: UnsafePointer<UInt8>
-        ) -> UnsafePointer<UInt8> {
-            var position = from
-            let zero = SIMD16<UInt8>(repeating: 0)
-            let full = SIMD16<UInt8>(repeating: 0xFF)
-            let space = SIMD16<UInt8>(repeating: .space)
-            let newline = SIMD16<UInt8>(repeating: .newline)
-            let carriageReturn = SIMD16<UInt8>(repeating: .carriageReturn)
-            let tab = SIMD16<UInt8>(repeating: .tab)
-            while end - position >= 16 {
-                let chunk = UnsafeRawPointer(position).loadUnaligned(as: SIMD16<UInt8>.self)
-                let whitespace = (chunk .== space) .| (chunk .== newline) .| (chunk .== carriageReturn) .| (chunk .== tab)
-                let lanes = unsafeBitCast(
-                    full.replacing(
-                        with: zero,
-                        where: whitespace
-                    ),
-                    to: SIMD2<UInt64>.self
-                )
-                let low = UInt64(littleEndian: lanes[0])
-                if low != 0 {
-                    return position + (low.trailingZeroBitCount >> 3)
-                }
-                let high = UInt64(littleEndian: lanes[1])
-                if high != 0 {
-                    return position + 8 + (high.trailingZeroBitCount >> 3)
-                }
-                position += 16
-            }
-            while position < end,
-                  is_whitespace(position.pointee) {
-                position += 1
-            }
-            return position
+            cursor = skip_long_whitespace(
+                cursor + 1,
+                end
+            )
         }
 
         @inline(__always)
@@ -440,56 +444,11 @@ extension JSON {
                 }
                 seen |= word
                 position += 8
-                return scanLongPlain(
+                return scan_long_plain(
                     position,
+                    end,
                     &seen
                 )
-            }
-            while position < end {
-                let byte = position.pointee
-                if byte == .quote || byte == .backslash || byte < .space {
-                    return position
-                }
-                seen |= UInt64(byte)
-                position += 1
-            }
-            return position
-        }
-
-        @inline(never)
-        private func scanLongPlain(
-            _ from: UnsafePointer<UInt8>,
-            _ seen: inout UInt64
-        ) -> UnsafePointer<UInt8> {
-            var position = from
-            var seenChunks = SIMD16<UInt8>(repeating: 0)
-            let quote = SIMD16<UInt8>(repeating: .quote)
-            let backslash = SIMD16<UInt8>(repeating: .backslash)
-            let space = SIMD16<UInt8>(repeating: .space)
-            while end - position >= 16 {
-                let chunk = UnsafeRawPointer(position).loadUnaligned(as: SIMD16<UInt8>.self)
-                let stops = (chunk .== quote) .| (chunk .== backslash) .| (chunk .< space)
-                if any(stops) {
-                    break
-                }
-                seenChunks |= chunk
-                position += 16
-            }
-            let seenLanes = unsafeBitCast(
-                seenChunks,
-                to: SIMD2<UInt64>.self
-            )
-            seen |= seenLanes[0] | seenLanes[1]
-            while end - position >= 8 {
-                let word = UInt64(littleEndian: UnsafeRawPointer(position).loadUnaligned(as: UInt64.self))
-                let stops = stops(in: word)
-                if stops != 0 {
-                    let offset = stops.trailingZeroBitCount >> 3
-                    seen |= word & ((1 << UInt64(offset &* 8)) &- 1)
-                    return position + offset
-                }
-                seen |= word
-                position += 8
             }
             while position < end {
                 let byte = position.pointee
@@ -715,7 +674,11 @@ extension JSON {
                     throw DeserializationError.invalidEscape
                 }
                 run = position
-                position = scanLongPlain(position, &seen)
+                position = scan_long_plain(
+                    position,
+                    end,
+                    &seen
+                )
             }
         }
 
@@ -848,13 +811,34 @@ extension JSON {
             let count = valueCount - first
             let source = values + first
             var array: [JSON]
-            if count <= .appendedArrayLimit {
+            switch count {
+            case 1:
+                array = [source.move()]
+            case 2:
+                array = [
+                    source.move(),
+                    (source + 1).move()
+                ]
+            case 3:
+                array = [
+                    source.move(),
+                    (source + 1).move(),
+                    (source + 2).move()
+                ]
+            case 4:
+                array = [
+                    source.move(),
+                    (source + 1).move(),
+                    (source + 2).move(),
+                    (source + 3).move()
+                ]
+            case ...Int.appendedArrayLimit:
                 array = []
                 array.reserveCapacity(count)
                 for index in 0..<count {
                     array.append((source + index).move())
                 }
-            } else {
+            default:
                 array = [JSON](unsafeUninitializedCapacity: count) { buffer, initialized in
                     buffer.baseAddress.unsafelyUnwrapped.moveInitialize(from: source, count: count)
                     initialized = count
@@ -890,39 +874,46 @@ extension JSON {
                     signature = (signature ^ UInt64(ids[index])) &* .signaturePrime
                 }
                 if let shape = shape(matching: signature, ids, count) {
-                    var object = shape.template
-                    shape.indices.withUnsafeBufferPointer { indices in
-                        fill_values(
-                            &object.values,
-                            indices,
-                            source,
-                            count
-                        )
-                    }
-                    push(.object(object))
+                    push(.object(shape.template.mapValues { (source + $0).move() }))
                     return
                 }
             }
 
-            var object = Object(minimumCapacity: count)
+            var kept = count
             if omitNullObjectValues {
+                kept = 0
                 for index in 0..<count {
-                    let value = (source + index).move()
-                    if value.isNull {
+                    if (source + index).pointee.isNull {
                         continue
                     }
-                    object[keys[Int(ids[index])]] = value
+                    if kept != index {
+                        (source + kept).moveInitialize(
+                            from: source + index,
+                            count: 1
+                        )
+                        ids[kept] = ids[index]
+                    }
+                    kept &+= 1
                 }
-            } else {
-                for index in 0..<count {
-                    object[keys[Int(ids[index])]] = (source + index).move()
+            }
+
+            let object = keys.withUnsafeBufferPointer { keys in
+                Object(
+                    Members(
+                        keys: keys.baseAddress.unsafelyUnwrapped,
+                        ids: ids,
+                        values: source,
+                        count: kept
+                    )
+                ) { _, value in
+                    value
                 }
             }
 
             if canUseShape,
                object.count == count,
                shapeCount < .maxShapes {
-                cacheShape(signature, ids, count, object)
+                cacheShape(signature, ids, count)
             }
             push(.object(object))
         }
@@ -1003,17 +994,11 @@ extension JSON {
         private mutating func cacheShape(
             _ signature: UInt64,
             _ ids: UnsafeMutablePointer<UInt32>,
-            _ count: Int,
-            _ object: Object
+            _ count: Int
         ) {
-            var template = object
-            for index in template.indices {
-                template.values[index] = .null
-            }
-            var indices = [Object.Index]()
-            indices.reserveCapacity(count)
+            var template = [String: Int]()
             for index in 0..<count {
-                indices.append(template.index(forKey: keys[Int(ids[index])]).unsafelyUnwrapped)
+                template[keys[Int(ids[index])]] = index
             }
             let shape = Shape(
                 ids: [UInt32](
@@ -1022,8 +1007,7 @@ extension JSON {
                         count: count
                     )
                 ),
-                template: template,
-                indices: indices
+                template: template
             )
             if shapes.isEmpty {
                 shapes = ContiguousArray(
@@ -1041,6 +1025,238 @@ extension JSON {
         }
 
         @inline(__always)
+        private mutating func parseNumbers(
+            repeats: Bool
+        ) throws {
+            let end = end
+            let skipsWhitespace = !requireMinified
+            var position = cursor
+            var allowsRun = true
+
+            while true {
+                var isPending = true
+                if end - position >= .numberWindow {
+                    let limit = end - .numberWindow
+                    var slot = values + valueCount
+                    let slotEnd = values + valueCapacity
+                    while position <= limit,
+                          slot < slotEnd {
+                        var current = position
+                        var isNegative = false
+                        if current.pointee == .minus {
+                            isNegative = true
+                            current += 1
+                            guard current.pointee &- .digitZero <= 9 else {
+                                break
+                            }
+                        }
+                        let integer = current
+                        let first = UInt64(littleEndian: UnsafeRawPointer(current).loadUnaligned(as: UInt64.self)) ^ .zeros
+                        let outside = first & .highNibbles
+                        var mantissa: UInt64
+                        if outside != 0 {
+                            let count = outside.trailingZeroBitCount &>> 3
+                            let run = (first &<< 1) &<< UInt64(truncatingIfNeeded: 63 &- (count &<< 3))
+                            guard count != 0,
+                                  (run &+ .sixes) & .carries == 0 else {
+                                break
+                            }
+                            mantissa = eight_digits(run)
+                            current += count
+                        } else {
+                            guard (first &+ .sixes) & .carries == 0 else {
+                                break
+                            }
+                            mantissa = eight_digits(first)
+                            current += 8
+                            guard scan_digits(
+                                &current,
+                                &mantissa
+                            ) else {
+                                break
+                            }
+                        }
+                        var digitCount = current - integer
+                        if first & 0xFF == 0 {
+                            guard digitCount == 1 else {
+                                break
+                            }
+                            digitCount = 0
+                        }
+                        var terminator = current.pointee
+                        var exponent = 0
+                        var isInteger = true
+                        if terminator == .decimalPoint {
+                            let fraction = current + 1
+                            current = fraction
+                            guard scan_digits(
+                                &current,
+                                &mantissa
+                            ) else {
+                                break
+                            }
+                            exponent = fraction - current
+                            guard exponent != 0 else {
+                                break
+                            }
+                            digitCount &-= exponent
+                            terminator = current.pointee
+                            isInteger = false
+                        }
+                        guard digitCount <= .exactDigitLimit else {
+                            break
+                        }
+                        if terminator | .lowercaseBit == .lowercaseE {
+                            var scale = current + 1
+                            var byte = scale.pointee
+                            var isReciprocal = false
+                            if byte == .minus {
+                                isReciprocal = true
+                                scale += 1
+                                byte = scale.pointee
+                            } else if byte == .plus {
+                                scale += 1
+                                byte = scale.pointee
+                            }
+                            var digit = byte &- .digitZero
+                            guard digit <= 9 else {
+                                break
+                            }
+                            var explicitExponent = Int(digit)
+                            scale += 1
+                            digit = scale.pointee &- .digitZero
+                            if digit <= 9 {
+                                explicitExponent = explicitExponent &* 10 &+ Int(digit)
+                                scale += 1
+                                digit = scale.pointee &- .digitZero
+                                if digit <= 9 {
+                                    explicitExponent = explicitExponent &* 10 &+ Int(digit)
+                                    scale += 1
+                                    guard scale.pointee &- .digitZero > 9 else {
+                                        break
+                                    }
+                                }
+                            }
+                            exponent &+= isReciprocal ? 0 &- explicitExponent : explicitExponent
+                            current = scale
+                            terminator = current.pointee
+                            isInteger = false
+                        }
+                        if !isInteger {
+                            slot.initialize(to: .number(Number(.decimal(significand: mantissa, exponent: Int32(truncatingIfNeeded: exponent), isNegative: isNegative))))
+                        } else if !isNegative {
+                            slot.initialize(to: .number(Number(mantissa <= Int64.max.magnitude ? .int(Int64(truncatingIfNeeded: mantissa)) : .uint(mantissa))))
+                        } else {
+                            guard mantissa != 0,
+                                  mantissa <= Int64.min.magnitude else {
+                                break
+                            }
+                            slot.initialize(to: .number(Number(.int(Int64(truncatingIfNeeded: 0 &- mantissa)))))
+                        }
+                        slot += 1
+                        position = current
+                        isPending = false
+                        guard repeats,
+                              terminator == .comma else {
+                            break
+                        }
+                        var next = current + 1
+                        var byte = next.pointee
+                        if skipsWhitespace,
+                           is_whitespace(byte) {
+                            next += 1
+                            byte = next.pointee
+                        }
+                        guard byte &- .digitZero <= 9 || byte == .minus else {
+                            break
+                        }
+                        position = next
+                        isPending = true
+                        guard allowsRun else {
+                            continue
+                        }
+                        allowsRun = false
+                        guard isInteger,
+                              !isNegative,
+                              digitCount <= 8,
+                              byte != .minus,
+                              next - current == 1 else {
+                            continue
+                        }
+                        var start = next
+                        var word = next
+                        run: while word <= limit {
+                            let lanes = UInt64(littleEndian: UnsafeRawPointer(word).loadUnaligned(as: UInt64.self)) ^ .zeros
+                            var breaks = (((lanes & .lowBits) &+ .digitCeilings) | lanes) & .highBits
+                            while breaks != 0 {
+                                let shift = breaks.trailingZeroBitCount & 56
+                                let stop = word + (shift &>> 3)
+                                let count = stop - start
+                                let digits = UInt64(littleEndian: UnsafeRawPointer(start).loadUnaligned(as: UInt64.self)) ^ .zeros
+                                guard UInt(bitPattern: count &- 1) < 8,
+                                      (lanes &>> UInt64(truncatingIfNeeded: shift)) & 0xFF == .commaLane,
+                                      digits & 0xFF != 0 || count == 1,
+                                      slot < slotEnd else {
+                                    break run
+                                }
+                                slot.initialize(to: .number(Number(.int(Int64(truncatingIfNeeded: eight_digits(digits &<< UInt64(truncatingIfNeeded: 64 &- (count &<< 3))))))))
+                                slot += 1
+                                start = stop + 1
+                                breaks &= breaks &- 1
+                            }
+                            guard start >= word else {
+                                break
+                            }
+                            word += 8
+                        }
+                        let pending = start.pointee
+                        guard pending &- .digitZero <= 9 || pending == .minus else {
+                            position = start - 1
+                            isPending = false
+                            break
+                        }
+                        position = start
+                    }
+                    valueCount = slot - values
+                }
+
+                if isPending {
+                    cursor = position
+                    try parseNumber()
+                    position = cursor
+                }
+
+                guard repeats else {
+                    break
+                }
+                var next = position
+                if skipsWhitespace {
+                    next = skip_whitespace(
+                        next,
+                        end
+                    )
+                }
+                guard next < end,
+                      next.pointee == .comma else {
+                    break
+                }
+                next += 1
+                if skipsWhitespace {
+                    next = skip_whitespace(
+                        next,
+                        end
+                    )
+                }
+                guard next < end,
+                      next.pointee &- .digitZero <= 9 || next.pointee == .minus else {
+                    break
+                }
+                position = next
+            }
+            cursor = position
+        }
+
+        @inline(never)
         private mutating func parseNumber() throws {
             let start = cursor
             var position = cursor
@@ -1173,6 +1389,10 @@ extension Int {
     fileprivate static let shapeSlots = 512
     fileprivate static let appendedArrayLimit = 32
     fileprivate static let initialValueCapacity = 64
+    fileprivate static let largestInitialValueCapacity = 16384
+    fileprivate static let estimatedBytesPerValue = 4
+    fileprivate static let numberWindow = 64
+    fileprivate static let digitWindow = 24
     fileprivate static let initialKeyIDCapacity = 64
     fileprivate static let initialFrameCapacity = 32
     fileprivate static let initialSlotCapacity = 64
@@ -1227,6 +1447,14 @@ extension UInt64 {
 
     fileprivate static let ones: UInt64 = 0x0101_0101_0101_0101
     fileprivate static let highBits: UInt64 = 0x8080_8080_8080_8080
+    fileprivate static let lowBits: UInt64 = 0x7F7F_7F7F_7F7F_7F7F
+    fileprivate static let spaces: UInt64 = 0x2020_2020_2020_2020
+    fileprivate static let zeros: UInt64 = 0x3030_3030_3030_3030
+    fileprivate static let highNibbles: UInt64 = 0xF0F0_F0F0_F0F0_F0F0
+    fileprivate static let sixes: UInt64 = 0x0606_0606_0606_0606
+    fileprivate static let carries: UInt64 = 0x1010_1010_1010_1010
+    fileprivate static let digitCeilings: UInt64 = 0x7676_7676_7676_7676
+    fileprivate static let commaLane: UInt64 = 0x1C
     fileprivate static let whitespaceMask: UInt64 = 0x1_0000_2600
     fileprivate static let hashSeed: UInt64 = 0x9E37_79B9_7F4A_7C15
     fileprivate static let hashMultiplier: UInt64 = 0xFF51_AFD7_ED55_8CCD
@@ -1248,10 +1476,240 @@ private func stops(
 
 @available(macOS 14.0, macCatalyst 17.0, iOS 17.0, watchOS 10.0, tvOS 17.0, visionOS 2.0, *)
 @inline(__always)
+private func eight_digits(
+    _ digits: UInt64
+) -> UInt64 {
+    let pairs = (digits &* 10) &+ (digits &>> 8)
+    return (((pairs & 0x0000_00FF_0000_00FF) &* 0x000F_4240_0000_0064) &+ (((pairs &>> 16) & 0x0000_00FF_0000_00FF) &* 0x0000_2710_0000_0001)) &>> 32
+}
+
+@available(macOS 14.0, macCatalyst 17.0, iOS 17.0, watchOS 10.0, tvOS 17.0, visionOS 2.0, *)
+@inline(__always)
+private func scan_digits(
+    _ position: inout UnsafePointer<UInt8>,
+    _ mantissa: inout UInt64
+) -> Bool {
+    let limit = position + .digitWindow
+    while position < limit {
+        let lanes = UInt64(littleEndian: UnsafeRawPointer(position).loadUnaligned(as: UInt64.self)) ^ .zeros
+        let outside = lanes & .highNibbles
+        if outside == 0 {
+            guard (lanes &+ .sixes) & .carries == 0 else {
+                return false
+            }
+            mantissa = mantissa &* 100_000_000 &+ eight_digits(lanes)
+            position += 8
+            continue
+        }
+        let count = outside.trailingZeroBitCount &>> 3
+        let run = (lanes &<< 1) &<< UInt64(truncatingIfNeeded: 63 &- (count &<< 3))
+        guard (run &+ .sixes) & .carries == 0 else {
+            return false
+        }
+        mantissa = mantissa &* ParserTables.integerPowersOfTen[count] &+ eight_digits(run)
+        position += count
+        return true
+    }
+    return false
+}
+
+@available(macOS 14.0, macCatalyst 17.0, iOS 17.0, watchOS 10.0, tvOS 17.0, visionOS 2.0, *)
+@inline(__always)
 private func is_whitespace(
     _ byte: UInt8
 ) -> Bool {
     byte <= .space && (UInt64.whitespaceMask >> UInt64(byte)) & 1 != 0
+}
+
+@available(macOS 14.0, macCatalyst 17.0, iOS 17.0, watchOS 10.0, tvOS 17.0, visionOS 2.0, *)
+@inline(__always)
+private func skip_whitespace(
+    _ position: UnsafePointer<UInt8>,
+    _ end: UnsafePointer<UInt8>
+) -> UnsafePointer<UInt8> {
+    guard position < end,
+          is_whitespace(position.pointee) else {
+        return position
+    }
+    let next = position + 1
+    guard next < end,
+          is_whitespace(next.pointee) else {
+        return next
+    }
+    return skip_long_whitespace(
+        next + 1,
+        end
+    )
+}
+
+@available(macOS 14.0, macCatalyst 17.0, iOS 17.0, watchOS 10.0, tvOS 17.0, visionOS 2.0, *)
+@inline(never)
+private func skip_long_whitespace(
+    _ from: UnsafePointer<UInt8>,
+    _ end: UnsafePointer<UInt8>
+) -> UnsafePointer<UInt8> {
+    var position = from
+    if end - position >= 8 {
+        let difference = UInt64(littleEndian: UnsafeRawPointer(position).loadUnaligned(as: UInt64.self)) ^ .spaces
+        let stops = (((difference & .lowBits) &+ .lowBits) | difference) & .highBits
+        if stops != 0 {
+            position += stops.trailingZeroBitCount >> 3
+            if !is_whitespace(position.pointee) {
+                return position
+            }
+        } else {
+            position = skip_spaces(
+                position + 8,
+                end
+            )
+            if position < end,
+               !is_whitespace(position.pointee) {
+                return position
+            }
+        }
+    }
+    return skip_mixed_whitespace(
+        position,
+        end
+    )
+}
+
+@available(macOS 14.0, macCatalyst 17.0, iOS 17.0, watchOS 10.0, tvOS 17.0, visionOS 2.0, *)
+@inline(never)
+private func skip_spaces(
+    _ from: UnsafePointer<UInt8>,
+    _ end: UnsafePointer<UInt8>
+) -> UnsafePointer<UInt8> {
+    var position = from
+    let space = SIMD16<UInt8>(repeating: .space)
+    while end - position >= 64 {
+        let source = UnsafeRawPointer(position)
+        let first = source.loadUnaligned(as: SIMD16<UInt8>.self) ^ space
+        let second = source.loadUnaligned(
+            fromByteOffset: 16,
+            as: SIMD16<UInt8>.self
+        ) ^ space
+        let third = source.loadUnaligned(
+            fromByteOffset: 32,
+            as: SIMD16<UInt8>.self
+        ) ^ space
+        let fourth = source.loadUnaligned(
+            fromByteOffset: 48,
+            as: SIMD16<UInt8>.self
+        ) ^ space
+        let lanes = unsafeBitCast(
+            first | second | third | fourth,
+            to: SIMD2<UInt64>.self
+        )
+        if lanes[0] | lanes[1] != 0 {
+            break
+        }
+        position += 64
+    }
+    while end - position >= 16 {
+        let lanes = unsafeBitCast(
+            UnsafeRawPointer(position).loadUnaligned(as: SIMD16<UInt8>.self) ^ space,
+            to: SIMD2<UInt64>.self
+        )
+        let low = UInt64(littleEndian: lanes[0])
+        if low != 0 {
+            return position + (low.trailingZeroBitCount >> 3)
+        }
+        let high = UInt64(littleEndian: lanes[1])
+        if high != 0 {
+            return position + 8 + (high.trailingZeroBitCount >> 3)
+        }
+        position += 16
+    }
+    return position
+}
+
+@available(macOS 14.0, macCatalyst 17.0, iOS 17.0, watchOS 10.0, tvOS 17.0, visionOS 2.0, *)
+@inline(never)
+private func skip_mixed_whitespace(
+    _ from: UnsafePointer<UInt8>,
+    _ end: UnsafePointer<UInt8>
+) -> UnsafePointer<UInt8> {
+    var position = from
+    let zero = SIMD16<UInt8>(repeating: 0)
+    let full = SIMD16<UInt8>(repeating: 0xFF)
+    let space = SIMD16<UInt8>(repeating: .space)
+    let newline = SIMD16<UInt8>(repeating: .newline)
+    let carriageReturn = SIMD16<UInt8>(repeating: .carriageReturn)
+    let tab = SIMD16<UInt8>(repeating: .tab)
+    while end - position >= 16 {
+        let chunk = UnsafeRawPointer(position).loadUnaligned(as: SIMD16<UInt8>.self)
+        let whitespace = (chunk .== space) .| (chunk .== newline) .| (chunk .== carriageReturn) .| (chunk .== tab)
+        let lanes = unsafeBitCast(
+            full.replacing(
+                with: zero,
+                where: whitespace
+            ),
+            to: SIMD2<UInt64>.self
+        )
+        let low = UInt64(littleEndian: lanes[0])
+        if low != 0 {
+            return position + (low.trailingZeroBitCount >> 3)
+        }
+        let high = UInt64(littleEndian: lanes[1])
+        if high != 0 {
+            return position + 8 + (high.trailingZeroBitCount >> 3)
+        }
+        position += 16
+    }
+    while position < end,
+          is_whitespace(position.pointee) {
+        position += 1
+    }
+    return position
+}
+
+@available(macOS 14.0, macCatalyst 17.0, iOS 17.0, watchOS 10.0, tvOS 17.0, visionOS 2.0, *)
+@inline(never)
+private func scan_long_plain(
+    _ from: UnsafePointer<UInt8>,
+    _ end: UnsafePointer<UInt8>,
+    _ seen: inout UInt64
+) -> UnsafePointer<UInt8> {
+    var position = from
+    var seenChunks = SIMD16<UInt8>(repeating: 0)
+    let quote = SIMD16<UInt8>(repeating: .quote)
+    let backslash = SIMD16<UInt8>(repeating: .backslash)
+    let space = SIMD16<UInt8>(repeating: .space)
+    while end - position >= 16 {
+        let chunk = UnsafeRawPointer(position).loadUnaligned(as: SIMD16<UInt8>.self)
+        let stops = (chunk .== quote) .| (chunk .== backslash) .| (chunk .< space)
+        if any(stops) {
+            break
+        }
+        seenChunks |= chunk
+        position += 16
+    }
+    let seenLanes = unsafeBitCast(
+        seenChunks,
+        to: SIMD2<UInt64>.self
+    )
+    seen |= seenLanes[0] | seenLanes[1]
+    while end - position >= 8 {
+        let word = UInt64(littleEndian: UnsafeRawPointer(position).loadUnaligned(as: UInt64.self))
+        let stops = stops(in: word)
+        if stops != 0 {
+            let offset = stops.trailingZeroBitCount >> 3
+            seen |= word & ((1 << UInt64(offset &* 8)) &- 1)
+            return position + offset
+        }
+        seen |= word
+        position += 8
+    }
+    while position < end {
+        let byte = position.pointee
+        if byte == .quote || byte == .backslash || byte < .space {
+            return position
+        }
+        seen |= UInt64(byte)
+        position += 1
+    }
+    return position
 }
 
 @available(macOS 14.0, macCatalyst 17.0, iOS 17.0, watchOS 10.0, tvOS 17.0, visionOS 2.0, *)
@@ -1336,19 +1794,6 @@ private func allocate_slots(
     let memory = UnsafeMutableRawPointer.allocate(byteCount: size, alignment: MemoryLayout<JSON.Parser.KeySlot>.alignment)
     memset(memory, 0, size)
     return memory.assumingMemoryBound(to: JSON.Parser.KeySlot.self)
-}
-
-@available(macOS 14.0, macCatalyst 17.0, iOS 17.0, watchOS 10.0, tvOS 17.0, visionOS 2.0, *)
-@inline(__always)
-private func fill_values(
-    _ values: inout JSON.Object.Values,
-    _ indices: UnsafeBufferPointer<JSON.Object.Index>,
-    _ source: UnsafeMutablePointer<JSON>,
-    _ count: Int
-) {
-    for index in 0..<count {
-        values[indices[index]] = (source + index).move()
-    }
 }
 
 @available(macOS 14.0, macCatalyst 17.0, iOS 17.0, watchOS 10.0, tvOS 17.0, visionOS 2.0, *)

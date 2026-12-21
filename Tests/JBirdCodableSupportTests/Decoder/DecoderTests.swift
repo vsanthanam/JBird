@@ -965,6 +965,57 @@ struct DecoderTests {
         }
     }
 
+    @Test("Decoder Outlives The Decode Call")
+    func escapingDecoder() throws {
+        final class Box: @unchecked Sendable {
+            var decoder: (any Decoder)?
+            var keyed: KeyedDecodingContainer<Escaping.CodingKeys>?
+            var unkeyed: (any UnkeyedDecodingContainer)?
+        }
+        struct Escaping: Decodable {
+            enum CodingKeys: String, CodingKey {
+                case name, values, nested
+            }
+
+            static let box = CodingUserInfoKey(rawValue: "box")
+
+            init(from decoder: any Decoder) throws {
+                let box = Self.box.flatMap { decoder.userInfo[$0] as? Box }
+                let container = try decoder.container(keyedBy: CodingKeys.self)
+                box?.decoder = decoder
+                box?.keyed = container
+                box?.unkeyed = try container.nestedUnkeyedContainer(forKey: .values)
+            }
+        }
+        let name = "a string that is long enough to need its own storage"
+        for decoder in [JSONDecoder(), nil] {
+            let box = Box()
+            var payload = Data(#"{"name": "\#(name)", "values": [1, 2, 3], "nested": {"name": "inner"}}"#.utf8)
+            let key = try #require(Escaping.box)
+            if let decoder {
+                decoder.userInfo[key] = box
+                _ = try decoder.decode(Escaping.self, from: payload)
+            } else {
+                let decoder = JSON.Decoder()
+                decoder.userInfo[key] = box
+                _ = try decoder.decode(Escaping.self, from: payload)
+            }
+            payload.resetBytes(in: 0..<payload.count)
+            payload = Data()
+            let keyed = try #require(box.keyed)
+            #expect(try keyed.decode(String.self, forKey: .name) == name)
+            #expect(try keyed.decode([Int].self, forKey: .values) == [1, 2, 3])
+            var unkeyed = try #require(box.unkeyed)
+            #expect(try unkeyed.decode(Int.self) == 1)
+            #expect(try unkeyed.decode(Int.self) == 2)
+            let escaped = try #require(box.decoder)
+            let container = try escaped.container(keyedBy: Escaping.CodingKeys.self)
+            let nested = try container.nestedContainer(keyedBy: Escaping.CodingKeys.self, forKey: .nested)
+            #expect(try nested.decode(String.self, forKey: .name) == "inner")
+            #expect(try container.decode([String: String].self, forKey: .nested) == ["name": "inner"])
+        }
+    }
+
     #if !DEBUG && !os(WASI)
         @Test("Decode At Default Recursion Depth Limit")
         func defaultRecursionDepthLimit() async {

@@ -406,6 +406,44 @@ struct ValueDecoderTests {
         }
     }
 
+    @Test("Decode Single Values Through Every Container Method")
+    func decodeConcreteSingleValues() throws {
+        struct Concrete: Decodable, Equatable {
+            let values: [String?]
+
+            init(from decoder: any Decoder) throws {
+                let container = try decoder.singleValueContainer()
+                values = [
+                    String(container.decodeNil()),
+                    try? container.decode(String.self),
+                    (try? container.decode(Bool.self)).map { String($0) },
+                    (try? container.decode(Double.self)).map { String($0) },
+                    (try? container.decode(Float.self)).map { String($0) },
+                    (try? container.decode(Int.self)).map { String($0) },
+                    (try? container.decode(Int8.self)).map { String($0) },
+                    (try? container.decode(Int16.self)).map { String($0) },
+                    (try? container.decode(Int32.self)).map { String($0) },
+                    (try? container.decode(Int64.self)).map { String($0) },
+                    (try? container.decode(UInt.self)).map { String($0) },
+                    (try? container.decode(UInt8.self)).map { String($0) },
+                    (try? container.decode(UInt16.self)).map { String($0) },
+                    (try? container.decode(UInt32.self)).map { String($0) },
+                    (try? container.decode(UInt64.self)).map { String($0) }
+                ]
+            }
+        }
+        for payload in ["7", "-7", "300", "70000", "5000000000", "18446744073709551615", "1.5", "true", "null", #""foo""#, "[7]", #"{"foo": 7}"#] {
+            let data = Data(payload.utf8)
+            #expect(try JSONDecoder().decode(Concrete.self, from: data) == JSON.Decoder().decode(Concrete.self, from: data), "\(payload)")
+            let array = Data("[\(payload), \(payload)]".utf8)
+            #expect(try JSONDecoder().decode([Concrete].self, from: array) == JSON.Decoder().decode([Concrete].self, from: array), "\(payload)")
+            let object = Data(#"{"foo": \#(payload)}"#.utf8)
+            #expect(try JSONDecoder().decode([String: Concrete].self, from: object) == JSON.Decoder().decode([String: Concrete].self, from: object), "\(payload)")
+        }
+        let value = try JSON.Decoder().decode(Concrete.self, from: Data("7".utf8))
+        #expect(value.values == ["false", nil, nil, "7.0", "7.0", "7", "7", "7", "7", "7", "7", "7", "7", "7", "7"])
+    }
+
     @Test("Decode Single Value Array")
     func decodeSingleValueArray() throws {
         let value = SingleValue(value: [1, 2, 3])

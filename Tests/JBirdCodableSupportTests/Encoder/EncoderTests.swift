@@ -63,6 +63,9 @@ struct EncoderTests {
             jbirdEncoder.outputFormatting = [.sortedKeys]
             let jbird = try jbirdEncoder.encode(model)
             #expect(foundation == jbird)
+            let unsorted = try JSON.Encoder().encode(model)
+            #expect(try JSON(unsorted) == JSON(foundation))
+            #expect(unsorted.sorted() == foundation.sorted())
         }
 
         @Test("Pretty Printed")
@@ -90,6 +93,14 @@ struct EncoderTests {
             print(foundationString)
             print(jbirdString)
             #expect(foundationString == jbirdString)
+            let unsortedEncoder = JSON.Encoder()
+            unsortedEncoder.outputFormatting = [.withoutEscapingSlashes]
+            let unsorted = try unsortedEncoder.encode(model)
+            #expect(try JSON(unsorted) == JSON(foundation))
+            #expect(unsorted.sorted() == foundation.sorted())
+            let slashes = ["a/b": ["c/d", "/", "//e"]]
+            #expect(try unsortedEncoder.encode(slashes) == foundationEncoder.encode(slashes))
+            #expect(try JSON.Encoder().encode(slashes) == JSONEncoder().encode(slashes))
         }
 
     }
@@ -1096,6 +1107,118 @@ struct EncoderTests {
             #expect(try Self.string(["value": Double.nan], using: nullifying) == #"{"value":null}"#)
         }
 
+        @Test("Exceptional Values Through Container Methods Follow The Strategy")
+        func exceptionalValuesThroughContainerMethods() throws {
+            struct Keyed: Encodable {
+                enum CodingKeys: String, CodingKey {
+                    case finite, double, float
+                }
+
+                func encode(to encoder: any Encoder) throws {
+                    var container = encoder.container(keyedBy: CodingKeys.self)
+                    try container.encode(1.5, forKey: .finite)
+                    try container.encode(Double.nan, forKey: .double)
+                    try container.encode(-Float.infinity, forKey: .float)
+                }
+            }
+            struct Unkeyed: Encodable {
+                func encode(to encoder: any Encoder) throws {
+                    var container = encoder.unkeyedContainer()
+                    try container.encode(1.5)
+                    try container.encode(Double.infinity)
+                    try container.encode(Float.nan)
+                }
+            }
+            struct Single: Encodable {
+                let isFloat: Bool
+
+                func encode(to encoder: any Encoder) throws {
+                    var container = encoder.singleValueContainer()
+                    if isFloat {
+                        try container.encode(Float.infinity)
+                    } else {
+                        try container.encode(-Double.infinity)
+                    }
+                }
+            }
+            struct Repeated: Encodable {
+                enum CodingKeys: String, CodingKey {
+                    case double, float, nested
+                }
+
+                let nests: Bool
+                let isFloatFirst: Bool
+
+                func encode(to encoder: any Encoder) throws {
+                    var container = encoder.container(keyedBy: CodingKeys.self)
+                    if nests {
+                        var nested = container.nestedUnkeyedContainer(forKey: .nested)
+                        try nested.encode(1.5)
+                    }
+                    try container.encode(1.5, forKey: .double)
+                    try container.encode(Float(2.5), forKey: .float)
+                    if isFloatFirst {
+                        try container.encode(Float.infinity, forKey: .float)
+                        try container.encode(Double.nan, forKey: .double)
+                    } else {
+                        try container.encode(Double.nan, forKey: .double)
+                        try container.encode(Float.infinity, forKey: .float)
+                    }
+                }
+            }
+            let repeats = [
+                Repeated(nests: true, isFloatFirst: false),
+                Repeated(nests: false, isFloatFirst: false),
+                Repeated(nests: false, isFloatFirst: true)
+            ]
+            let singles = [Single(isFloat: true), Single(isFloat: false)]
+
+            let sorting = JSON.Encoder()
+            sorting.outputFormatting = .sortedKeys
+            #expect(Self.invalidValuePath { try JSON.Encoder().encode(Keyed()) } == [nil])
+            #expect(Self.invalidValuePath { try JSON.Encoder().encode(["foo": [Keyed()]]) } == [nil, 0, nil])
+            #expect(Self.invalidValuePath { try JSON.Encoder().encode(singles) } == [0])
+            #expect(Self.invalidValuePath { try JSON.Encoder().encode(Keyed()) } == Self.invalidValuePath { try JSONEncoder().encode(Keyed()) })
+            #expect(Self.invalidValuePath { try JSON.Encoder().encode(["foo": [Keyed()]]) } == Self.invalidValuePath { try JSONEncoder().encode(["foo": [Keyed()]]) })
+            #expect(Self.invalidValuePath { try JSON.Encoder().encode(singles) } == Self.invalidValuePath { try JSONEncoder().encode(singles) })
+            #expect(Self.invalidValuePath { try JSON.Encoder().encode(Keyed()) } == Self.invalidValuePath { try sorting.encode(Keyed()) })
+            #expect(Self.invalidValuePath { try JSON.Encoder().encode(singles) } == Self.invalidValuePath { try sorting.encode(singles) })
+            #expect(Self.invalidValuePath { try JSON.Encoder().encode(Unkeyed()) } == Self.invalidValuePath { try sorting.encode(Unkeyed()) })
+            #expect(Self.invalidValuePath { try JSON.Encoder().encode([Unkeyed()]) } == Self.invalidValuePath { try sorting.encode([Unkeyed()]) })
+            #expect(throws: EncodingError.self) {
+                try JSON.Encoder().encode(Unkeyed())
+            }
+            for value in repeats {
+                #expect(Self.invalidValuePath { try JSON.Encoder().encode(value) } == [nil])
+                #expect(Self.invalidValuePath { try JSON.Encoder().encode(value) } == Self.invalidValuePath { try JSONEncoder().encode(value) })
+                #expect(Self.invalidValuePath { try JSON.Encoder().encode([value]) } == Self.invalidValuePath { try sorting.encode([value]) })
+            }
+
+            let foundation = JSONEncoder()
+            foundation.outputFormatting = .sortedKeys
+            foundation.nonConformingFloatEncodingStrategy = .convertToString(
+                positiveInfinity: "Infinity",
+                negativeInfinity: "-Infinity",
+                nan: "NaN"
+            )
+            let converting = JSON.Encoder()
+            converting.nonConformingFloatEncodingStrategy = .convertToString()
+            #expect(try JSON(converting.encode(Keyed())) == JSON(foundation.encode(Keyed())))
+            #expect(try converting.encode(Keyed()).sorted() == foundation.encode(Keyed()).sorted())
+            #expect(try converting.encode(Unkeyed()) == foundation.encode(Unkeyed()))
+            #expect(try converting.encode(singles) == foundation.encode(singles))
+            #expect(try converting.encode(["foo": [Unkeyed()]]) == foundation.encode(["foo": [Unkeyed()]]))
+            #expect(try JSON(converting.encode(repeats)) == JSON(foundation.encode(repeats)))
+            #expect(try converting.encode(repeats).sorted() == foundation.encode(repeats).sorted())
+
+            let nullifying = JSON.Encoder()
+            nullifying.nonConformingFloatEncodingStrategy = .useNull
+            #expect(try JSON(nullifying.encode(Keyed())) == ["finite": 1.5, "double": .null, "float": .null])
+            #expect(try Self.string(Unkeyed(), using: nullifying) == "[1.5,null,null]")
+            #expect(try Self.string(singles, using: nullifying) == "[null,null]")
+            #expect(try JSON(nullifying.encode(Array(repeats.dropFirst()))) == [["double": .null, "float": .null], ["double": .null, "float": .null]])
+        }
+
         static func invalidValuePath(
             _ encode: () throws -> Data
         ) -> [Int?]? {
@@ -1455,6 +1578,18 @@ struct EncoderTests {
                 try encoder.encode([[[1, 2]]])
             }
         }
+    }
+
+    @Test("Encode Deeply Nested Values")
+    func deeplyNestedValues() throws {
+        var array = RecursiveValue.array([.number(1)])
+        var object = RecursiveValue.object(["leaf": .string("value")])
+        for level in 1..<40 {
+            array = .array([.number(Double(level)), array, .bool(true)])
+            object = .object(["k": object])
+        }
+        #expect(try JSON.Encoder().encode(array) == JSONEncoder().encode(array))
+        #expect(try JSON.Encoder().encode(object) == JSONEncoder().encode(object))
     }
 
     #if !DEBUG && !os(WASI)
