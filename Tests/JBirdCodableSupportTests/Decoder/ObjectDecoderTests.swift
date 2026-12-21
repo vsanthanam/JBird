@@ -183,6 +183,23 @@ struct ObjectDecoderTests {
             }
         }
 
+        @Test("Keyed Optional Int128")
+        @available(macOS 15.0, macCatalyst 18.0, iOS 18.0, watchOS 11.0, tvOS 18.0, visionOS 2.0, *)
+        func keyedOptionalInt128() throws {
+            struct OptionalInt128: Codable, Equatable {
+                var value: Int128?
+            }
+            for payload in [#"{"value": -170141183460469231731687303715884105728}"#, #"{"value": null}"#, "{}"] {
+                let data = Data(payload.utf8)
+                let foundation = try JSONDecoder().decode(OptionalInt128.self, from: data)
+                let jbird = try JSON.Decoder().decode(OptionalInt128.self, from: data)
+                #expect(foundation == jbird)
+            }
+            #expect(throws: DecodingError.self) {
+                try JSON.Decoder().decode(OptionalInt128.self, from: Data(#"{"value": "foo"}"#.utf8))
+            }
+        }
+
     }
 
     @Suite("Decode Keyed Unsigned Integers")
@@ -301,6 +318,23 @@ struct ObjectDecoderTests {
             }
         }
 
+        @Test("Keyed Optional UInt128")
+        @available(macOS 15.0, macCatalyst 18.0, iOS 18.0, watchOS 11.0, tvOS 18.0, visionOS 2.0, *)
+        func keyedOptionalUInt128() throws {
+            struct OptionalUInt128: Codable, Equatable {
+                var value: UInt128?
+            }
+            for payload in [#"{"value": 340282366920938463463374607431768211455}"#, #"{"value": null}"#, "{}"] {
+                let data = Data(payload.utf8)
+                let foundation = try JSONDecoder().decode(OptionalUInt128.self, from: data)
+                let jbird = try JSON.Decoder().decode(OptionalUInt128.self, from: data)
+                #expect(foundation == jbird)
+            }
+            #expect(throws: DecodingError.self) {
+                try JSON.Decoder().decode(OptionalUInt128.self, from: Data(#"{"value": -1}"#.utf8))
+            }
+        }
+
     }
 
     @Test("Decode Keyed Float")
@@ -387,6 +421,196 @@ struct ObjectDecoderTests {
                 KeyedNestedUnkeyed.self,
                 from: ObjectDecoderTests.someCodableData
             )
+        }
+    }
+
+    @Test("Decode Keyed Optional Scalars")
+    func keyedOptionalScalars() throws {
+        struct Optionals: Codable, Equatable {
+            var bool: Bool?
+            var string: String?
+            var double: Double?
+            var float: Float?
+            var int: Int?
+            var int8: Int8?
+            var int16: Int16?
+            var int32: Int32?
+            var int64: Int64?
+            var uint: UInt?
+            var uint8: UInt8?
+            var uint16: UInt16?
+            var uint32: UInt32?
+            var uint64: UInt64?
+        }
+        let keys = ["bool", "string", "double", "float", "int", "int8", "int16", "int32", "int64", "uint", "uint8", "uint16", "uint32", "uint64"]
+        let present = #"{"bool": true, "string": "foo", "double": 1.5, "float": 2.5, "int": -1, "int8": -2, "int16": -3, "int32": -4, "int64": -5, "uint": 1, "uint8": 2, "uint16": 3, "uint32": 4, "uint64": 5}"#
+        let null = "{" + keys.map { #""\#($0)": null"# }.joined(separator: ", ") + "}"
+        let missing = "{}"
+        for payload in [present, null, missing, "[\(present), \(null), \(missing), \(present)]"] {
+            let data = Data(payload.utf8)
+            if payload.hasPrefix("[") {
+                let foundation = try JSONDecoder().decode([Optionals].self, from: data)
+                let jbird = try JSON.Decoder().decode([Optionals].self, from: data)
+                #expect(foundation == jbird)
+            } else {
+                let foundation = try JSONDecoder().decode(Optionals.self, from: data)
+                let jbird = try JSON.Decoder().decode(Optionals.self, from: data)
+                #expect(foundation == jbird)
+            }
+        }
+        let value = try JSON.Decoder().decode(Optionals.self, from: Data(present.utf8))
+        #expect(value == Optionals(bool: true, string: "foo", double: 1.5, float: 2.5, int: -1, int8: -2, int16: -3, int32: -4, int64: -5, uint: 1, uint8: 2, uint16: 3, uint32: 4, uint64: 5))
+        #expect(try JSON.Decoder().decode(Optionals.self, from: Data(null.utf8)) == Optionals())
+        for key in keys {
+            let mismatched = Data(#"{"\#(key)": []}"#.utf8)
+            #expect(throws: DecodingError.self, "\(key)") {
+                try JSONDecoder().decode(Optionals.self, from: mismatched)
+            }
+            do {
+                _ = try JSON.Decoder().decode(Optionals.self, from: mismatched)
+                Issue.record("An array decoded as \(key)")
+            } catch let DecodingError.typeMismatch(_, context) {
+                #expect(context.codingPath.map(\.stringValue) == [key])
+            }
+        }
+    }
+
+    @Test("Decode Keyed Container Queries")
+    func keyedContainerQueries() throws {
+        struct Queries: Decodable, Equatable {
+            enum CodingKeys: String, CodingKey, CaseIterable {
+                case present, null, missing, nested
+            }
+
+            let keys: [String]
+            let contains: [Bool]
+            let nils: [Bool?]
+            let parent: String?
+
+            init(from decoder: any Decoder) throws {
+                let container = try decoder.container(keyedBy: CodingKeys.self)
+                keys = container.allKeys.map(\.stringValue).sorted()
+                contains = CodingKeys.allCases.map { container.contains($0) }
+                nils = CodingKeys.allCases.map { try? container.decodeNil(forKey: $0) }
+                parent = try? String(from: container.superDecoder())
+            }
+        }
+        let first = #"{"present": 1, "null": null, "nested": {"present": 2}, "unknown": true, "super": "parent"}"#
+        let second = #"{"nested": [], "present": null}"#
+        for payload in [first, second, "{}"] {
+            let data = Data(payload.utf8)
+            let foundation = try JSONDecoder().decode(Queries.self, from: data)
+            let jbird = try JSON.Decoder().decode(Queries.self, from: data)
+            #expect(foundation == jbird)
+        }
+        let data = Data("[\(first), \(first), \(second), {}]".utf8)
+        let foundation = try JSONDecoder().decode([Queries].self, from: data)
+        let jbird = try JSON.Decoder().decode([Queries].self, from: data)
+        #expect(foundation == jbird)
+        #expect(jbird.first?.keys == ["nested", "null", "present"])
+        #expect(jbird.first?.contains == [true, true, false, true])
+        #expect(jbird.first?.nils == [false, true, nil, false])
+        #expect(jbird.first?.parent == "parent")
+    }
+
+    @Test("Decode Keyed Records With Repeated Keys")
+    func keyedRepeatedRecords() throws {
+        struct Reading: Codable, Equatable {
+            var identifier: Int
+            var description: String
+            var temperature: Double?
+            var id: Int?
+        }
+        let payload = #"""
+        [
+            {"identifier": 1, "description": "one", "temperature": 1.5},
+            {"identifier": 2, "description": "two", "temperature": 2.5},
+            {"description": "three", "identifier": 3, "temperature": null},
+            {"identifier": 4, "description": "four", "temperament": 4.5},
+            {"identifier": 5, "description": "five", "id": 5},
+            {"identifier": 6, "description": "six", "temperature": 6.5}
+        ]
+        """#
+        let data = Data(payload.utf8)
+        let foundation = try JSONDecoder().decode([Reading].self, from: data)
+        let jbird = try JSON.Decoder().decode([Reading].self, from: data)
+        #expect(foundation == jbird)
+        #expect(jbird.map(\.identifier) == [1, 2, 3, 4, 5, 6])
+        #expect(jbird.map(\.temperature) == [1.5, 2.5, nil, nil, nil, 6.5])
+        let incomplete = Data(#"[{"identifier": 1, "description": "one"}, {"identifier": 2, "descriptive": "two"}]"#.utf8)
+        #expect(throws: DecodingError.self) {
+            try JSONDecoder().decode([Reading].self, from: incomplete)
+        }
+        do {
+            _ = try JSON.Decoder().decode([Reading].self, from: incomplete)
+            Issue.record("A record without a description was decoded")
+        } catch let DecodingError.keyNotFound(key, context) {
+            #expect(key.stringValue == "description")
+            #expect(context.codingPath.first?.intValue == 1)
+        }
+    }
+
+    @Test("Decode Keyed Wide Record")
+    func keyedWideRecord() throws {
+        struct Wide: Codable, Equatable {
+            var field00: Int
+            var field01: Int
+            var field02: Int
+            var field03: Int
+            var field04: Int
+            var field05: Int
+            var field06: Int
+            var field07: Int
+            var field08: Int
+            var field09: Int
+            var field10: Int
+            var field11: Int
+            var field12: Int
+            var field13: Int
+            var field14: Int
+            var field15: Int
+            var field16: Int
+            var field17: Int
+            var field18: Int
+            var field19: Int
+            var field20: Int
+            var field21: Int
+            var field22: Int
+            var field23: Int
+            var field24: Int
+            var field25: Int
+            var field26: Int
+            var field27: Int
+            var field28: Int
+            var field29: Int
+        }
+        let keys = (0..<30).map { $0 < 10 ? "field0\($0)" : "field\($0)" }
+        func object(
+            _ order: [Int],
+            offset: Int
+        ) -> String {
+            "{" + order.map { #""\#(keys[$0])": \#($0 + offset)"# }.joined(separator: ", ") + "}"
+        }
+        let forward = Array(0..<30)
+        let objects = [
+            object(forward, offset: 0),
+            object(forward, offset: 100),
+            object(forward.reversed(), offset: 200),
+            object(forward.map { ($0 * 7) % 30 }, offset: 300)
+        ]
+        let data = Data(("[" + objects.joined(separator: ", ") + "]").utf8)
+        let foundation = try JSONDecoder().decode([Wide].self, from: data)
+        let jbird = try JSON.Decoder().decode([Wide].self, from: data)
+        #expect(foundation == jbird)
+        #expect(jbird.map(\.field07) == [7, 107, 207, 307])
+        #expect(jbird.map(\.field29) == [29, 129, 229, 329])
+        let incomplete = Data(("[" + objects[0] + ", " + object(Array(0..<29), offset: 0) + "]").utf8)
+        do {
+            _ = try JSON.Decoder().decode([Wide].self, from: incomplete)
+            Issue.record("A record without its last field was decoded")
+        } catch let DecodingError.keyNotFound(key, context) {
+            #expect(key.stringValue == "field29")
+            #expect(context.codingPath.first?.intValue == 1)
         }
     }
 

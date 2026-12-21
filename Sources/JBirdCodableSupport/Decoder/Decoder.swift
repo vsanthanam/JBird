@@ -189,17 +189,27 @@ extension JSON {
             from data: Data
         ) throws -> T where T: Decodable {
             try snapshotStrategy {
-                let json = try JSON.value(
+                let userInfo = userInfo
+                return try TapeDecoder.withRoot(
                     for: data,
-                    options: [.fragmentsAllowed, .allowByteOrderMark]
+                    userInfo: userInfo,
+                    otherwise: {
+                        let json = try JSON.value(
+                            for: data,
+                            options: [.fragmentsAllowed, .allowByteOrderMark]
+                        )
+                        return try json.decodePrimitive(type) {
+                            let decoder = InternalDecoder.root(
+                                for: json,
+                                userInfo: userInfo
+                            )
+                            return try decoder.decode(type)
+                        }
+                    },
+                    { root in
+                        try root.decodeValue(type)
+                    }
                 )
-                return try json.decodePrimitive(type) {
-                    let decoder = InternalDecoder.root(
-                        for: json,
-                        userInfo: userInfo
-                    )
-                    return try decoder.decode(type)
-                }
             }
         }
 
@@ -215,17 +225,30 @@ extension JSON {
             configuration: T.DecodingConfiguration
         ) throws -> T where T: DecodableWithConfiguration {
             try snapshotStrategy {
-                let json = try JSON.value(
+                let userInfo = userInfo
+                return try TapeDecoder.withRoot(
                     for: data,
-                    options: [.fragmentsAllowed, .allowByteOrderMark]
-                )
-                let decoder = InternalDecoder.root(
-                    for: json,
-                    userInfo: userInfo
-                )
-                return try T(
-                    from: decoder,
-                    configuration: configuration
+                    userInfo: userInfo,
+                    otherwise: {
+                        let json = try JSON.value(
+                            for: data,
+                            options: [.fragmentsAllowed, .allowByteOrderMark]
+                        )
+                        let decoder = InternalDecoder.root(
+                            for: json,
+                            userInfo: userInfo
+                        )
+                        return try T(
+                            from: decoder,
+                            configuration: configuration
+                        )
+                    },
+                    { root in
+                        try T(
+                            from: root,
+                            configuration: configuration
+                        )
+                    }
                 )
             }
         }
@@ -242,17 +265,30 @@ extension JSON {
             configuration: C.Type
         ) throws -> T where T: DecodableWithConfiguration, C: DecodingConfigurationProviding, T.DecodingConfiguration == C.DecodingConfiguration {
             try snapshotStrategy {
-                let json = try JSON.value(
+                let userInfo = userInfo
+                return try TapeDecoder.withRoot(
                     for: data,
-                    options: [.fragmentsAllowed, .allowByteOrderMark]
-                )
-                let decoder = InternalDecoder.root(
-                    for: json,
-                    userInfo: userInfo
-                )
-                return try T(
-                    from: decoder,
-                    configuration: configuration.decodingConfiguration
+                    userInfo: userInfo,
+                    otherwise: {
+                        let json = try JSON.value(
+                            for: data,
+                            options: [.fragmentsAllowed, .allowByteOrderMark]
+                        )
+                        let decoder = InternalDecoder.root(
+                            for: json,
+                            userInfo: userInfo
+                        )
+                        return try T(
+                            from: decoder,
+                            configuration: configuration.decodingConfiguration
+                        )
+                    },
+                    { root in
+                        try T(
+                            from: root,
+                            configuration: configuration.decodingConfiguration
+                        )
+                    }
                 )
             }
         }

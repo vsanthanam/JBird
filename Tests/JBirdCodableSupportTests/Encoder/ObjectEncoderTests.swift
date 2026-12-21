@@ -58,6 +58,9 @@ struct ObjectEncoderTests {
         jbirdEncoder.outputFormatting = [.sortedKeys]
         let jbird = try jbirdEncoder.encode(value)
         #expect(foundation == jbird)
+        let unsorted = try JSON.Encoder().encode(value)
+        #expect(try JSON(unsorted) == JSON(foundation))
+        #expect(unsorted.sorted() == foundation.sorted())
     }
 
     @Test("Encode Keyed 128-Bit Integers")
@@ -87,6 +90,9 @@ struct ObjectEncoderTests {
         jbirdEncoder.outputFormatting = [.sortedKeys]
         let jbird = try jbirdEncoder.encode(value)
         #expect(foundation == jbird)
+        let unsorted = try JSON.Encoder().encode(value)
+        #expect(try JSON(unsorted) == JSON(foundation))
+        #expect(unsorted.sorted() == foundation.sorted())
     }
 
     @Test("Keyed Subclass With Key")
@@ -99,6 +105,9 @@ struct ObjectEncoderTests {
         jbirdEncoder.outputFormatting = [.sortedKeys]
         let jbird = try jbirdEncoder.encode(value)
         #expect(foundation == jbird)
+        let unsorted = try JSON.Encoder().encode(value)
+        #expect(try JSON(unsorted) == JSON(foundation))
+        #expect(unsorted.sorted() == foundation.sorted())
     }
 
     @Test("Keyed with nested keys")
@@ -111,6 +120,9 @@ struct ObjectEncoderTests {
         jbirdEncoder.outputFormatting = [.sortedKeys]
         let jbird = try jbirdEncoder.encode(value)
         #expect(foundation == jbird)
+        let unsorted = try JSON.Encoder().encode(value)
+        #expect(try JSON(unsorted) == JSON(foundation))
+        #expect(unsorted.sorted() == foundation.sorted())
     }
 
     @Test("Encode Keyed Nil")
@@ -123,6 +135,9 @@ struct ObjectEncoderTests {
         jbirdEncoder.outputFormatting = [.sortedKeys]
         let jbird = try jbirdEncoder.encode(value)
         #expect(foundation == jbird)
+        let unsorted = try JSON.Encoder().encode(value)
+        #expect(try JSON(unsorted) == JSON(foundation))
+        #expect(unsorted.sorted() == foundation.sorted())
     }
 
     @Test("Keyed nested unkeyed container")
@@ -135,6 +150,9 @@ struct ObjectEncoderTests {
         jbirdEncoder.outputFormatting = [.sortedKeys]
         let jbird = try jbirdEncoder.encode(value)
         #expect(foundation == jbird)
+        let unsorted = try JSON.Encoder().encode(value)
+        #expect(try JSON(unsorted) == JSON(foundation))
+        #expect(unsorted.sorted() == foundation.sorted())
     }
 
     @Test("Repeated keyed container request merges like Foundation")
@@ -151,6 +169,9 @@ struct ObjectEncoderTests {
             let foundation = try foundationEncoder.encode(value)
             let jbird = try jbirdEncoder.encode(value)
             #expect(foundation == jbird)
+            let unsorted = try JSON.Encoder().encode(value)
+            #expect(try JSON(unsorted) == JSON(foundation))
+            #expect(unsorted.sorted() == foundation.sorted())
         }
     }
 
@@ -160,6 +181,392 @@ struct ObjectEncoderTests {
         let data = try JSON.Encoder().encode(value)
         let decoded = try JSON.Decoder().decode(TaggedGeometry.self, from: data)
         #expect(decoded == value)
+    }
+
+    @Test("Keyed Scalars Around Nested Containers", arguments: [false, true])
+    func encodeKeyedScalarsAroundNestedContainers(nestsFirst: Bool) throws {
+        struct Mixed: Encodable {
+            enum CodingKeys: String, CodingKey {
+                case null, bool, string, double, float, int, int8, int16, int32, int64, uint, uint8, uint16, uint32, uint64, array, object, nested, list, parent
+            }
+
+            let nestsFirst: Bool
+
+            func encode(to encoder: any Encoder) throws {
+                var container = encoder.container(keyedBy: CodingKeys.self)
+                if nestsFirst {
+                    try nest(&container)
+                }
+                try container.encodeNil(forKey: .null)
+                try container.encode(true, forKey: .bool)
+                try container.encode("foo", forKey: .string)
+                try container.encode(1.5, forKey: .double)
+                try container.encode(Float(2.5), forKey: .float)
+                try container.encode(Int(-1), forKey: .int)
+                try container.encode(Int8(-2), forKey: .int8)
+                try container.encode(Int16(-3), forKey: .int16)
+                try container.encode(Int32(-4), forKey: .int32)
+                try container.encode(Int64(-5), forKey: .int64)
+                try container.encode(UInt(1), forKey: .uint)
+                try container.encode(UInt8(2), forKey: .uint8)
+                try container.encode(UInt16(3), forKey: .uint16)
+                try container.encode(UInt32(4), forKey: .uint32)
+                try container.encode(UInt64(5), forKey: .uint64)
+                try container.encode([1, 2, 3], forKey: .array)
+                try container.encode(KeyedValue(value: "bar"), forKey: .object)
+                if !nestsFirst {
+                    try nest(&container)
+                }
+            }
+
+            func nest(_ container: inout KeyedEncodingContainer<CodingKeys>) throws {
+                do {
+                    var nested = container.nestedContainer(keyedBy: CodingKeys.self, forKey: .nested)
+                    try nested.encode("baz", forKey: .string)
+                }
+                do {
+                    var list = container.nestedUnkeyedContainer(forKey: .list)
+                    try list.encode(1)
+                    try list.encode("qux")
+                }
+                try "quux".encode(to: container.superEncoder(forKey: .parent))
+                try [1.5].encode(to: container.superEncoder())
+            }
+        }
+        try EncodeKeyedGenericValues.expectParity(Mixed(nestsFirst: nestsFirst))
+        try EncodeKeyedGenericValues.expectParity([Mixed(nestsFirst: nestsFirst), Mixed(nestsFirst: !nestsFirst)])
+        try EncodeKeyedGenericValues.expectParity(["foo": Mixed(nestsFirst: nestsFirst)])
+    }
+
+    @Test("Keyed Duplicate Keys Keep The Last Value", arguments: [false, true])
+    func encodeKeyedDuplicateKeys(nests: Bool) throws {
+        struct Repeated: Encodable {
+            enum CodingKeys: String, CodingKey {
+                case foo, bar, baz, qux
+            }
+
+            let nests: Bool
+
+            func encode(to encoder: any Encoder) throws {
+                var container = encoder.container(keyedBy: CodingKeys.self)
+                try container.encode(1, forKey: .foo)
+                try container.encode("bar", forKey: .bar)
+                try container.encode(2.5, forKey: .foo)
+                if nests {
+                    var nested = container.nestedUnkeyedContainer(forKey: .qux)
+                    try nested.encode("qux")
+                }
+                try container.encode([1, 2], forKey: .bar)
+                try container.encode(false, forKey: .baz)
+                try container.encodeNil(forKey: .foo)
+                try container.encode(KeyedValue(value: 3), forKey: .foo)
+                try container.encode("baz", forKey: .baz)
+            }
+        }
+        try EncodeKeyedGenericValues.expectParity(Repeated(nests: nests))
+        try EncodeKeyedGenericValues.expectParity([Repeated(nests: nests), Repeated(nests: !nests)])
+        let jbird = try JSON(JSON.Encoder().encode(Repeated(nests: false)))
+        #expect(jbird == ["foo": ["value": 3], "bar": [1, 2], "baz": "baz"])
+    }
+
+    @Test("Keyed Keys Requiring Escapes")
+    func encodeKeyedEscapedKeys() throws {
+        struct Escaped: Encodable {
+            enum CodingKeys: String, CodingKey {
+                case accented = "é"
+                case quoted = "a\"b"
+                case slashed = "a/b"
+                case empty = ""
+                case plain
+            }
+
+            var accented = 1
+            var quoted = "foo"
+            var slashed = [1.5]
+            var empty = true
+            var plain: Int?
+        }
+        let value = ["": 1, "é": 2, "a\"b": 3, "a\\b": 4, "a/b": 5, "\n": 6, "🐦": 7, "\u{1}": 8, "plain": 9]
+        try EncodeKeyedGenericValues.expectParity(value)
+        try EncodeKeyedGenericValues.expectParity(KeyedValue(value: value))
+        try EncodeKeyedGenericValues.expectParity([value, [:], value])
+        try EncodeKeyedGenericValues.expectParity(Escaped())
+        try EncodeKeyedGenericValues.expectParity([Escaped(), Escaped(plain: 2)])
+    }
+
+    @Test("Keyed Dictionaries")
+    func encodeKeyedDictionaries() throws {
+        let strings = Dictionary(uniqueKeysWithValues: (0..<40).map { ("key\($0)", "value\($0)") })
+        try EncodeKeyedGenericValues.expectParity(strings)
+        try EncodeKeyedGenericValues.expectParity(KeyedValue(value: strings))
+        let integers = Dictionary(uniqueKeysWithValues: (0..<40).map { ($0, Double($0) / 4) })
+        try EncodeKeyedGenericValues.expectParity(integers)
+        try EncodeKeyedGenericValues.expectParity([integers, [:]])
+        try EncodeKeyedGenericValues.expectParity(["foo": ["bar": ["baz": [1, 2, 3]]]])
+        try EncodeKeyedGenericValues.expectParity([String: Int]())
+        try EncodeKeyedGenericValues.expectParity(["foo": Int?.none, "bar": 1])
+    }
+
+    @Test("Keyed Wide Key Enum", arguments: [false, true])
+    func encodeKeyedWideKeyEnum(isReversed: Bool) throws {
+        struct Wide: Encodable {
+            enum CodingKeys: String, CodingKey, CaseIterable {
+                case wideKeyName00, wideKeyName01, wideKeyName02, wideKeyName03, wideKeyName04, wideKeyName05, wideKeyName06, wideKeyName07, wideKeyName08, wideKeyName09
+                case wideKeyName10, wideKeyName11, wideKeyName12, wideKeyName13, wideKeyName14, wideKeyName15, wideKeyName16, wideKeyName17, wideKeyName18, wideKeyName19
+                case wideKeyName20, wideKeyName21, wideKeyName22, wideKeyName23, wideKeyName24, wideKeyName25, wideKeyName26, wideKeyName27, wideKeyName28, wideKeyName29
+                case wideKeyName30, wideKeyName31, wideKeyName32, wideKeyName33, wideKeyName34, wideKeyName35, wideKeyName36, wideKeyName37, wideKeyName38, wideKeyName39
+                case wideKeyName40, wideKeyName41, wideKeyName42, wideKeyName43, wideKeyName44, wideKeyName45, wideKeyName46, wideKeyName47, wideKeyName48, wideKeyName49
+                case wideKeyName50, wideKeyName51, wideKeyName52, wideKeyName53, wideKeyName54, wideKeyName55, wideKeyName56, wideKeyName57, wideKeyName58, wideKeyName59
+                case wideKeyName60, wideKeyName61, wideKeyName62, wideKeyName63, wideKeyName64, wideKeyName65, wideKeyName66, wideKeyName67, wideKeyName68, wideKeyName69
+            }
+
+            let isReversed: Bool
+
+            func encode(to encoder: any Encoder) throws {
+                var container = encoder.container(keyedBy: CodingKeys.self)
+                let keys = isReversed ? CodingKeys.allCases.reversed() : CodingKeys.allCases
+                for (offset, key) in keys.enumerated() {
+                    try container.encode(offset, forKey: key)
+                }
+                try container.encode("early", forKey: .wideKeyName03)
+                try container.encode("late", forKey: .wideKeyName68)
+            }
+        }
+        try EncodeKeyedGenericValues.expectParity(Wide(isReversed: isReversed))
+        try EncodeKeyedGenericValues.expectParity([Wide(isReversed: isReversed), Wide(isReversed: !isReversed)])
+    }
+
+    @Test("Keyed Failure Leaves No Partial Value")
+    func encodeKeyedFailureLeavesNoPartialValue() throws {
+        struct Failing: Encodable {
+            enum CodingKeys: String, CodingKey {
+                case partial, invalid
+            }
+
+            func encode(to encoder: any Encoder) throws {
+                var container = encoder.container(keyedBy: CodingKeys.self)
+                try container.encode("partial", forKey: .partial)
+                try container.encode([1.5, .nan], forKey: .invalid)
+            }
+        }
+        struct Recovering: Encodable {
+            enum CodingKeys: String, CodingKey {
+                case before, failed, invalid, list, after
+            }
+
+            let retries: Bool
+
+            func encode(to encoder: any Encoder) throws {
+                var container = encoder.container(keyedBy: CodingKeys.self)
+                try container.encode(1, forKey: .before)
+                try? container.encode(Failing(), forKey: .failed)
+                try? container.encode(Double.nan, forKey: .invalid)
+                try? container.encode([Failing()], forKey: .list)
+                try container.encode(2, forKey: .after)
+                if retries {
+                    try container.encode("failed", forKey: .failed)
+                    try container.encode(2.5, forKey: .invalid)
+                    try container.encode(["list"], forKey: .list)
+                }
+            }
+        }
+        let foundationEncoder = JSONEncoder()
+        foundationEncoder.outputFormatting = [.sortedKeys]
+        for value in [[Recovering(retries: false)], [Recovering(retries: true)], [Recovering(retries: false), Recovering(retries: true)]] {
+            let foundation = try foundationEncoder.encode(value)
+            let jbird = try JSON.Encoder().encode(value)
+            #expect(try JSON(jbird) == JSON(foundation))
+            #expect(jbird.sorted() == foundation.sorted())
+        }
+        #expect(try JSON(JSON.Encoder().encode(Recovering(retries: false))) == ["before": 1, "after": 2])
+    }
+
+    @Test("Keyed Coding Path")
+    func encodeKeyedCodingPath() throws {
+        struct Probe: Encodable {
+            enum CodingKeys: String, CodingKey {
+                case container, encoder
+            }
+
+            func encode(to encoder: any Encoder) throws {
+                var container = encoder.container(keyedBy: CodingKeys.self)
+                try container.encode(container.codingPath.map { $0.intValue.map(String.init) ?? $0.stringValue }, forKey: .container)
+                try container.encode(encoder.codingPath.map { $0.intValue.map(String.init) ?? $0.stringValue }, forKey: .encoder)
+            }
+        }
+        try EncodeKeyedGenericValues.expectParity(Probe())
+        try EncodeKeyedGenericValues.expectParity(["foo": [Probe(), Probe()]])
+        try EncodeKeyedGenericValues.expectParity([["foo": Probe()], ["bar": Probe()]])
+    }
+
+    @Test("Keyed Escaped Keys Survive Merging")
+    func encodeKeyedEscapedKeysSurviveMerging() throws {
+        struct Key: CodingKey {
+            var stringValue: String
+
+            var intValue: Int? {
+                nil
+            }
+
+            init(_ stringValue: String) {
+                self.stringValue = stringValue
+            }
+
+            init?(stringValue: String) {
+                self.stringValue = stringValue
+            }
+
+            init?(intValue: Int) {
+                nil
+            }
+        }
+        struct Merged: Encodable {
+            let names: [String]
+
+            func encode(to encoder: any Encoder) throws {
+                var container = encoder.container(keyedBy: Key.self)
+                for (offset, name) in names.enumerated() {
+                    try container.encode(offset, forKey: Key(name))
+                }
+                var nested = container.nestedUnkeyedContainer(forKey: Key("nested"))
+                try nested.encode(names.count)
+                try container.encode("replaced", forKey: Key(names[0]))
+                try container.encode(["after"], forKey: Key(names[1]))
+            }
+        }
+        let names = ["quote\"", "back\\slash", "sl/ash", "\u{8}", "\u{C}", "\n", "\r", "\t", "\u{1}", "\u{1F}", "\u{7F}", "plain", ""]
+        let value = Merged(names: names)
+        let foundationEncoder = JSONEncoder()
+        foundationEncoder.outputFormatting = [.sortedKeys]
+        let jbirdEncoder = JSON.Encoder()
+        jbirdEncoder.outputFormatting = [.sortedKeys]
+        let foundation = try foundationEncoder.encode(value)
+        let sorted = try jbirdEncoder.encode(value)
+        let unsorted = try JSON.Encoder().encode(value)
+        #expect(try JSON(sorted) == JSON(foundation))
+        #expect(try JSON(unsorted) == JSON(foundation))
+        #expect(unsorted.sorted() == sorted.sorted())
+    }
+
+    @Test("Keyed Keys Sharing A Name")
+    func encodeKeyedKeysSharingAName() throws {
+        struct Shared: Encodable {
+            enum CodingKeys: CodingKey {
+                case first, second, third
+
+                var stringValue: String {
+                    self == .third ? "third" : "shared"
+                }
+
+                var intValue: Int? {
+                    nil
+                }
+
+                init?(stringValue: String) {
+                    nil
+                }
+
+                init?(intValue: Int) {
+                    nil
+                }
+            }
+
+            func encode(to encoder: any Encoder) throws {
+                var container = encoder.container(keyedBy: CodingKeys.self)
+                try container.encode(1, forKey: .first)
+                try container.encode("third", forKey: .third)
+                try container.encode([2], forKey: .second)
+            }
+        }
+        try EncodeKeyedGenericValues.expectParity(Shared())
+        try EncodeKeyedGenericValues.expectParity([Shared(), Shared()])
+        #expect(try JSON(JSON.Encoder().encode(Shared())) == ["shared": [2], "third": "third"])
+    }
+
+    @Test("Keyed Nested Objects With Many Keys")
+    func encodeKeyedNestedObjectsWithManyKeys() throws {
+        struct Level: Encodable {
+            struct Key: CodingKey {
+                var stringValue: String
+
+                var intValue: Int? {
+                    nil
+                }
+
+                init(_ stringValue: String) {
+                    self.stringValue = stringValue
+                }
+
+                init?(stringValue: String) {
+                    self.stringValue = stringValue
+                }
+
+                init?(intValue: Int) {
+                    nil
+                }
+            }
+
+            let depth: Int
+            let repeats: Bool
+
+            func encode(to encoder: any Encoder) throws {
+                var container = encoder.container(keyedBy: Key.self)
+                for index in 0..<20 {
+                    try container.encode("value \"\(index)\" {[,]}", forKey: Key("key\(index)"))
+                }
+                if depth > 0 {
+                    try container.encode(Level(depth: depth - 1, repeats: repeats), forKey: Key("nested"))
+                }
+                if repeats {
+                    try container.encode(depth, forKey: Key("key0"))
+                }
+            }
+        }
+        try EncodeKeyedGenericValues.expectParity(Level(depth: 6, repeats: false))
+        try EncodeKeyedGenericValues.expectParity(Level(depth: 6, repeats: true))
+        try EncodeKeyedGenericValues.expectParity([Level(depth: 2, repeats: true), Level(depth: 2, repeats: false)])
+    }
+
+    @Test("Keyed Container Used While A Nested Value Encodes", arguments: 0..<3)
+    func encodeKeyedContainerUsedDuringNestedValue(mode: Int) throws {
+        enum CodingKeys: String, CodingKey {
+            case first, child, sibling, list, last
+        }
+        final class Box {
+            var container: KeyedEncodingContainer<CodingKeys>?
+        }
+        struct Child: Encodable {
+            let box: Box
+            let mode: Int
+
+            func encode(to encoder: any Encoder) throws {
+                var own = encoder.singleValueContainer()
+                try own.encode("child")
+                switch mode {
+                case 0:
+                    try box.container?.encode("sibling", forKey: .sibling)
+                case 1:
+                    var nested = box.container?.nestedUnkeyedContainer(forKey: .list)
+                    try nested?.encode(1)
+                default:
+                    try box.container?.encode("replaced", forKey: .child)
+                }
+            }
+        }
+        struct Parent: Encodable {
+            let mode: Int
+
+            func encode(to encoder: any Encoder) throws {
+                var container = encoder.container(keyedBy: CodingKeys.self)
+                let box = Box()
+                box.container = container
+                try container.encode(1, forKey: .first)
+                try container.encode(Child(box: box, mode: mode), forKey: .child)
+                try container.encode(2, forKey: .last)
+            }
+        }
+        try EncodeKeyedGenericValues.expectParity(Parent(mode: mode))
+        try EncodeKeyedGenericValues.expectParity([Parent(mode: mode), Parent(mode: mode)])
     }
 
     @Suite("Encode Keyed Generic Values")
@@ -181,6 +588,9 @@ struct ObjectEncoderTests {
             let foundation = try foundationEncoder.encode(value)
             let jbird = try jbirdEncoder.encode(value)
             #expect(foundation == jbird, sourceLocation: sourceLocation)
+            let unsorted = try JSON.Encoder().encode(value)
+            #expect(try JSON(unsorted) == JSON(foundation), sourceLocation: sourceLocation)
+            #expect(unsorted.sorted() == foundation.sorted(), sourceLocation: sourceLocation)
         }
 
         static func expectArrayParity<Element>(

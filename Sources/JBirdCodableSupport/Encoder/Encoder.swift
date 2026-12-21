@@ -231,6 +231,9 @@ extension JSON {
             _ value: T
         ) throws -> Data where T: Encodable {
             try snapshotStrategy {
+                if let buffer = Encoder.buffer(userInfo: userInfo) {
+                    return try buffer.data(encoding: value)
+                }
                 let json = try JSON.encodePrimitive(value) {
                     let encoder = InternalEncoder.root(userInfo: userInfo)
                     try encoder.encode(value)
@@ -250,6 +253,14 @@ extension JSON {
             configuration: C.Type
         ) throws -> Data where T: EncodableWithConfiguration, C: EncodingConfigurationProviding, T.EncodingConfiguration == C.EncodingConfiguration {
             try snapshotStrategy {
+                if let buffer = Encoder.buffer(userInfo: userInfo) {
+                    return try buffer.data { encoder in
+                        try value.encode(
+                            to: encoder,
+                            configuration: configuration.encodingConfiguration
+                        )
+                    }
+                }
                 let encoder = InternalEncoder.root(userInfo: userInfo)
                 try value.encode(
                     to: encoder,
@@ -270,6 +281,14 @@ extension JSON {
             configuration: T.EncodingConfiguration
         ) throws -> Data where T: EncodableWithConfiguration {
             try snapshotStrategy {
+                if let buffer = Encoder.buffer(userInfo: userInfo) {
+                    return try buffer.data { encoder in
+                        try value.encode(
+                            to: encoder,
+                            configuration: configuration
+                        )
+                    }
+                }
                 let encoder = InternalEncoder.root(userInfo: userInfo)
                 try value.encode(
                     to: encoder,
@@ -306,6 +325,21 @@ extension JSON {
             return try Encoder.$encodingStrategy.withValue(encodingStrategy) {
                 try fn()
             }
+        }
+
+        private static func buffer(
+            userInfo: @autoclosure () -> [CodingUserInfoKey: any Sendable]
+        ) -> EncodingBuffer? {
+            let strategy = encodingStrategy.unsafelyUnwrapped
+            guard case .useDefaultKeys = strategy.keyEncodingStrategy,
+                  !strategy.outputFormatting.contains(.prettyPrinted),
+                  !strategy.outputFormatting.contains(.sortedKeys) else {
+                return nil
+            }
+            return EncodingBuffer(
+                userInfo: userInfo(),
+                escapesSlashes: !strategy.outputFormatting.contains(.withoutEscapingSlashes)
+            )
         }
 
         private static func serialize(

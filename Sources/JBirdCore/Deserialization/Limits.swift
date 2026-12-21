@@ -337,6 +337,14 @@ extension JSON {
         }
     #endif
 
+    package static var currentRecursionDepthLimit: Int {
+        recursionDepthLimit
+    }
+
+    package static var currentInputSizeLimit: Int {
+        inputSizeLimit
+    }
+
     static func inputSizeLimit(
         forPhysicalMemory physicalMemory: UInt64
     ) -> Int {
