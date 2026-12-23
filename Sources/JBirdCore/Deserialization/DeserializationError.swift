@@ -75,7 +75,7 @@ extension JSON {
         /// Thrown when an escape sequence in a string is invalid or unrecognized.
         case invalidEscape
 
-        /// Thrown when the JSON structure exceeds the maximum allowed nesting depth.
+        /// Thrown when the JSON structure exceeds the maximum allowed nesting depth, or when decoding a value that is nested too deeply for the stack space left on the current thread.
         /// By default, the depth limit is set for you automatically based on a heuristic applied to the system profile
         ///
         /// See ``JSON/withRecursionDepthLimit(_:operation:)-8riei`` or ``JSON/withRecursionDepthLimit(_:operation:)-9u6jf`` for more information.

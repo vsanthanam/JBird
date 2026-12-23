@@ -1457,29 +1457,58 @@ struct EncoderTests {
         }
     }
 
-    #if !DEBUG && !os(WASI)
+    #if !os(WASI) && (!DEBUG || canImport(Darwin) || os(Windows))
         @Test("Encode At Default Recursion Depth Limit")
         func defaultRecursionDepthLimit() async {
-            let depth = JSON.defaultRecursionDepthLimit
-            var array = RecursiveValue.array([])
-            var object = RecursiveValue.object([:])
-            for _ in 1..<depth {
-                array = .array([array])
-                object = .object(["k": object])
+            let limit = JSON.defaultRecursionDepthLimit
+            for depth in [min(limit, 256), limit] {
+                var array = RecursiveValue.array([])
+                var object = RecursiveValue.object([:])
+                for _ in 1..<depth {
+                    array = .array([array])
+                    object = .object(["k": object])
+                }
+                let expectations = [
+                    (array, String(repeating: "[", count: depth) + String(repeating: "]", count: depth)),
+                    (object, String(repeating: #"{"k":"#, count: depth - 1) + "{}" + String(repeating: "}", count: depth - 1))
+                ]
+                for (value, expected) in expectations {
+                    let encoded = await withCheckedContinuation { continuation in
+                        Thread.detachNewThread {
+                            let data = try? JSON.Encoder().encode(value)
+                            continuation.resume(returning: data.map { String(decoding: $0, as: UTF8.self) })
+                        }
+                    }
+                    #if DEBUG
+                        #expect(encoded == nil || encoded == expected)
+                    #else
+                        #expect(encoded == expected || (encoded == nil && depth > 256))
+                    #endif
+                }
             }
-            let expectations = [
-                (array, String(repeating: "[", count: depth) + String(repeating: "]", count: depth)),
-                (object, String(repeating: #"{"k":"#, count: depth - 1) + "{}" + String(repeating: "}", count: depth - 1))
-            ]
-            for (value, expected) in expectations {
-                let encoded = await withCheckedContinuation { continuation in
-                    Thread.detachNewThread {
-                        let data = try? JSON.Encoder().encode(value)
-                        continuation.resume(returning: data.map { String(decoding: $0, as: UTF8.self) })
+        }
+    #endif
+
+    #if canImport(Darwin)
+        @Test("Encode Beyond Available Stack Space")
+        func stackSpaceExhausted() async {
+            var tree = RecursiveTree(children: [:])
+            for _ in 0..<500 {
+                tree = RecursiveTree(children: ["k": tree])
+            }
+            let error: (any Error)? = await withCheckedContinuation { [tree] continuation in
+                Thread.detachNewThread {
+                    do {
+                        _ = try JSON.withRecursionDepthLimit(0) {
+                            try JSON.Encoder().encode(tree)
+                        }
+                        continuation.resume(returning: nil)
+                    } catch {
+                        continuation.resume(returning: error)
                     }
                 }
-                #expect(encoded == expected)
             }
+            #expect(error as? JSON.SerializationError == .depthLimitExceeded)
         }
     #endif
 
