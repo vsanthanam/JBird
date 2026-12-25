@@ -158,6 +158,17 @@ extension JSON {
             guard let start = buffer.baseAddress?.assumingMemoryBound(to: UInt8.self) else {
                 throw DeserializationError.invalidJSON
             }
+            #if canImport(Dispatch) && !os(WASI)
+                if buffer.count >= ConcurrentParser.minimumInputSize,
+                   let json = ConcurrentParser.parse(
+                       start,
+                       buffer.count,
+                       options,
+                       maxDepth
+                   ) {
+                    return json
+                }
+            #endif
             let parser = Parser(
                 start,
                 buffer.count,
