@@ -171,12 +171,18 @@ extension JSON {
             if options.contains(.includeByteOrderMark) {
                 serializeByteOrderMark(into: &bytes)
             }
-            let limit = switch json {
+            var limit = switch json {
             case .array, .object:
                 options.contains(.ignoreRecursionDepthLimit) ? 0 : recursionDepthLimit
             case .bool, .null, .number, .string:
                 0
             }
+            #if DEBUG
+                if limit != 0,
+                   let available = StackSpace.available {
+                    limit = min(limit, max(Int(available / 2048), 1))
+                }
+            #endif
             try serializeValue(
                 json: json,
                 into: &bytes,

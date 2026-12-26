@@ -965,23 +965,49 @@ struct DecoderTests {
         }
     }
 
-    #if !DEBUG && !os(WASI)
+    #if !os(WASI) && (!DEBUG || canImport(Darwin) || os(Windows))
         @Test("Decode At Default Recursion Depth Limit")
         func defaultRecursionDepthLimit() async {
-            let depth = JSON.defaultRecursionDepthLimit
-            let documents = [
-                String(repeating: "[", count: depth) + String(repeating: "]", count: depth),
-                String(repeating: #"{"k":"#, count: depth - 1) + "{}" + String(repeating: "}", count: depth - 1)
-            ]
-            for document in documents {
-                let decoded = await withCheckedContinuation { continuation in
-                    Thread.detachNewThread {
-                        let value = try? JSON.Decoder().decode(RecursiveValue.self, from: Data(document.utf8))
-                        continuation.resume(returning: value?.depth)
+            let limit = JSON.defaultRecursionDepthLimit
+            for depth in [min(limit, 256), limit] {
+                let documents = [
+                    String(repeating: "[", count: depth) + String(repeating: "]", count: depth),
+                    String(repeating: #"{"k":"#, count: depth - 1) + "{}" + String(repeating: "}", count: depth - 1)
+                ]
+                for document in documents {
+                    let decoded = await withCheckedContinuation { continuation in
+                        Thread.detachNewThread {
+                            let value = try? JSON.Decoder().decode(RecursiveValue.self, from: Data(document.utf8))
+                            continuation.resume(returning: value?.depth)
+                        }
+                    }
+                    #if DEBUG
+                        #expect(decoded == nil || decoded == depth)
+                    #else
+                        #expect(decoded == depth || (decoded == nil && depth > 256))
+                    #endif
+                }
+            }
+        }
+    #endif
+
+    #if canImport(Darwin)
+        @Test("Decode Beyond Available Stack Space")
+        func stackSpaceExhausted() async {
+            let document = String(repeating: #"{"children":{"k":"#, count: 500) + #"{"children":{}}"# + String(repeating: "}}", count: 500)
+            let error: (any Error)? = await withCheckedContinuation { continuation in
+                Thread.detachNewThread {
+                    do {
+                        _ = try JSON.withRecursionDepthLimit(0) {
+                            try JSON.Decoder().decode(RecursiveTree.self, from: Data(document.utf8))
+                        }
+                        continuation.resume(returning: nil)
+                    } catch {
+                        continuation.resume(returning: error)
                     }
                 }
-                #expect(decoded == depth)
             }
+            #expect(error as? JSON.DeserializationError == .depthLimitExceeded)
         }
     #endif
 

@@ -84,6 +84,8 @@ final class InternalEncoder: Encoder {
 
         let keyEncodingStrategy = JSON.Encoder.currentKeyEncodingStrategy
 
+        let stackLimit = StackSpace.limit
+
         var count: Int {
             containers.count
         }
@@ -244,6 +246,9 @@ final class InternalEncoder: Encoder {
     func encode<T>(
         _ value: T
     ) throws where T: Encodable {
+        guard StackSpace.isAvailable(above: storage.stackLimit) else {
+            throw JSON.SerializationError.depthLimitExceeded
+        }
         switch ObjectIdentifier(T.self) {
         case ObjectIdentifier(Date.self),
              ObjectIdentifier(Data.self),

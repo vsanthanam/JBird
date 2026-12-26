@@ -1672,7 +1672,7 @@ struct DeserializationTests {
     func warmLimits() {
         JSON.warmLimits()
         #expect(JSON.defaultRecursionDepthLimit >= 16)
-        #expect(JSON.defaultRecursionDepthLimit <= 256)
+        #expect(JSON.defaultRecursionDepthLimit <= 513)
         #expect(JSON.defaultInputSizeLimit >= 1024 * 1024)
         #expect(JSON.defaultInputSizeLimit <= 50 * 1024 * 1024)
     }

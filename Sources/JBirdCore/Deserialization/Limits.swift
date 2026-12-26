@@ -44,12 +44,14 @@ extension JSON {
     /// The default recursion depth limit
     ///
     /// The limit bounds how deeply arrays and objects can be nested in a JSON value, and is enforced when deserializing and when serializing.
-    /// Deserialization itself does not recurse, but decoding, comparing, hashing, serializing, and releasing a value do, and use stack space in proportion to its depth.
+    /// Deserialization itself does not recurse, but encoding, decoding, comparing, hashing, serializing, and releasing a value do, and use stack space in proportion to its depth.
     ///
     /// This is calculated based on the default thread stack size of the system upon the first invocation of a deserialization or serialization operation.
     /// Subsequent invocations will use the same limit to avoid recalculating it again.
     ///
-    /// The default is chosen for optimized builds. Unoptimized builds use more stack space for each level of nesting, so a value within the default limit can still overflow the stack in a debug build.
+    /// A value within the limit can still need more stack space than the current thread has left. On Apple platforms and Windows, encoding or decoding such a value throws ``JSON/SerializationError/depthLimitExceeded`` or ``JSON/DeserializationError/depthLimitExceeded`` instead of overflowing the stack, as does serializing it in an unoptimized build.
+    ///
+    /// Comparing, hashing, and releasing a value cannot throw. The default is chosen for optimized builds, and unoptimized builds use more stack space for each level of nesting, so these operations can still overflow the stack in a debug build for a value within the default limit.
     ///
     /// You can alter this behavior in three ways:
     /// - By calling ``JSON/withRecursionDepthLimit(_:operation:)-8riei`` to set a custom limit for the current task
@@ -309,7 +311,7 @@ extension JSON {
             GetCurrentThreadStackLimits(&low, &high)
 
             let stackBytes = Int(high &- low)
-            return min(256, max(16, stackBytes / 2048))
+            return min(513, max(16, stackBytes / 512))
         }
 
     #elseif os(WASI) || arch(wasm32)
@@ -333,7 +335,11 @@ extension JSON {
 
             var size: size_t = 0
             pthread_attr_getstacksize(attr, &size)
-            return min(256, max(16, size / 2048))
+            #if canImport(Darwin)
+                return min(513, max(16, size / 512))
+            #else
+                return min(256, max(16, size / 2048))
+            #endif
         }
     #endif
 

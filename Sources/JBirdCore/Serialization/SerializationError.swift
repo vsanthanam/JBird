@@ -39,7 +39,7 @@ extension JSON {
         /// Thrown when attempting to serialize a leaf JSON fragment without options that allow it
         case illegalFragment
 
-        /// Thrown when the JSON value exceeds the maximum allowed nesting depth.
+        /// Thrown when the JSON value exceeds the maximum allowed nesting depth, or when a value is nested too deeply for the stack space left on the current thread.
         /// By default, the depth limit is set for you automatically based on a heuristic applied to the system profile
         ///
         /// See ``JSON/withRecursionDepthLimit(_:operation:)-8riei`` or ``JSON/withRecursionDepthLimit(_:operation:)-9u6jf`` for more information.
