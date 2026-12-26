@@ -188,17 +188,12 @@ extension JSON {
             _ type: T.Type = T.self,
             from data: Data
         ) throws -> T where T: Decodable {
-            try snapshotStrategy {
-                let json = try JSON.value(
-                    for: data,
-                    options: [.fragmentsAllowed, .allowByteOrderMark]
-                )
-                return try json.decodePrimitive(type) {
-                    let decoder = InternalDecoder.root(
-                        for: json,
-                        userInfo: userInfo
-                    )
-                    return try decoder.decode(type)
+            try withDocument(of: data) { document in
+                try document.decodePrimitive(
+                    type,
+                    at: 0
+                ) {
+                    try InternalDecoder.root(for: document).decode(type)
                 }
             }
         }
@@ -214,17 +209,9 @@ extension JSON {
             from data: Data,
             configuration: T.DecodingConfiguration
         ) throws -> T where T: DecodableWithConfiguration {
-            try snapshotStrategy {
-                let json = try JSON.value(
-                    for: data,
-                    options: [.fragmentsAllowed, .allowByteOrderMark]
-                )
-                let decoder = InternalDecoder.root(
-                    for: json,
-                    userInfo: userInfo
-                )
-                return try T(
-                    from: decoder,
+            try withDocument(of: data) { document in
+                try T(
+                    from: InternalDecoder.root(for: document),
                     configuration: configuration
                 )
             }
@@ -241,17 +228,9 @@ extension JSON {
             from data: Data,
             configuration: C.Type
         ) throws -> T where T: DecodableWithConfiguration, C: DecodingConfigurationProviding, T.DecodingConfiguration == C.DecodingConfiguration {
-            try snapshotStrategy {
-                let json = try JSON.value(
-                    for: data,
-                    options: [.fragmentsAllowed, .allowByteOrderMark]
-                )
-                let decoder = InternalDecoder.root(
-                    for: json,
-                    userInfo: userInfo
-                )
-                return try T(
-                    from: decoder,
+            try withDocument(of: data) { document in
+                try T(
+                    from: InternalDecoder.root(for: document),
                     configuration: configuration.decodingConfiguration
                 )
             }
@@ -266,20 +245,39 @@ extension JSON {
             let nonConformingFloatDecodingStrategy: NonConformingFloatDecodingStrategy
         }
 
-        @TaskLocal
-        static var decodingStrategy: DecodingStrategy? = nil
-
-        private func snapshotStrategy<T>(
-            _ fn: () throws -> T
-        ) rethrows -> T {
-            let decodingStrategy = DecodingStrategy(
+        /// Read a document, and decode it.
+        ///
+        /// The document is read into a tape, and decoded from the tape. The tape is only usable while the bytes of the data are, which is
+        /// until this function returns. If a decoder or a container is kept for longer than that, the document copies the bytes.
+        private func withDocument<T>(
+            of data: Data,
+            _ decode: (Document) throws -> T
+        ) throws -> T {
+            let strategy = DecodingStrategy(
                 keyDecodingStrategy: keyDecodingStrategy,
                 dateDecodingStrategy: dateDecodingStrategy,
                 dataDecodingStrategy: dataDecodingStrategy,
                 nonConformingFloatDecodingStrategy: nonConformingFloatDecodingStrategy
             )
-            return try Decoder.$decodingStrategy.withValue(decodingStrategy) {
-                try fn()
+            let userInfo = userInfo
+            return try data.withUnsafeBytes { buffer in
+                var document = try Document(
+                    tape: JSON.tape(for: buffer),
+                    strategy: strategy,
+                    userInfo: userInfo
+                )
+                defer {
+                    if !isKnownUniquelyReferenced(&document) {
+                        document.keep(buffer)
+                    }
+                }
+                // A string that is not UTF-8 is an error wherever it is in the document, and whatever else goes wrong. A string that is
+                // decoded is checked as it is made, so only the strings that were not decoded are left to check here.
+                let value = Result {
+                    try decode(document)
+                }
+                try document.tape.verifyText()
+                return try value.get()
             }
         }
 
@@ -290,10 +288,11 @@ extension JSON {
         private let _nonConformingFloatDecodingStrategy = CompatibilityMutex<NonConformingFloatDecodingStrategy>(.throw)
 
         static func decodeKey(
+            strategy: KeyDecodingStrategy,
             path: [any CodingKey],
             key: JSON.Key
         ) -> any CodingKey {
-            switch decodingStrategy.unsafelyUnwrapped.keyDecodingStrategy {
+            switch strategy {
             case .useDefaultKeys:
                 return ObjectCodingKey(key)
             case .convertFromSnakeCase:
@@ -306,9 +305,9 @@ extension JSON {
         }
 
         static func decodeDate(
-            decoder: any Swift.Decoder
+            decoder: InternalDecoder
         ) throws -> Date {
-            switch decodingStrategy.unsafelyUnwrapped.dateDecodingStrategy {
+            switch decoder.document.strategy.dateDecodingStrategy {
             case .deferredToDate:
                 return try Date(from: decoder)
             case .iso8601:
@@ -358,9 +357,9 @@ extension JSON {
         }
 
         static func decodeData(
-            decoder: any Swift.Decoder
+            decoder: InternalDecoder
         ) throws -> Data {
-            switch decodingStrategy.unsafelyUnwrapped.dataDecodingStrategy {
+            switch decoder.document.strategy.dataDecodingStrategy {
             case .base64:
                 let str = try String(from: decoder)
                 guard let data = Data(base64Encoded: str) else {
@@ -430,8 +429,9 @@ extension JSON {
             // 8a3e5c98e4673c28c5ce63d010b1a0ee91a9edf2):
             // https://github.com/swiftlang/swift-foundation/blob/8a3e5c98e4673c28c5ce63d010b1a0ee91a9edf2/Sources/FoundationEssentials/JSON/JSONDecoder.swift#L669-L671
             // https://github.com/swiftlang/swift-foundation/blob/8a3e5c98e4673c28c5ce63d010b1a0ee91a9edf2/Sources/FoundationEssentials/JSON/JSONDecoder.swift#L777-L820
-            let number: JSON.Number = if case let .number(value) = decoder.value {
-                value
+            let node = decoder.document.nodes[decoder.index]
+            let number: JSON.Number = if node.isNumber {
+                decoder.document.tape.number(node)
             } else {
                 try JSON.Number(decoder.singleValueContainer().decode(Double.self))
             }
@@ -454,8 +454,10 @@ extension JSON {
 @available(macOS 14.0, macCatalyst 17.0, iOS 17.0, watchOS 10.0, tvOS 17.0, visionOS 2.0, *)
 extension JSON {
 
-    func decodeDouble() throws -> Double {
-        switch JSON.Decoder.decodingStrategy.unsafelyUnwrapped.nonConformingFloatDecodingStrategy {
+    func decodeDouble(
+        _ strategy: JSON.Decoder.NonConformingFloatDecodingStrategy
+    ) throws -> Double {
+        switch strategy {
         case .throw:
             return try convert()
         case let .convertFromString(positiveInfinity, negativeInfinity, nan):
@@ -479,8 +481,10 @@ extension JSON {
         }
     }
 
-    func decodeFloat() throws -> Float {
-        switch JSON.Decoder.decodingStrategy.unsafelyUnwrapped.nonConformingFloatDecodingStrategy {
+    func decodeFloat(
+        _ strategy: JSON.Decoder.NonConformingFloatDecodingStrategy
+    ) throws -> Float {
+        switch strategy {
         case .throw:
             return try convert()
         case let .convertFromString(positiveInfinity, negativeInfinity, nan):

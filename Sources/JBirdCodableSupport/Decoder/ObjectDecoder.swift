@@ -27,30 +27,14 @@ import Foundation
 import JBirdCore
 
 @available(macOS 14.0, macCatalyst 17.0, iOS 17.0, watchOS 10.0, tvOS 17.0, visionOS 2.0, *)
-final class ObjectDecoder<Key>: KeyedDecodingContainerProtocol where Key: CodingKey {
+struct ObjectDecoder<Key>: KeyedDecodingContainerProtocol where Key: CodingKey {
 
     // MARK: - Initializer
 
     init(
-        decoder: InternalDecoder,
-        object: JSON.Object
+        decoder: InternalDecoder
     ) {
         self.decoder = decoder
-        self.object = object
-        if case .useDefaultKeys = JSON.Decoder.decodingStrategy.unsafelyUnwrapped.keyDecodingStrategy {
-            keyMapping = nil
-        } else {
-            var mapping: [String: JSON.Key] = [:]
-            mapping.reserveCapacity(object.count)
-            for key in object.keys {
-                let decodedKey = JSON.Decoder.decodeKey(
-                    path: decoder.codingPath,
-                    key: key
-                )
-                mapping[decodedKey.stringValue] = key
-            }
-            keyMapping = mapping
-        }
     }
 
     // MARK: - KeyedDecodingContainerProtocol
@@ -60,166 +44,113 @@ final class ObjectDecoder<Key>: KeyedDecodingContainerProtocol where Key: Coding
     }
 
     var allKeys: [Key] {
-        if let keyMapping {
-            keyMapping.keys.compactMap(Key.init(stringValue:))
-        } else {
-            object.keys.compactMap(Key.init(stringValue:))
-        }
+        decoder.keys().compactMap(Key.init(stringValue:))
     }
 
     func contains(
         _ key: Key
     ) -> Bool {
-        if let keyMapping {
-            keyMapping[key.stringValue] != nil
-        } else {
-            object[key.stringValue] != nil
-        }
+        decoder.value(for: key.stringValue) != nil
     }
 
     func decodeNil(
         forKey key: Key
     ) throws -> Bool {
-        try value(forKey: key).isNull
+        try document.isNull(at: value(forKey: key))
     }
 
     func decode(
         _ type: Bool.Type,
         forKey key: Key
     ) throws -> Bool {
-        let value = try value(forKey: key)
-        do {
-            return try value.convert()
-        } catch {
-            let context = DecodingError.Context(
-                codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
-                debugDescription: "Expected \(type) but found \(value.backingTypeDescription)",
-                underlyingError: error
-            )
-            throw DecodingError.typeMismatch(
-                type,
-                context
-            )
-        }
+        let index = try value(forKey: key)
+        return try document.bool(at: index) ?? document.convert(
+            index,
+            to: type,
+            at: path(to: key)
+        )
     }
 
     func decode(
         _ type: Float.Type,
         forKey key: Key
     ) throws -> Float {
-        let value = try value(forKey: key)
-        do {
-            return try value.decodeFloat()
-        } catch {
-            throw DecodingError.numberMismatch(
-                type,
-                value: value,
-                codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
-                underlyingError: error
-            )
-        }
+        let index = try value(forKey: key)
+        return try document.number(at: index, type) ?? document.convertFloat(
+            index,
+            at: path(to: key)
+        )
     }
 
     func decode(
         _ type: Double.Type,
         forKey key: Key
     ) throws -> Double {
-        let value = try value(forKey: key)
-        do {
-            return try value.decodeDouble()
-        } catch {
-            throw DecodingError.numberMismatch(
-                type,
-                value: value,
-                codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
-                underlyingError: error
-            )
-        }
+        let index = try value(forKey: key)
+        return try document.double(at: index) ?? document.convertDouble(
+            index,
+            at: path(to: key)
+        )
     }
 
     func decode(
         _ type: Int.Type,
         forKey key: Key
     ) throws -> Int {
-        let value = try value(forKey: key)
-        do {
-            return try value.convert()
-        } catch {
-            throw DecodingError.numberMismatch(
-                type,
-                value: value,
-                codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
-                underlyingError: error
-            )
-        }
+        let index = try value(forKey: key)
+        return try document.integer(at: index, type) ?? document.convertNumber(
+            index,
+            to: type,
+            at: path(to: key)
+        )
     }
 
     func decode(
         _ type: Int8.Type,
         forKey key: Key
     ) throws -> Int8 {
-        let value = try value(forKey: key)
-        do {
-            return try value.convert()
-        } catch {
-            throw DecodingError.numberMismatch(
-                type,
-                value: value,
-                codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
-                underlyingError: error
-            )
-        }
+        let index = try value(forKey: key)
+        return try document.integer(at: index, type) ?? document.convertNumber(
+            index,
+            to: type,
+            at: path(to: key)
+        )
     }
 
     func decode(
         _ type: Int16.Type,
         forKey key: Key
     ) throws -> Int16 {
-        let value = try value(forKey: key)
-        do {
-            return try value.convert()
-        } catch {
-            throw DecodingError.numberMismatch(
-                type,
-                value: value,
-                codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
-                underlyingError: error
-            )
-        }
+        let index = try value(forKey: key)
+        return try document.integer(at: index, type) ?? document.convertNumber(
+            index,
+            to: type,
+            at: path(to: key)
+        )
     }
 
     func decode(
         _ type: Int32.Type,
         forKey key: Key
     ) throws -> Int32 {
-        let value = try value(forKey: key)
-        do {
-            return try value.convert()
-        } catch {
-            throw DecodingError.numberMismatch(
-                type,
-                value: value,
-                codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
-                underlyingError: error
-            )
-        }
+        let index = try value(forKey: key)
+        return try document.integer(at: index, type) ?? document.convertNumber(
+            index,
+            to: type,
+            at: path(to: key)
+        )
     }
 
     func decode(
         _ type: Int64.Type,
         forKey key: Key
     ) throws -> Int64 {
-        let value = try value(forKey: key)
-        do {
-            return try value.convert()
-        } catch {
-            throw DecodingError.numberMismatch(
-                type,
-                value: value,
-                codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
-                underlyingError: error
-            )
-        }
+        let index = try value(forKey: key)
+        return try document.integer(at: index, type) ?? document.convertNumber(
+            index,
+            to: type,
+            at: path(to: key)
+        )
     }
 
     @available(macOS 15.0, macCatalyst 18.0, iOS 18.0, watchOS 11.0, tvOS 18.0, *)
@@ -227,102 +158,72 @@ final class ObjectDecoder<Key>: KeyedDecodingContainerProtocol where Key: Coding
         _ type: Int128.Type,
         forKey key: Key
     ) throws -> Int128 {
-        let value = try value(forKey: key)
-        do {
-            return try value.convert()
-        } catch {
-            throw DecodingError.numberMismatch(
-                type,
-                value: value,
-                codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
-                underlyingError: error
-            )
-        }
+        let index = try value(forKey: key)
+        return try document.integer(at: index, type) ?? document.convertNumber(
+            index,
+            to: type,
+            at: path(to: key)
+        )
     }
 
     func decode(
         _ type: UInt.Type,
         forKey key: Key
     ) throws -> UInt {
-        let value = try value(forKey: key)
-        do {
-            return try value.convert()
-        } catch {
-            throw DecodingError.numberMismatch(
-                type,
-                value: value,
-                codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
-                underlyingError: error
-            )
-        }
+        let index = try value(forKey: key)
+        return try document.integer(at: index, type) ?? document.convertNumber(
+            index,
+            to: type,
+            at: path(to: key)
+        )
     }
 
     func decode(
         _ type: UInt8.Type,
         forKey key: Key
     ) throws -> UInt8 {
-        let value = try value(forKey: key)
-        do {
-            return try value.convert()
-        } catch {
-            throw DecodingError.numberMismatch(
-                type,
-                value: value,
-                codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
-                underlyingError: error
-            )
-        }
+        let index = try value(forKey: key)
+        return try document.integer(at: index, type) ?? document.convertNumber(
+            index,
+            to: type,
+            at: path(to: key)
+        )
     }
 
     func decode(
         _ type: UInt16.Type,
         forKey key: Key
     ) throws -> UInt16 {
-        let value = try value(forKey: key)
-        do {
-            return try value.convert()
-        } catch {
-            throw DecodingError.numberMismatch(
-                type,
-                value: value,
-                codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
-                underlyingError: error
-            )
-        }
+        let index = try value(forKey: key)
+        return try document.integer(at: index, type) ?? document.convertNumber(
+            index,
+            to: type,
+            at: path(to: key)
+        )
     }
 
     func decode(
         _ type: UInt32.Type,
         forKey key: Key
     ) throws -> UInt32 {
-        let value = try value(forKey: key)
-        do {
-            return try value.convert()
-        } catch {
-            throw DecodingError.numberMismatch(
-                type,
-                value: value,
-                codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
-                underlyingError: error
-            )
-        }
+        let index = try value(forKey: key)
+        return try document.integer(at: index, type) ?? document.convertNumber(
+            index,
+            to: type,
+            at: path(to: key)
+        )
     }
 
     func decode(
         _ type: UInt64.Type,
         forKey key: Key
     ) throws -> UInt64 {
-        let value = try value(forKey: key)
-        do {
-            return try value.convert()
-        } catch {
-            throw DecodingError.numberMismatch(
-                type,
-                value: value,
-                codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
-                underlyingError: error
-            )
-        }
+        let index = try value(forKey: key)
+        return try document.integer(at: index, type) ?? document.convertNumber(
+            index,
+            to: type,
+            at: path(to: key)
+        )
     }
 
     @available(macOS 15.0, macCatalyst 18.0, iOS 18.0, watchOS 11.0, tvOS 18.0, *)
@@ -330,54 +231,42 @@ final class ObjectDecoder<Key>: KeyedDecodingContainerProtocol where Key: Coding
         _ type: UInt128.Type,
         forKey key: Key
     ) throws -> UInt128 {
-        let value = try value(forKey: key)
-        do {
-            return try value.convert()
-        } catch {
-            throw DecodingError.numberMismatch(
-                type,
-                value: value,
-                codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
-                underlyingError: error
-            )
-        }
+        let index = try value(forKey: key)
+        return try document.integer(at: index, type) ?? document.convertNumber(
+            index,
+            to: type,
+            at: path(to: key)
+        )
     }
 
     func decode(
         _ type: String.Type,
         forKey key: Key
     ) throws -> String {
-        let value = try value(forKey: key)
-        do {
-            return try value.convert()
-        } catch {
-            let context = DecodingError.Context(
-                codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
-                debugDescription: "Expected \(type) but found \(value.backingTypeDescription)",
-                underlyingError: error
-            )
-            throw DecodingError.typeMismatch(
-                type,
-                context
-            )
-        }
+        let index = try value(forKey: key)
+        return try document.string(at: index) ?? document.convert(
+            index,
+            to: type,
+            at: path(to: key)
+        )
     }
 
     func decode<T>(
         _ type: T.Type,
         forKey key: Key
     ) throws -> T where T: Decodable {
-        let value = try value(forKey: key)
+        let index = try value(forKey: key)
         @inline(__always)
         func nested() throws -> T {
             try nestedDecoder(
-                for: value,
+                for: index,
                 forKey: key
             )
             .decode(type)
         }
-        return try value.decodePrimitive(
+        return try document.decodePrimitive(
             type,
+            at: index,
             otherwise: nested
         )
     }
@@ -386,160 +275,110 @@ final class ObjectDecoder<Key>: KeyedDecodingContainerProtocol where Key: Coding
         _ type: Bool.Type,
         forKey key: Key
     ) throws -> Bool? {
-        guard let value = valueIfPresent(forKey: key),
-              !value.isNull else {
+        guard let index = valueIfPresent(forKey: key) else {
             return nil
         }
-        return try value.decodePrimitive(type) {
-            let nestedDecoder = InternalDecoder(
-                storage: decoder.storage,
-                value: value,
-                codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
-                userInfo: decoder.userInfo,
-                parent: decoder
-            )
-            return try nestedDecoder.decode(type)
-        }
+        return try document.bool(at: index) ?? document.convert(
+            index,
+            to: type,
+            at: path(to: key)
+        )
     }
 
     func decodeIfPresent(
         _ type: Float.Type,
         forKey key: Key
     ) throws -> Float? {
-        guard let value = valueIfPresent(forKey: key),
-              !value.isNull else {
+        guard let index = valueIfPresent(forKey: key) else {
             return nil
         }
-        return try value.decodePrimitive(type) {
-            let nestedDecoder = InternalDecoder(
-                storage: decoder.storage,
-                value: value,
-                codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
-                userInfo: decoder.userInfo,
-                parent: decoder
-            )
-            return try nestedDecoder.decode(type)
-        }
+        return try document.number(at: index, type) ?? document.convertFloat(
+            index,
+            at: path(to: key)
+        )
     }
 
     func decodeIfPresent(
         _ type: Double.Type,
         forKey key: Key
     ) throws -> Double? {
-        guard let value = valueIfPresent(forKey: key),
-              !value.isNull else {
+        guard let index = valueIfPresent(forKey: key) else {
             return nil
         }
-        return try value.decodePrimitive(type) {
-            let nestedDecoder = InternalDecoder(
-                storage: decoder.storage,
-                value: value,
-                codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
-                userInfo: decoder.userInfo,
-                parent: decoder
-            )
-            return try nestedDecoder.decode(type)
-        }
+        return try document.double(at: index) ?? document.convertDouble(
+            index,
+            at: path(to: key)
+        )
     }
 
     func decodeIfPresent(
         _ type: Int.Type,
         forKey key: Key
     ) throws -> Int? {
-        guard let value = valueIfPresent(forKey: key),
-              !value.isNull else {
+        guard let index = valueIfPresent(forKey: key) else {
             return nil
         }
-        return try value.decodePrimitive(type) {
-            let nestedDecoder = InternalDecoder(
-                storage: decoder.storage,
-                value: value,
-                codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
-                userInfo: decoder.userInfo,
-                parent: decoder
-            )
-            return try nestedDecoder.decode(type)
-        }
+        return try document.integer(at: index, type) ?? document.convertNumber(
+            index,
+            to: type,
+            at: path(to: key)
+        )
     }
 
     func decodeIfPresent(
         _ type: Int8.Type,
         forKey key: Key
     ) throws -> Int8? {
-        guard let value = valueIfPresent(forKey: key),
-              !value.isNull else {
+        guard let index = valueIfPresent(forKey: key) else {
             return nil
         }
-        return try value.decodePrimitive(type) {
-            let nestedDecoder = InternalDecoder(
-                storage: decoder.storage,
-                value: value,
-                codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
-                userInfo: decoder.userInfo,
-                parent: decoder
-            )
-            return try nestedDecoder.decode(type)
-        }
+        return try document.integer(at: index, type) ?? document.convertNumber(
+            index,
+            to: type,
+            at: path(to: key)
+        )
     }
 
     func decodeIfPresent(
         _ type: Int16.Type,
         forKey key: Key
     ) throws -> Int16? {
-        guard let value = valueIfPresent(forKey: key),
-              !value.isNull else {
+        guard let index = valueIfPresent(forKey: key) else {
             return nil
         }
-        return try value.decodePrimitive(type) {
-            let nestedDecoder = InternalDecoder(
-                storage: decoder.storage,
-                value: value,
-                codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
-                userInfo: decoder.userInfo,
-                parent: decoder
-            )
-            return try nestedDecoder.decode(type)
-        }
+        return try document.integer(at: index, type) ?? document.convertNumber(
+            index,
+            to: type,
+            at: path(to: key)
+        )
     }
 
     func decodeIfPresent(
         _ type: Int32.Type,
         forKey key: Key
     ) throws -> Int32? {
-        guard let value = valueIfPresent(forKey: key),
-              !value.isNull else {
+        guard let index = valueIfPresent(forKey: key) else {
             return nil
         }
-        return try value.decodePrimitive(type) {
-            let nestedDecoder = InternalDecoder(
-                storage: decoder.storage,
-                value: value,
-                codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
-                userInfo: decoder.userInfo,
-                parent: decoder
-            )
-            return try nestedDecoder.decode(type)
-        }
+        return try document.integer(at: index, type) ?? document.convertNumber(
+            index,
+            to: type,
+            at: path(to: key)
+        )
     }
 
     func decodeIfPresent(
         _ type: Int64.Type,
         forKey key: Key
     ) throws -> Int64? {
-        guard let value = valueIfPresent(forKey: key),
-              !value.isNull else {
+        guard let index = valueIfPresent(forKey: key) else {
             return nil
         }
-        return try value.decodePrimitive(type) {
-            let nestedDecoder = InternalDecoder(
-                storage: decoder.storage,
-                value: value,
-                codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
-                userInfo: decoder.userInfo,
-                parent: decoder
-            )
-            return try nestedDecoder.decode(type)
-        }
+        return try document.integer(at: index, type) ?? document.convertNumber(
+            index,
+            to: type,
+            at: path(to: key)
+        )
     }
 
     @available(macOS 15.0, macCatalyst 18.0, iOS 18.0, watchOS 11.0, tvOS 18.0, *)
@@ -547,120 +386,84 @@ final class ObjectDecoder<Key>: KeyedDecodingContainerProtocol where Key: Coding
         _ type: Int128.Type,
         forKey key: Key
     ) throws -> Int128? {
-        guard let value = valueIfPresent(forKey: key),
-              !value.isNull else {
+        guard let index = valueIfPresent(forKey: key) else {
             return nil
         }
-        return try value.decodePrimitive(type) {
-            let nestedDecoder = InternalDecoder(
-                storage: decoder.storage,
-                value: value,
-                codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
-                userInfo: decoder.userInfo,
-                parent: decoder
-            )
-            return try nestedDecoder.decode(type)
-        }
+        return try document.integer(at: index, type) ?? document.convertNumber(
+            index,
+            to: type,
+            at: path(to: key)
+        )
     }
 
     func decodeIfPresent(
         _ type: UInt.Type,
         forKey key: Key
     ) throws -> UInt? {
-        guard let value = valueIfPresent(forKey: key),
-              !value.isNull else {
+        guard let index = valueIfPresent(forKey: key) else {
             return nil
         }
-        return try value.decodePrimitive(type) {
-            let nestedDecoder = InternalDecoder(
-                storage: decoder.storage,
-                value: value,
-                codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
-                userInfo: decoder.userInfo,
-                parent: decoder
-            )
-            return try nestedDecoder.decode(type)
-        }
+        return try document.integer(at: index, type) ?? document.convertNumber(
+            index,
+            to: type,
+            at: path(to: key)
+        )
     }
 
     func decodeIfPresent(
         _ type: UInt8.Type,
         forKey key: Key
     ) throws -> UInt8? {
-        guard let value = valueIfPresent(forKey: key),
-              !value.isNull else {
+        guard let index = valueIfPresent(forKey: key) else {
             return nil
         }
-        return try value.decodePrimitive(type) {
-            let nestedDecoder = InternalDecoder(
-                storage: decoder.storage,
-                value: value,
-                codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
-                userInfo: decoder.userInfo,
-                parent: decoder
-            )
-            return try nestedDecoder.decode(type)
-        }
+        return try document.integer(at: index, type) ?? document.convertNumber(
+            index,
+            to: type,
+            at: path(to: key)
+        )
     }
 
     func decodeIfPresent(
         _ type: UInt16.Type,
         forKey key: Key
     ) throws -> UInt16? {
-        guard let value = valueIfPresent(forKey: key),
-              !value.isNull else {
+        guard let index = valueIfPresent(forKey: key) else {
             return nil
         }
-        return try value.decodePrimitive(type) {
-            let nestedDecoder = InternalDecoder(
-                storage: decoder.storage,
-                value: value,
-                codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
-                userInfo: decoder.userInfo,
-                parent: decoder
-            )
-            return try nestedDecoder.decode(type)
-        }
+        return try document.integer(at: index, type) ?? document.convertNumber(
+            index,
+            to: type,
+            at: path(to: key)
+        )
     }
 
     func decodeIfPresent(
         _ type: UInt32.Type,
         forKey key: Key
     ) throws -> UInt32? {
-        guard let value = valueIfPresent(forKey: key),
-              !value.isNull else {
+        guard let index = valueIfPresent(forKey: key) else {
             return nil
         }
-        return try value.decodePrimitive(type) {
-            let nestedDecoder = InternalDecoder(
-                storage: decoder.storage,
-                value: value,
-                codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
-                userInfo: decoder.userInfo,
-                parent: decoder
-            )
-            return try nestedDecoder.decode(type)
-        }
+        return try document.integer(at: index, type) ?? document.convertNumber(
+            index,
+            to: type,
+            at: path(to: key)
+        )
     }
 
     func decodeIfPresent(
         _ type: UInt64.Type,
         forKey key: Key
     ) throws -> UInt64? {
-        guard let value = valueIfPresent(forKey: key),
-              !value.isNull else {
+        guard let index = valueIfPresent(forKey: key) else {
             return nil
         }
-        return try value.decodePrimitive(type) {
-            let nestedDecoder = InternalDecoder(
-                storage: decoder.storage,
-                value: value,
-                codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
-                userInfo: decoder.userInfo,
-                parent: decoder
-            )
-            return try nestedDecoder.decode(type)
-        }
+        return try document.integer(at: index, type) ?? document.convertNumber(
+            index,
+            to: type,
+            at: path(to: key)
+        )
     }
 
     @available(macOS 15.0, macCatalyst 18.0, iOS 18.0, watchOS 11.0, tvOS 18.0, *)
@@ -668,60 +471,48 @@ final class ObjectDecoder<Key>: KeyedDecodingContainerProtocol where Key: Coding
         _ type: UInt128.Type,
         forKey key: Key
     ) throws -> UInt128? {
-        guard let value = valueIfPresent(forKey: key),
-              !value.isNull else {
+        guard let index = valueIfPresent(forKey: key) else {
             return nil
         }
-        return try value.decodePrimitive(type) {
-            let nestedDecoder = InternalDecoder(
-                storage: decoder.storage,
-                value: value,
-                codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
-                userInfo: decoder.userInfo,
-                parent: decoder
-            )
-            return try nestedDecoder.decode(type)
-        }
+        return try document.integer(at: index, type) ?? document.convertNumber(
+            index,
+            to: type,
+            at: path(to: key)
+        )
     }
 
     func decodeIfPresent(
         _ type: String.Type,
         forKey key: Key
     ) throws -> String? {
-        guard let value = valueIfPresent(forKey: key),
-              !value.isNull else {
+        guard let index = valueIfPresent(forKey: key) else {
             return nil
         }
-        return try value.decodePrimitive(type) {
-            let nestedDecoder = InternalDecoder(
-                storage: decoder.storage,
-                value: value,
-                codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
-                userInfo: decoder.userInfo,
-                parent: decoder
-            )
-            return try nestedDecoder.decode(type)
-        }
+        return try document.string(at: index) ?? document.convert(
+            index,
+            to: type,
+            at: path(to: key)
+        )
     }
 
     func decodeIfPresent<T>(
         _ type: T.Type,
         forKey key: Key
     ) throws -> T? where T: Decodable {
-        guard let value = valueIfPresent(forKey: key),
-              !value.isNull else {
+        guard let index = valueIfPresent(forKey: key) else {
             return nil
         }
         @inline(__always)
         func nested() throws -> T {
             try nestedDecoder(
-                for: value,
+                for: index,
                 forKey: key
             )
             .decode(type)
         }
-        return try value.decodePrimitive(
+        return try document.decodePrimitive(
             type,
+            at: index,
             otherwise: nested
         )
     }
@@ -730,110 +521,107 @@ final class ObjectDecoder<Key>: KeyedDecodingContainerProtocol where Key: Coding
         keyedBy type: NestedKey.Type,
         forKey key: Key
     ) throws -> KeyedDecodingContainer<NestedKey> where NestedKey: CodingKey {
-        let value = try value(forKey: key)
-        let nestedDecoder = InternalDecoder(
-            storage: decoder.storage,
-            value: value,
-            codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
-            userInfo: decoder.userInfo,
-            parent: decoder
+        try nestedDecoder(
+            for: value(forKey: key),
+            forKey: key
         )
-        return try nestedDecoder.container(keyedBy: type)
+        .container(keyedBy: type)
     }
 
     func nestedUnkeyedContainer(
         forKey key: Key
     ) throws -> any UnkeyedDecodingContainer {
-        let value = try value(forKey: key)
-        let nestedDecoder = InternalDecoder(
-            storage: decoder.storage,
-            value: value,
-            codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
-            userInfo: decoder.userInfo,
-            parent: decoder
+        try nestedDecoder(
+            for: value(forKey: key),
+            forKey: key
         )
-        return try nestedDecoder.unkeyedContainer()
+        .unkeyedContainer()
     }
 
     func superDecoder() throws -> any Decoder {
-        let value = object["super"] ?? .object(object)
+        let index = decoder.value(forWritten: "super") ?? decoder.index
         return InternalDecoder(
-            storage: decoder.storage,
-            value: value,
-            codingPath: codingPath + CollectionOfOne<any CodingKey>(SuperCodingKey()),
-            userInfo: decoder.userInfo,
-            parent: decoder
+            document: document,
+            index: index,
+            parent: decoder,
+            key: SuperCodingKey()
         )
     }
 
     func superDecoder(
         forKey key: Key
     ) throws -> any Decoder {
-        let value = try value(forKey: key)
-        return InternalDecoder(
-            storage: decoder.storage,
-            value: value,
-            codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
-            userInfo: decoder.userInfo,
-            parent: decoder
+        try nestedDecoder(
+            for: value(forKey: key),
+            forKey: key
         )
     }
 
     // MARK: - Private
 
+    /// The decoder of the object, which is the only thing that the container has, so that it is cheap to copy. The container is copied
+    /// every time that something is decoded from it.
     private let decoder: InternalDecoder
-    private let object: JSON.Object
-    private let keyMapping: [String: JSON.Key]?
 
+    private var document: Document {
+        decoder.document
+    }
+
+    /// Find the value of a member.
+    /// - Returns: The index of the node of the value.
+    @inline(__always)
     private func value(
         forKey key: Key
-    ) throws -> JSON {
-        let value = if let keyMapping {
-            keyMapping[key.stringValue]
-                .flatMap { objectKey in
-                    object[objectKey]
-                }
-        } else {
-            object[key.stringValue]
+    ) throws -> Int {
+        guard let index = decoder.value(for: key.stringValue) else {
+            throw notFound(key)
         }
-        guard let value else {
-            throw DecodingError.keyNotFound(
-                key,
-                .init(
-                    codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
-                    debugDescription: "Couldn't find value for key '\(key.stringValue)'"
-                )
+        return index
+    }
+
+    /// Find the value of a member that an object does not have to have.
+    /// - Returns: The index of the node of the value, or `nil` if the object does not have the key, or if the value is `null`.
+    @inline(__always)
+    private func valueIfPresent(
+        forKey key: Key
+    ) -> Int? {
+        guard let index = decoder.value(for: key.stringValue),
+              !document.isNull(at: index) else {
+            return nil
+        }
+        return index
+    }
+
+    @inline(never)
+    private func notFound(
+        _ key: Key
+    ) -> any Error {
+        DecodingError.keyNotFound(
+            key,
+            .init(
+                codingPath: path(to: key),
+                debugDescription: "Couldn't find value for key '\(key.stringValue)'"
             )
-        }
-        return value
+        )
     }
 
     @inline(never)
     private func nestedDecoder(
-        for value: JSON,
+        for index: Int,
         forKey key: Key
     ) -> InternalDecoder {
         InternalDecoder(
-            storage: decoder.storage,
-            value: value,
-            codingPath: codingPath + CollectionOfOne<any CodingKey>(key),
-            userInfo: decoder.userInfo,
-            parent: decoder
+            document: document,
+            index: index,
+            parent: decoder,
+            key: key
         )
     }
 
-    @inline(__always)
-    private func valueIfPresent(
-        forKey key: Key
-    ) -> JSON? {
-        if let keyMapping {
-            keyMapping[key.stringValue]
-                .flatMap { objectKey in
-                    object[objectKey]
-                }
-        } else {
-            object[key.stringValue]
-        }
+    private func path(
+        to key: Key
+    ) -> [any CodingKey] {
+        decoder.codingPath + CollectionOfOne<any CodingKey>(key)
     }
 
 }

@@ -48,7 +48,13 @@ let files: [(String, Data)] = [
     "deeply-nested",
     "array",
     "canada",
-    "twitter"
+    "twitter",
+    "small",
+    "events",
+    "dictionary",
+    "tree",
+    "escapes",
+    "unicode"
 ].map { name in (name, Fixture.data(named: name)) }
 
 enum Library: String, CaseIterable {

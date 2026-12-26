@@ -32,11 +32,9 @@ struct ValueDecoder: SingleValueDecodingContainer {
     // MARK: - Initializers
 
     init(
-        decoder: InternalDecoder,
-        value: JSON
+        decoder: InternalDecoder
     ) {
         self.decoder = decoder
-        self.value = value
     }
 
     // MARK: - SingleValueDecodingContainer
@@ -46,255 +44,167 @@ struct ValueDecoder: SingleValueDecodingContainer {
     }
 
     func decodeNil() -> Bool {
-        value.isNull
+        document.isNull(at: index)
     }
 
     func decode(
         _ type: Bool.Type
     ) throws -> Bool {
-        do {
-            return try value.convert()
-        } catch {
-            let context = DecodingError.Context(
-                codingPath: codingPath,
-                debugDescription: "Expected \(type) but found \(value.backingTypeDescription)",
-                underlyingError: error
-            )
-            throw DecodingError.typeMismatch(
-                type,
-                context
-            )
-        }
+        try document.bool(at: index) ?? document.convert(
+            index,
+            to: type,
+            at: codingPath
+        )
     }
 
     func decode(
         _ type: Float.Type
     ) throws -> Float {
-        do {
-            return try value.decodeFloat()
-        } catch {
-            throw DecodingError.numberMismatch(
-                type,
-                value: value,
-                codingPath: codingPath,
-                underlyingError: error
-            )
-        }
+        try document.number(at: index, type) ?? document.convertFloat(
+            index,
+            at: codingPath
+        )
     }
 
     func decode(
         _ type: Double.Type
     ) throws -> Double {
-        do {
-            return try value.decodeDouble()
-        } catch {
-            throw DecodingError.numberMismatch(
-                type,
-                value: value,
-                codingPath: codingPath,
-                underlyingError: error
-            )
-        }
+        try document.double(at: index) ?? document.convertDouble(
+            index,
+            at: codingPath
+        )
     }
 
     func decode(
         _ type: String.Type
     ) throws -> String {
-        do {
-            return try value.convert()
-        } catch {
-            let context = DecodingError.Context(
-                codingPath: codingPath,
-                debugDescription: "Expected \(type) but found \(value.backingTypeDescription)",
-                underlyingError: error
-            )
-            throw DecodingError.typeMismatch(
-                type,
-                context
-            )
-        }
+        try document.string(at: index) ?? document.convert(
+            index,
+            to: type,
+            at: codingPath
+        )
     }
 
     func decode(
         _ type: Int.Type
     ) throws -> Int {
-        do {
-            return try value.convert()
-        } catch {
-            throw DecodingError.numberMismatch(
-                type,
-                value: value,
-                codingPath: codingPath,
-                underlyingError: error
-            )
-        }
+        try document.integer(at: index, type) ?? document.convertNumber(
+            index,
+            to: type,
+            at: codingPath
+        )
     }
 
     func decode(
         _ type: Int8.Type
     ) throws -> Int8 {
-        do {
-            return try value.convert()
-        } catch {
-            throw DecodingError.numberMismatch(
-                type,
-                value: value,
-                codingPath: codingPath,
-                underlyingError: error
-            )
-        }
+        try document.integer(at: index, type) ?? document.convertNumber(
+            index,
+            to: type,
+            at: codingPath
+        )
     }
 
     func decode(
         _ type: Int16.Type
     ) throws -> Int16 {
-        do {
-            return try value.convert()
-        } catch {
-            throw DecodingError.numberMismatch(
-                type,
-                value: value,
-                codingPath: codingPath,
-                underlyingError: error
-            )
-        }
+        try document.integer(at: index, type) ?? document.convertNumber(
+            index,
+            to: type,
+            at: codingPath
+        )
     }
 
     func decode(
         _ type: Int32.Type
     ) throws -> Int32 {
-        do {
-            return try value.convert()
-        } catch {
-            throw DecodingError.numberMismatch(
-                type,
-                value: value,
-                codingPath: codingPath,
-                underlyingError: error
-            )
-        }
+        try document.integer(at: index, type) ?? document.convertNumber(
+            index,
+            to: type,
+            at: codingPath
+        )
     }
 
     func decode(
         _ type: Int64.Type
     ) throws -> Int64 {
-        do {
-            return try value.convert()
-        } catch {
-            throw DecodingError.numberMismatch(
-                type,
-                value: value,
-                codingPath: codingPath,
-                underlyingError: error
-            )
-        }
+        try document.integer(at: index, type) ?? document.convertNumber(
+            index,
+            to: type,
+            at: codingPath
+        )
     }
 
-    @available(macOS 15.0, macCatalyst 18.0, iOS 18.0, watchOS 11.0, tvOS 18.0, visionOS 2.0, *)
+    @available(macOS 15.0, macCatalyst 18.0, iOS 18.0, watchOS 11.0, tvOS 18.0, *)
     func decode(
         _ type: Int128.Type
     ) throws -> Int128 {
-        do {
-            return try value.convert()
-        } catch {
-            throw DecodingError.numberMismatch(
-                type,
-                value: value,
-                codingPath: codingPath,
-                underlyingError: error
-            )
-        }
+        try document.integer(at: index, type) ?? document.convertNumber(
+            index,
+            to: type,
+            at: codingPath
+        )
     }
 
     func decode(
         _ type: UInt.Type
     ) throws -> UInt {
-        do {
-            return try value.convert()
-        } catch {
-            throw DecodingError.numberMismatch(
-                type,
-                value: value,
-                codingPath: codingPath,
-                underlyingError: error
-            )
-        }
+        try document.integer(at: index, type) ?? document.convertNumber(
+            index,
+            to: type,
+            at: codingPath
+        )
     }
 
     func decode(
         _ type: UInt8.Type
     ) throws -> UInt8 {
-        do {
-            return try value.convert()
-        } catch {
-            throw DecodingError.numberMismatch(
-                type,
-                value: value,
-                codingPath: codingPath,
-                underlyingError: error
-            )
-        }
+        try document.integer(at: index, type) ?? document.convertNumber(
+            index,
+            to: type,
+            at: codingPath
+        )
     }
 
     func decode(
         _ type: UInt16.Type
     ) throws -> UInt16 {
-        do {
-            return try value.convert()
-        } catch {
-            throw DecodingError.numberMismatch(
-                type,
-                value: value,
-                codingPath: codingPath,
-                underlyingError: error
-            )
-        }
+        try document.integer(at: index, type) ?? document.convertNumber(
+            index,
+            to: type,
+            at: codingPath
+        )
     }
 
     func decode(
         _ type: UInt32.Type
     ) throws -> UInt32 {
-        do {
-            return try value.convert()
-        } catch {
-            throw DecodingError.numberMismatch(
-                type,
-                value: value,
-                codingPath: codingPath,
-                underlyingError: error
-            )
-        }
+        try document.integer(at: index, type) ?? document.convertNumber(
+            index,
+            to: type,
+            at: codingPath
+        )
     }
 
     func decode(
         _ type: UInt64.Type
     ) throws -> UInt64 {
-        do {
-            return try value.convert()
-        } catch {
-            throw DecodingError.numberMismatch(
-                type,
-                value: value,
-                codingPath: codingPath,
-                underlyingError: error
-            )
-        }
+        try document.integer(at: index, type) ?? document.convertNumber(
+            index,
+            to: type,
+            at: codingPath
+        )
     }
 
     @available(macOS 15.0, macCatalyst 18.0, iOS 18.0, watchOS 11.0, tvOS 18.0, *)
     func decode(
         _ type: UInt128.Type
     ) throws -> UInt128 {
-        do {
-            return try value.convert()
-        } catch {
-            throw DecodingError.numberMismatch(
-                type,
-                value: value,
-                codingPath: codingPath,
-                underlyingError: error
-            )
-        }
+        try document.integer(at: index, type) ?? document.convertNumber(
+            index,
+            to: type,
+            at: codingPath
+        )
     }
 
     func decode<T>(
@@ -304,8 +214,9 @@ struct ValueDecoder: SingleValueDecodingContainer {
         func nested() throws -> T {
             try decoder.decode(type)
         }
-        return try value.decodePrimitive(
+        return try document.decodePrimitive(
             type,
+            at: index,
             otherwise: nested
         )
     }
@@ -313,6 +224,13 @@ struct ValueDecoder: SingleValueDecodingContainer {
     // MARK: - Private
 
     private let decoder: InternalDecoder
-    private let value: JSON
+
+    private var document: Document {
+        decoder.document
+    }
+
+    private var index: Int {
+        decoder.index
+    }
 
 }

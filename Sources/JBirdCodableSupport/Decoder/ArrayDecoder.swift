@@ -33,20 +33,22 @@ final class ArrayDecoder: UnkeyedDecodingContainer {
 
     init(
         decoder: InternalDecoder,
-        array: JSON.Array
+        index: Int
     ) {
         self.decoder = decoder
-        self.array = array
+        document = decoder.document
+        length = decoder.document.nodes[index].length
+        position = index &+ 1
     }
 
     // MARK: - UnkeyedDecodingContainer
 
     var count: Int? {
-        array.count
+        length
     }
 
     var isAtEnd: Bool {
-        currentIndex >= (count ?? 0)
+        currentIndex >= length
     }
 
     var currentIndex: Int = 0
@@ -56,18 +58,16 @@ final class ArrayDecoder: UnkeyedDecodingContainer {
     }
 
     func decodeNil() throws -> Bool {
-        guard currentIndex < (count ?? 0) else {
+        guard currentIndex < length else {
             let context = DecodingError.Context(
-                codingPath: codingPath + CollectionOfOne<any CodingKey>(IndexCodingKey(currentIndex)),
+                codingPath: path(to: currentIndex),
                 debugDescription: "Unkeyed container is at end."
             )
             throw DecodingError.valueNotFound(Any?.self, context)
         }
-
-        let value = array[currentIndex]
-
-        if value.isNull {
+        if document.isNull(at: position) {
             currentIndex += 1
+            position += 1
             return true
         } else {
             return false
@@ -77,281 +77,211 @@ final class ArrayDecoder: UnkeyedDecodingContainer {
     func decode(
         _ type: Bool.Type
     ) throws -> Bool {
-        let (value, index) = try next(type)
-        do {
-            return try value.convert()
-        } catch {
-            let context = DecodingError.Context(
-                codingPath: codingPath + CollectionOfOne<any CodingKey>(IndexCodingKey(index)),
-                debugDescription: "Expected \(type) but found \(value.backingTypeDescription)",
-                underlyingError: error
-            )
-            throw DecodingError.typeMismatch(
-                type,
-                context
-            )
-        }
+        let (index, element) = try next(type)
+        return try document.bool(at: index) ?? document.convert(
+            index,
+            to: type,
+            at: path(to: element)
+        )
     }
 
     func decode(
         _ type: Float.Type
     ) throws -> Float {
-        let (value, index) = try next(type)
-        do {
-            return try value.decodeFloat()
-        } catch {
-            throw DecodingError.numberMismatch(
-                type,
-                value: value,
-                codingPath: codingPath + CollectionOfOne<any CodingKey>(IndexCodingKey(index)),
-                underlyingError: error
-            )
-        }
+        let (index, element) = try next(type)
+        return try document.number(at: index, type) ?? document.convertFloat(
+            index,
+            at: path(to: element)
+        )
     }
 
     func decode(
         _ type: Double.Type
     ) throws -> Double {
-        let (value, index) = try next(type)
-        do {
-            return try value.decodeDouble()
-        } catch {
-            throw DecodingError.numberMismatch(
-                type,
-                value: value,
-                codingPath: codingPath + CollectionOfOne<any CodingKey>(IndexCodingKey(index)),
-                underlyingError: error
-            )
-        }
+        let (index, element) = try next(type)
+        return try document.double(at: index) ?? document.convertDouble(
+            index,
+            at: path(to: element)
+        )
     }
 
     func decode(
         _ type: Int.Type
     ) throws -> Int {
-        let (value, index) = try next(type)
-        do {
-            return try value.convert()
-        } catch {
-            throw DecodingError.numberMismatch(
-                type,
-                value: value,
-                codingPath: codingPath + CollectionOfOne<any CodingKey>(IndexCodingKey(index)),
-                underlyingError: error
-            )
-        }
+        let (index, element) = try next(type)
+        return try document.integer(at: index, type) ?? document.convertNumber(
+            index,
+            to: type,
+            at: path(to: element)
+        )
     }
 
     func decode(
         _ type: Int8.Type
     ) throws -> Int8 {
-        let (value, index) = try next(type)
-        do {
-            return try value.convert()
-        } catch {
-            throw DecodingError.numberMismatch(
-                type,
-                value: value,
-                codingPath: codingPath + CollectionOfOne<any CodingKey>(IndexCodingKey(index)),
-                underlyingError: error
-            )
-        }
+        let (index, element) = try next(type)
+        return try document.integer(at: index, type) ?? document.convertNumber(
+            index,
+            to: type,
+            at: path(to: element)
+        )
     }
 
     func decode(
         _ type: Int16.Type
     ) throws -> Int16 {
-        let (value, index) = try next(type)
-        do {
-            return try value.convert()
-        } catch {
-            throw DecodingError.numberMismatch(
-                type,
-                value: value,
-                codingPath: codingPath + CollectionOfOne<any CodingKey>(IndexCodingKey(index)),
-                underlyingError: error
-            )
-        }
+        let (index, element) = try next(type)
+        return try document.integer(at: index, type) ?? document.convertNumber(
+            index,
+            to: type,
+            at: path(to: element)
+        )
     }
 
     func decode(
         _ type: Int32.Type
     ) throws -> Int32 {
-        let (value, index) = try next(type)
-        do {
-            return try value.convert()
-        } catch {
-            throw DecodingError.numberMismatch(
-                type,
-                value: value,
-                codingPath: codingPath + CollectionOfOne<any CodingKey>(IndexCodingKey(index)),
-                underlyingError: error
-            )
-        }
+        let (index, element) = try next(type)
+        return try document.integer(at: index, type) ?? document.convertNumber(
+            index,
+            to: type,
+            at: path(to: element)
+        )
     }
 
     func decode(
         _ type: Int64.Type
     ) throws -> Int64 {
-        let (value, index) = try next(type)
-        do {
-            return try value.convert()
-        } catch {
-            throw DecodingError.numberMismatch(
-                type,
-                value: value,
-                codingPath: codingPath + CollectionOfOne<any CodingKey>(IndexCodingKey(index)),
-                underlyingError: error
-            )
-        }
+        let (index, element) = try next(type)
+        return try document.integer(at: index, type) ?? document.convertNumber(
+            index,
+            to: type,
+            at: path(to: element)
+        )
     }
 
     @available(macOS 15.0, macCatalyst 18.0, iOS 18.0, watchOS 11.0, tvOS 18.0, *)
     func decode(
         _ type: Int128.Type
     ) throws -> Int128 {
-        let (value, index) = try next(type)
-        do {
-            return try value.convert()
-        } catch {
-            throw DecodingError.numberMismatch(
-                type,
-                value: value,
-                codingPath: codingPath + CollectionOfOne<any CodingKey>(IndexCodingKey(index)),
-                underlyingError: error
-            )
-        }
+        let (index, element) = try next(type)
+        return try document.integer(at: index, type) ?? document.convertNumber(
+            index,
+            to: type,
+            at: path(to: element)
+        )
     }
 
     func decode(
         _ type: UInt.Type
     ) throws -> UInt {
-        let (value, index) = try next(type)
-        do {
-            return try value.convert()
-        } catch {
-            throw DecodingError.numberMismatch(
-                type,
-                value: value,
-                codingPath: codingPath + CollectionOfOne<any CodingKey>(IndexCodingKey(index)),
-                underlyingError: error
-            )
-        }
+        let (index, element) = try next(type)
+        return try document.integer(at: index, type) ?? document.convertNumber(
+            index,
+            to: type,
+            at: path(to: element)
+        )
     }
 
     func decode(
         _ type: UInt8.Type
     ) throws -> UInt8 {
-        let (value, index) = try next(type)
-        do {
-            return try value.convert()
-        } catch {
-            throw DecodingError.numberMismatch(
-                type,
-                value: value,
-                codingPath: codingPath + CollectionOfOne<any CodingKey>(IndexCodingKey(index)),
-                underlyingError: error
-            )
-        }
+        let (index, element) = try next(type)
+        return try document.integer(at: index, type) ?? document.convertNumber(
+            index,
+            to: type,
+            at: path(to: element)
+        )
     }
 
     func decode(
         _ type: UInt16.Type
     ) throws -> UInt16 {
-        let (value, index) = try next(type)
-        do {
-            return try value.convert()
-        } catch {
-            throw DecodingError.numberMismatch(
-                type,
-                value: value,
-                codingPath: codingPath + CollectionOfOne<any CodingKey>(IndexCodingKey(index)),
-                underlyingError: error
-            )
-        }
+        let (index, element) = try next(type)
+        return try document.integer(at: index, type) ?? document.convertNumber(
+            index,
+            to: type,
+            at: path(to: element)
+        )
     }
 
     func decode(
         _ type: UInt32.Type
     ) throws -> UInt32 {
-        let (value, index) = try next(type)
-        do {
-            return try value.convert()
-        } catch {
-            throw DecodingError.numberMismatch(
-                type,
-                value: value,
-                codingPath: codingPath + CollectionOfOne<any CodingKey>(IndexCodingKey(index)),
-                underlyingError: error
-            )
-        }
+        let (index, element) = try next(type)
+        return try document.integer(at: index, type) ?? document.convertNumber(
+            index,
+            to: type,
+            at: path(to: element)
+        )
     }
 
     func decode(
         _ type: UInt64.Type
     ) throws -> UInt64 {
-        let (value, index) = try next(type)
-        do {
-            return try value.convert()
-        } catch {
-            throw DecodingError.numberMismatch(
-                type,
-                value: value,
-                codingPath: codingPath + CollectionOfOne<any CodingKey>(IndexCodingKey(index)),
-                underlyingError: error
-            )
-        }
+        let (index, element) = try next(type)
+        return try document.integer(at: index, type) ?? document.convertNumber(
+            index,
+            to: type,
+            at: path(to: element)
+        )
     }
 
     @available(macOS 15.0, macCatalyst 18.0, iOS 18.0, watchOS 11.0, tvOS 18.0, *)
     func decode(
         _ type: UInt128.Type
     ) throws -> UInt128 {
-        let (value, index) = try next(type)
-        do {
-            return try value.convert()
-        } catch {
-            throw DecodingError.numberMismatch(
-                type,
-                value: value,
-                codingPath: codingPath + CollectionOfOne<any CodingKey>(IndexCodingKey(index)),
-                underlyingError: error
-            )
-        }
+        let (index, element) = try next(type)
+        return try document.integer(at: index, type) ?? document.convertNumber(
+            index,
+            to: type,
+            at: path(to: element)
+        )
     }
 
     func decode(
         _ type: String.Type
     ) throws -> String {
-        let (value, index) = try next(type)
-        do {
-            return try value.convert()
-        } catch {
-            let context = DecodingError.Context(
-                codingPath: codingPath + CollectionOfOne<any CodingKey>(IndexCodingKey(index)),
-                debugDescription: "Expected \(type) but found \(value.backingTypeDescription)",
-                underlyingError: error
-            )
-            throw DecodingError.typeMismatch(
-                type,
-                context
-            )
-        }
+        let (index, element) = try next(type)
+        return try document.string(at: index) ?? document.convert(
+            index,
+            to: type,
+            at: path(to: element)
+        )
     }
 
     func decode<T>(
         _ type: T.Type
     ) throws -> T where T: Decodable {
-        let (value, index) = try next(type)
+        let (index, element) = try next(type)
         @inline(__always)
         func nested() throws -> T {
-            try nestedDecoder(
-                for: value,
-                at: index
-            )
-            .decode(type)
+            // The decoder of the element before this one is used again if nothing kept it, which is one less object to make for each
+            // element.
+            var child: InternalDecoder
+            if let spare {
+                child = spare
+                self.spare = nil
+                child.reuse(
+                    for: index,
+                    key: IndexCodingKey(element)
+                )
+            } else {
+                child = nestedDecoder(
+                    for: index,
+                    at: element
+                )
+            }
+            defer {
+                if isKnownUniquelyReferenced(&child) {
+                    spare = child
+                }
+            }
+            return try child.decode(type)
         }
-        return try value.decodePrimitive(
+        return try document.decodePrimitive(
             type,
+            at: index,
             otherwise: nested
         )
     }
@@ -359,39 +289,28 @@ final class ArrayDecoder: UnkeyedDecodingContainer {
     func nestedContainer<NestedKey>(
         keyedBy type: NestedKey.Type
     ) throws -> KeyedDecodingContainer<NestedKey> where NestedKey: CodingKey {
-        let (value, index) = try next(JSON.self)
-        let nestedDecoder = InternalDecoder(
-            storage: decoder.storage,
-            value: value,
-            codingPath: codingPath + CollectionOfOne<any CodingKey>(IndexCodingKey(index)),
-            userInfo: decoder.userInfo,
-            parent: decoder
+        let (index, element) = try next(JSON.self)
+        return try nestedDecoder(
+            for: index,
+            at: element
         )
-        return try nestedDecoder.container(keyedBy: type)
+        .container(keyedBy: type)
     }
 
     func nestedUnkeyedContainer() throws -> any UnkeyedDecodingContainer {
-        let (value, index) = try next(JSON.self)
-
-        let nestedDecoder = InternalDecoder(
-            storage: decoder.storage,
-            value: value,
-            codingPath: codingPath + CollectionOfOne<any CodingKey>(IndexCodingKey(index)),
-            userInfo: decoder.userInfo,
-            parent: decoder
+        let (index, element) = try next(JSON.self)
+        return try nestedDecoder(
+            for: index,
+            at: element
         )
-
-        return try nestedDecoder.unkeyedContainer()
+        .unkeyedContainer()
     }
 
     func superDecoder() throws -> any Decoder {
-        let (value, index) = try next(JSON.self)
-        return InternalDecoder(
-            storage: decoder.storage,
-            value: value,
-            codingPath: codingPath + CollectionOfOne<any CodingKey>(IndexCodingKey(index)),
-            userInfo: decoder.userInfo,
-            parent: decoder
+        let (index, element) = try next(JSON.self)
+        return nestedDecoder(
+            for: index,
+            at: element
         )
     }
 
@@ -399,36 +318,59 @@ final class ArrayDecoder: UnkeyedDecodingContainer {
 
     @inline(never)
     private func nestedDecoder(
-        for value: JSON,
-        at index: Int
+        for index: Int,
+        at element: Int
     ) -> InternalDecoder {
         InternalDecoder(
-            storage: decoder.storage,
-            value: value,
-            codingPath: codingPath + CollectionOfOne<any CodingKey>(IndexCodingKey(index)),
-            userInfo: decoder.userInfo,
-            parent: decoder
+            document: document,
+            index: index,
+            parent: decoder,
+            key: IndexCodingKey(element)
         )
     }
 
+    /// Move to the next element.
+    /// - Returns: The index of the node of the element that was moved past, and its position in the array.
+    @inline(__always)
     private func next<T>(
         _ type: T.Type = T.self
-    ) throws -> (JSON, Int) {
-        guard !isAtEnd else {
-            let context = DecodingError.Context(
-                codingPath: codingPath + CollectionOfOne<any CodingKey>(IndexCodingKey(currentIndex)),
-                debugDescription: "Couldn't find value"
-            )
-            throw DecodingError.valueNotFound(type, context)
+    ) throws -> (Int, Int) {
+        guard currentIndex < length else {
+            throw notFound(type)
         }
-        let value = array[currentIndex]
-        defer {
-            currentIndex += 1
-        }
-        return (value, currentIndex)
+        let index = position
+        let element = currentIndex
+        let node = document.nodes[index]
+        position = node.isContainer ? node.end : index &+ 1
+        currentIndex = element &+ 1
+        return (index, element)
+    }
+
+    @inline(never)
+    private func notFound<T>(
+        _ type: T.Type
+    ) -> any Error {
+        let context = DecodingError.Context(
+            codingPath: path(to: currentIndex),
+            debugDescription: "Couldn't find value"
+        )
+        return DecodingError.valueNotFound(type, context)
+    }
+
+    private func path(
+        to element: Int
+    ) -> [any CodingKey] {
+        decoder.codingPath + CollectionOfOne<any CodingKey>(IndexCodingKey(element))
     }
 
     private let decoder: InternalDecoder
-    private let array: JSON.Array
+    private let document: Document
+    private let length: Int
+
+    /// The index of the node of the next element.
+    private var position: Int
+
+    /// A decoder of an element that has been decoded, which nothing else has.
+    private var spare: InternalDecoder?
 
 }
