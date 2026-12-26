@@ -37,7 +37,7 @@ final class ObjectDecoder<Key>: KeyedDecodingContainerProtocol where Key: Coding
     ) {
         self.decoder = decoder
         self.object = object
-        if case .useDefaultKeys = JSON.Decoder.decodingStrategy.unsafelyUnwrapped.keyDecodingStrategy {
+        if case .useDefaultKeys = JSON.Decoder.currentDecodingStrategy.keyDecodingStrategy {
             keyMapping = nil
         } else {
             var mapping: [String: JSON.Key] = [:]
