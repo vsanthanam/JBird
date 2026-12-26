@@ -3,7 +3,7 @@
     "target": "ParseBenchmarks",
     "title": "Parsing",
     "verb": "parse",
-    "description": "Each library parses the same JSON data into its own document type. The inputs are arrays of records from 64 KB to 5 MB, both minified and pretty-printed, a Twitter search response, and a GeoJSON outline of Canada. Five more files each test one thing: a 10,000-element array, an object nested 150 levels deep, and arrays of integers, floating-point numbers, and long strings.",
+    "description": "Each library parses the same JSON data into its own document type. The inputs are arrays of records from 64 KB to 5 MB, both minified and pretty-printed, a Twitter search response, and a GeoJSON outline of Canada. Four more are shaped like other common payloads: one small API response, events whose keys differ from one event to the next, objects used as dictionaries with thousands of keys, and a syntax tree. The rest each test one thing: a 10,000-element array, an object nested 150 levels deep, and arrays of integers, floating-point numbers, long strings, strings written with escapes, and strings in scripts other than Latin.",
     "libraries": {
       "jbird": "JBird",
       "foundation": "Foundation",
@@ -24,18 +24,24 @@
       "5mb-pretty",
       "twitter",
       "canada",
+      "small",
+      "events",
+      "dictionary",
+      "tree",
       "array",
       "deeply-nested",
       "integers",
       "numeric",
-      "strings"
+      "strings",
+      "escapes",
+      "unicode"
     ]
   },
   "decode": {
     "target": "DecodeBenchmarks",
     "title": "Decoding",
     "verb": "decode",
-    "description": "JBird's `JSON.Decoder` and Foundation's `JSONDecoder` decode the same JSON data into the same `Codable` types. The inputs are arrays of records from 64 KB to 5 MB, a Twitter search response, a GeoJSON outline of Canada, and arrays of integers, floating-point numbers, and strings.",
+    "description": "JBird's `JSON.Decoder` and Foundation's `JSONDecoder` decode the same JSON data into the same `Codable` types. The inputs are arrays of records from 64 KB to 5 MB, a Twitter search response, a GeoJSON outline of Canada, one small API response, events with many optional fields, dictionaries with thousands of keys, a syntax tree, and arrays of integers, floating-point numbers, and strings, including strings written with escapes and strings in scripts other than Latin.",
     "libraries": {
       "jbird": "JBird",
       "foundation": "Foundation"
@@ -48,10 +54,16 @@
       "5mb",
       "twitter",
       "canada",
+      "small",
+      "events",
+      "dictionary",
+      "tree",
       "array",
       "integers",
       "numeric",
-      "strings"
+      "strings",
+      "escapes",
+      "unicode"
     ]
   },
   "encode": {
@@ -71,10 +83,15 @@
       "5mb",
       "twitter",
       "canada",
+      "small",
+      "events",
+      "dictionary",
+      "tree",
       "array",
       "integers",
       "numeric",
-      "strings"
+      "strings",
+      "unicode"
     ]
   }
 }

@@ -63,7 +63,13 @@ nonisolated(unsafe) let benchmarks = {
         ("array", decode([Int].self, with: library)),
         ("integers", decode([Int].self, with: library)),
         ("numeric", decode([Double].self, with: library)),
-        ("strings", decode([String].self, with: library))
+        ("strings", decode([String].self, with: library)),
+        ("small", decode(Profile.self, with: library)),
+        ("events", decode([Event].self, with: library)),
+        ("dictionary", decode(Lookup.self, with: library)),
+        ("tree", decode(SyntaxNode.self, with: library)),
+        ("escapes", decode([String].self, with: library)),
+        ("unicode", decode([String].self, with: library))
     ]
 
     let setup: (() -> Void)? = switch library {

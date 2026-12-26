@@ -1,0 +1,323 @@
+#!/usr/bin/env python3
+#
+# Usage: ./.scripts/generate-fixtures
+#
+# Writes the generated benchmark inputs to Benchmarks/Support/Fixtures. Each one
+# is a kind of JSON that the other inputs do not cover:
+#
+#   small       One small API response, where the fixed cost of a call matters
+#               more than the cost of each value.
+#   events      Events with different keys in different orders, and many nulls
+#               and booleans, so few objects have the same keys as another.
+#   dictionary  Objects that are used as dictionaries, with thousands of keys
+#               that are each written once.
+#   tree        A syntax tree, with objects of a few kinds nested inside each
+#               other to different depths.
+#   escapes     Text that is written with escapes, as a serializer that only
+#               writes ASCII writes it.
+#   unicode     The same kinds of text as escapes, written as UTF-8.
+#
+# The output only depends on this script, so running it again writes the same
+# files. The other inputs are not generated, and this script does not change
+# them. An input is only measured once it is also listed in Benchmarks/suites.json
+# and in each suite's target.
+
+import json
+import os
+import random
+
+FIXTURES = os.path.join(os.path.dirname(__file__), "..", "Benchmarks", "Support", "Fixtures")
+
+SYLLABLES = [
+    "ba",
+    "be",
+    "bi",
+    "bo",
+    "bu",
+    "ca",
+    "ce",
+    "ci",
+    "co",
+    "cu",
+    "da",
+    "de",
+    "di",
+    "do",
+    "du",
+    "fa",
+    "fe",
+    "fi",
+    "fo",
+    "fu",
+    "ga",
+    "ge",
+    "gi",
+    "go",
+    "gu",
+    "ka",
+    "ke",
+    "ki",
+    "ko",
+    "ku",
+    "la",
+    "le",
+    "li",
+    "lo",
+    "lu",
+    "ma",
+    "me",
+    "mi",
+    "mo",
+    "mu",
+    "na",
+    "ne",
+    "ni",
+    "no",
+    "nu",
+    "pa",
+    "pe",
+    "pi",
+    "po",
+    "pu",
+    "ra",
+    "re",
+    "ri",
+    "ro",
+    "ru",
+    "sa",
+    "se",
+    "si",
+    "so",
+    "su",
+    "ta",
+    "te",
+    "ti",
+    "to",
+    "tu",
+    "va",
+    "ve",
+    "vi",
+    "vo",
+    "vu",
+]
+
+# The first and last scalar of each script that text is written in, and how often it is used.
+SCRIPTS = [
+    ((0x00E0, 0x00F6), 3),  # Latin letters with accents, 2 bytes each
+    ((0x0430, 0x044F), 3),  # Cyrillic, 2 bytes each
+    ((0x03B1, 0x03C9), 1),  # Greek, 2 bytes each
+    ((0x0621, 0x063A), 1),  # Arabic, 2 bytes each
+    ((0x3041, 0x3096), 2),  # Hiragana, 3 bytes each
+    ((0x4E00, 0x9FA5), 4),  # Han, 3 bytes each
+    ((0xAC00, 0xD7A3), 2),  # Hangul, 3 bytes each
+    ((0x1F600, 0x1F64F), 1),  # Emoji, 4 bytes each, and two escapes each when escaped
+]
+
+
+def word(rng, low=1, high=4):
+    return "".join(rng.choice(SYLLABLES) for _ in range(rng.randint(low, high)))
+
+
+def sentence(rng, low=3, high=12):
+    words = [word(rng) for _ in range(rng.randint(low, high))]
+    return " ".join(words).capitalize() + "."
+
+
+def identifier(rng, length=16):
+    return "".join(rng.choice("0123456789abcdef") for _ in range(length))
+
+
+def foreign_word(rng):
+    (first, last), _ = rng.choices(SCRIPTS, weights=[weight for _, weight in SCRIPTS])[0]
+    return "".join(chr(rng.randint(first, last)) for _ in range(rng.randint(1, 6)))
+
+
+def small(rng):
+    return {
+        "id": rng.randrange(10**6),
+        "username": word(rng, 3, 4),
+        "displayName": f"{word(rng, 2, 3).capitalize()} {word(rng, 2, 4).capitalize()}",
+        "email": f"{word(rng, 2, 3)}@{word(rng, 2, 3)}.example",
+        "verified": True,
+        "createdAt": 1700000000 + rng.randrange(10**7) + 0.25,
+        "bio": " ".join(sentence(rng) for _ in range(3)),
+        "followers": rng.randrange(10**5),
+        "following": rng.randrange(10**3),
+        "avatar": None,
+        "location": {
+            "city": word(rng, 2, 3).capitalize(),
+            "country": "NZ",
+            "latitude": round(rng.uniform(-90, 90), 6),
+            "longitude": round(rng.uniform(-180, 180), 6),
+        },
+        "settings": {"theme": "dark", "language": "en", "notifications": True, "newsletter": False},
+        "tags": [word(rng, 1, 3) for _ in range(5)],
+        "recent": [
+            {
+                "id": rng.randrange(10**8),
+                "title": sentence(rng, 3, 6),
+                "score": round(rng.uniform(0, 5), 2),
+                "published": rng.random() < 0.7,
+            }
+            for _ in range(3)
+        ],
+    }
+
+
+def events(rng):
+    kinds = ["page_view", "click", "purchase", "signup", "login", "logout", "search", "error", "share", "scroll"]
+    devices = ["phone", "tablet", "desktop", "watch", "tv"]
+    systems = ["ios", "android", "macos", "windows", "linux"]
+
+    def context():
+        fields = [
+            ("page", 0.8, lambda: "/" + "/".join(word(rng) for _ in range(rng.randint(1, 3)))),
+            ("section", 0.5, lambda: word(rng)),
+            ("position", 0.4, lambda: rng.randrange(50)),
+            ("query", 0.3, lambda: " ".join(word(rng) for _ in range(rng.randint(1, 3)))),
+            ("campaign", 0.4, lambda: None if rng.random() < 0.6 else word(rng, 2, 3)),
+            ("group", 0.3, lambda: rng.choice("ab")),
+        ]
+        return {key: make() for key, chance, make in fields if rng.random() < chance}
+
+    fields = [
+        ("user_id", 0.9, lambda: rng.randrange(10**7)),
+        ("session", 0.8, lambda: identifier(rng)),
+        ("device", 0.7, lambda: rng.choice(devices)),
+        ("os", 0.6, lambda: rng.choice(systems)),
+        ("app_version", 0.6, lambda: f"{rng.randint(1, 9)}.{rng.randint(0, 20)}.{rng.randint(0, 9)}"),
+        ("locale", 0.5, lambda: rng.choice(["en", "fr", "de", "ja", "pt", "es"])),
+        ("country", 0.5, lambda: rng.choice(["NZ", "FR", "DE", "JP", "BR", "ES", "US"])),
+        ("referrer", 0.3, lambda: None if rng.random() < 0.5 else f"https://{word(rng, 2, 3)}.example/{word(rng)}"),
+        ("duration_ms", 0.5, lambda: rng.randrange(60000)),
+        ("success", 0.6, lambda: rng.random() < 0.9),
+        ("error", 0.3, lambda: None if rng.random() < 0.8 else sentence(rng, 2, 5)),
+        ("value", 0.3, lambda: round(rng.uniform(0, 500), 2)),
+        ("count", 0.3, lambda: rng.randrange(100)),
+        ("tags", 0.4, lambda: [word(rng, 1, 2) for _ in range(rng.randint(0, 4))]),
+        ("experiment", 0.2, lambda: word(rng, 2, 3)),
+        ("is_test", 0.2, lambda: rng.random() < 0.1),
+        ("context", 0.6, context),
+    ]
+
+    def event(index):
+        members = [
+            ("id", f"{identifier(rng, 8)}-{identifier(rng, 4)}-{identifier(rng, 12)}"),
+            ("type", rng.choice(kinds)),
+            ("timestamp", 1700000000 + index * 3 + round(rng.random(), 3)),
+        ]
+        members += [(key, make()) for key, chance, make in fields if rng.random() < chance]
+        # Some serializers write the keys of an object in an order that is different every time
+        if rng.random() < 0.4:
+            rng.shuffle(members)
+        return dict(members)
+
+    return [event(index) for index in range(1600)]
+
+
+def dictionary(rng):
+    def unique(make, count):
+        keys = {}
+        while len(keys) < count:
+            keys[make()] = None
+        return list(keys)
+
+    users = unique(lambda: f"u{rng.randrange(10**8):08d}", 2500)
+    labels = unique(lambda: ".".join(word(rng, 1, 3) for _ in range(rng.randint(2, 4))), 2500)
+    counts = unique(lambda: word(rng, 2, 5), 3000)
+    return {
+        "users": {
+            key: {
+                "name": word(rng, 2, 4).capitalize(),
+                "age": rng.randint(18, 90),
+                "active": rng.random() < 0.8,
+                "score": round(rng.uniform(0, 100), 1),
+            }
+            for key in users
+        },
+        "labels": {key: sentence(rng, 2, 8) for key in labels},
+        "counts": {key: rng.randrange(10**6) for key in counts},
+    }
+
+
+def tree(rng):
+    branches = ["Block", "Call", "Binary", "Member", "Function", "If", "Return", "Array", "Object", "Property"]
+    leaves = ["Identifier", "String", "Number", "Boolean", "Null"]
+    position = 0
+
+    def node(depth):
+        nonlocal position
+        start = position
+        if depth < 14 and rng.random() < 0.78 - depth * 0.03:
+            result = {"kind": rng.choice(branches), "start": start}
+            if rng.random() < 0.3:
+                result["name"] = word(rng, 1, 3)
+            position += rng.randint(1, 4)
+            children = [node(depth + 1) for _ in range(rng.randint(1, 4))]
+            position += 1
+            result["end"] = position
+            result["children"] = children
+            return result
+        kind = rng.choice(leaves)
+        position += rng.randint(1, 12)
+        result = {"kind": kind, "start": start, "end": position}
+        if kind == "Identifier":
+            result["name"] = word(rng, 1, 3)
+        elif kind == "String":
+            result["value"] = sentence(rng, 1, 4)
+        elif kind == "Number":
+            result["value"] = str(rng.randrange(1000))
+        position += 1
+        return result
+
+    children = []
+    while position < 60000:
+        children.append(node(1))
+    return {"kind": "Program", "start": 0, "end": position, "children": children}
+
+
+def texts(rng):
+    def text():
+        kind = rng.randrange(5)
+        if kind == 0:
+            # Lines of a log, with tabs between their columns
+            return "\n".join(
+                f"{rng.randrange(24):02d}:{rng.randrange(60):02d}\t{word(rng).upper()}\t{sentence(rng)}"
+                for _ in range(rng.randint(2, 6))
+            )
+        if kind == 1:
+            # A JSON document inside a string
+            return json.dumps({word(rng): sentence(rng, 1, 4) for _ in range(rng.randint(2, 5))})
+        if kind == 2:
+            # Paths with backslashes, and quoted names
+            return " ".join(
+                f'"{word(rng)}" C:\\{word(rng)}\\{word(rng)}\\{word(rng)}.txt' for _ in range(rng.randint(2, 5))
+            )
+        if kind == 3:
+            # Text in one or two other scripts
+            return " ".join(foreign_word(rng) for _ in range(rng.randint(8, 40)))
+        # Text in the Latin alphabet with some words in other scripts
+        return " ".join(foreign_word(rng) if rng.random() < 0.25 else word(rng) for _ in range(rng.randint(10, 50)))
+
+    return [text() for _ in range(900)]
+
+
+def write(name, value, ascii_only=True):
+    path = os.path.join(FIXTURES, f"{name}.json")
+    with open(path, "w", encoding="utf-8") as file:
+        json.dump(value, file, ensure_ascii=ascii_only, separators=(",", ":"))
+    print(f"✅ Wrote Benchmarks/Support/Fixtures/{name}.json ({os.stat(path).st_size:,} bytes)")
+
+
+def main():
+    write("small", small(random.Random(1)))
+    write("events", events(random.Random(2)))
+    write("dictionary", dictionary(random.Random(3)))
+    write("tree", tree(random.Random(4)))
+    # The same text, written with and without escapes for the characters that are not ASCII
+    write("escapes", texts(random.Random(5)))
+    write("unicode", texts(random.Random(5)), ascii_only=False)
+
+
+if __name__ == "__main__":
+    main()
