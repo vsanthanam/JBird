@@ -66,7 +66,12 @@ nonisolated(unsafe) let benchmarks = {
         ("array", encode([Int].self, with: library)),
         ("integers", encode([Int].self, with: library)),
         ("numeric", encode([Double].self, with: library)),
-        ("strings", encode([String].self, with: library))
+        ("strings", encode([String].self, with: library)),
+        ("small", encode(Profile.self, with: library)),
+        ("events", encode([Event].self, with: library)),
+        ("dictionary", encode(Lookup.self, with: library)),
+        ("tree", encode(SyntaxNode.self, with: library)),
+        ("unicode", encode([String].self, with: library))
     ]
 
     for (name, prepare) in inputs {
