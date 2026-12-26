@@ -1148,6 +1148,7 @@ private func scan_long_plain(
     return (position, bits)
 }
 
+@available(macOS 14.0, macCatalyst 17.0, iOS 17.0, watchOS 10.0, tvOS 17.0, visionOS 2.0, *)
 @inline(__always)
 private func parse_hex(
     _ position: inout UnsafePointer<UInt8>,

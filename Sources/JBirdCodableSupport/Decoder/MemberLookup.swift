@@ -203,7 +203,7 @@ extension InternalDecoder {
             let valueNode = nodes[value]
             let next = valueNode.isContainer ? valueNode.end : value &+ 1
             if key.length == length,
-               length == 0 || memcmp(key.bytes, bytes.baseAddress, length) == 0 {
+               length == 0 || memcmp(key.bytes, bytes.baseAddress.unsafelyUnwrapped, length) == 0 {
                 if key.isWideText {
                     return .unknown
                 }
@@ -246,7 +246,7 @@ extension InternalDecoder {
             let value = position &+ 1
             let valueNode = nodes[value]
             if key.length == length,
-               length == 0 || memcmp(key.bytes, bytes.baseAddress, length) == 0 {
+               length == 0 || memcmp(key.bytes, bytes.baseAddress.unsafelyUnwrapped, length) == 0 {
                 found = value
             } else if key.isWideText {
                 return .unknown
@@ -277,7 +277,7 @@ extension InternalDecoder {
             let position = first &+ Int(entry) &- 1
             let key = nodes[position]
             if key.length == length,
-               length == 0 || memcmp(key.bytes, bytes.baseAddress, length) == 0 {
+               length == 0 || memcmp(key.bytes, bytes.baseAddress.unsafelyUnwrapped, length) == 0 {
                 return position &+ 1
             }
             slot = (slot &+ 1) & mask
