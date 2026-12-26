@@ -327,7 +327,8 @@ extension InternalDecoder {
         let object = nodes[index]
         let first = index &+ 1
         let count = object.length
-        guard object.end &- first < Int(UInt32.max) else {
+        // Compared as 64-bit values, because `UInt32.max` does not fit in an `Int` where an `Int` is 32 bits.
+        guard Int64(object.end &- first) < Int64(UInt32.max) else {
             return false
         }
         var capacity = Int.minimumTableCapacity
