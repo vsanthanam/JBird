@@ -26,9 +26,6 @@
 import Foundation
 import JBirdCore
 
-/// A JSON document that is being decoded.
-///
-/// The document is kept as a tape, and it is never made into a tree of `JSON` values. A value of the document is the index of its node.
 @available(macOS 14.0, macCatalyst 17.0, iOS 17.0, watchOS 10.0, tvOS 17.0, visionOS 2.0, *)
 final class Document {
 

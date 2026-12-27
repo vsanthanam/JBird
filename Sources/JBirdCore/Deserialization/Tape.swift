@@ -1015,13 +1015,6 @@ private func load_word(
     UInt32(littleEndian: UnsafeRawPointer(position).loadUnaligned(as: UInt32.self))
 }
 
-/// Find the end of the part of a string that can be used as it is written.
-/// - Parameters:
-///   - from: Where to start looking.
-///   - end: The end of the input.
-///   - bits: Every byte of the string that has been passed already, combined.
-/// - Returns: The position of the first quote, backslash or control character, or the end of the input, and `bits` with every byte up to
-///   there combined into it.
 @inline(never)
 private func scan_long_plain(
     _ from: UnsafePointer<UInt8>,
@@ -1113,12 +1106,6 @@ private func parse_hex(
     return value
 }
 
-/// Read a run of digits, eight at a time while there are that many bytes left.
-/// - Parameters:
-///   - from: The first byte of the run.
-///   - end: The end of the input.
-///   - value: The number that the digits are added to the end of, which wraps if it is too large.
-/// - Returns: The position of the first byte that is not a digit, or the end of the input, and the number.
 #if compiler(>=6.4)
     @inline(always)
 #else
@@ -1157,12 +1144,6 @@ private func scan_digits(
     return (position, value)
 }
 
-/// Read a number.
-/// - Parameters:
-///   - start: The first byte of the number, which is a digit or a minus sign.
-///   - end: The end of the input.
-/// - Returns: The head and the payload of the node of the number, and the position after it. If the number does not fit in a node, the head is
-///   for a wide number, and there is no payload. If it is not a number, the head is not one that a node can have.
 @available(macOS 14.0, macCatalyst 17.0, iOS 17.0, watchOS 10.0, tvOS 17.0, visionOS 2.0, *)
 #if compiler(>=6.4)
     @inline(always)
@@ -1385,7 +1366,6 @@ private func is_whitespace(
     byte <= .space && (UInt64.whitespaceMask >> UInt64(byte)) & 1 != 0
 }
 
-/// The number that eight digits are, given the value of each digit in a byte, with the first digit in the lowest byte.
 @inline(__always)
 private func eight_digits(
     _ values: UInt64
@@ -1444,7 +1424,6 @@ private func encode_scalar(
     return 4
 }
 
-/// Whether bytes are UTF-8.
 func is_utf8(
     _ bytes: UnsafePointer<UInt8>,
     _ count: Int

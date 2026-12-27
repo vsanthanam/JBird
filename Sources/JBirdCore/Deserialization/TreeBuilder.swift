@@ -712,11 +712,6 @@ extension UInt32 {
 
 }
 
-/// Make an object that has the keys of another one.
-/// - Parameters:
-///   - template: An object that has the keys.
-///   - order: The place among the values of each value of the template, in the order that the values of the template are mapped.
-///   - values: The values, in the order that they were written, which are moved out of.
 @available(macOS 14.0, macCatalyst 17.0, iOS 17.0, watchOS 10.0, tvOS 17.0, visionOS 2.0, *)
 @inline(__always)
 private func make_object(
@@ -734,10 +729,6 @@ private func make_object(
     }
 }
 
-/// Make the string of a node.
-/// - Parameters:
-///   - node: A node that is a string.
-///   - validate: Whether to throw an error if the string is not UTF-8. Otherwise, the bytes that are not are replaced.
 @available(macOS 14.0, macCatalyst 17.0, iOS 17.0, watchOS 10.0, tvOS 17.0, visionOS 2.0, *)
 @inline(__always)
 func make_string(
@@ -757,7 +748,6 @@ func make_string(
     return string
 }
 
-/// Make the string of a node, without checking that its bytes are UTF-8. The bytes that are not are replaced.
 @available(macOS 14.0, macCatalyst 17.0, iOS 17.0, watchOS 10.0, tvOS 17.0, visionOS 2.0, *)
 @inline(__always)
 func make_text(
@@ -776,7 +766,6 @@ func make_text(
     )
 }
 
-/// Whether a string has the bytes that it was made from, which it does not if they are not UTF-8.
 @inline(never)
 func has_bytes(
     _ string: String,
@@ -801,7 +790,6 @@ func has_bytes(
     } ?? utf8.elementsEqual(UnsafeBufferPointer(start: bytes, count: count))
 }
 
-/// Make an array from nodes that are next to each other, none of which is a container with something inside of it.
 @available(macOS 14.0, macCatalyst 17.0, iOS 17.0, watchOS 10.0, tvOS 17.0, visionOS 2.0, *)
 @inline(__always)
 private func make_array(
@@ -844,7 +832,6 @@ private func make_array(
     }
 }
 
-/// Make the value of a node that is not a container with something inside of it.
 @available(macOS 14.0, macCatalyst 17.0, iOS 17.0, watchOS 10.0, tvOS 17.0, visionOS 2.0, *)
 @inline(__always)
 private func make_scalar(
@@ -881,7 +868,6 @@ private func make_scalar(
     }
 }
 
-/// Whether two runs of bytes of the same length are the same. Keys are mostly short, and a short run is compared without a call.
 @inline(__always)
 private func equal_bytes(
     _ first: UnsafePointer<UInt8>,

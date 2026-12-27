@@ -26,17 +26,6 @@
 import Foundation
 import JBirdCore
 
-/// The members of the object that a decoder decodes, and the way to find one of them by its key.
-///
-/// The way depends on the object:
-///
-/// - The members of a small object are looked through, starting from the one after the last one that was found. The members of an object
-///   are mostly asked for in the order that they are written, so the first one that is looked at is mostly the right one.
-/// - The members of a large object are put in a table when the first keyed container is made.
-/// - If the keys are changed by a key decoding strategy, the changed keys are put in a dictionary when the first keyed container is made.
-///
-/// If a key is written more than once, its last member is the one that is found. Keys are equal when they are as strings, which they can be
-/// with different bytes, if the bytes are not ASCII. Then the keys are compared as strings, in a dictionary.
 @available(macOS 14.0, macCatalyst 17.0, iOS 17.0, watchOS 10.0, tvOS 17.0, visionOS 2.0, *)
 extension InternalDecoder {
 
