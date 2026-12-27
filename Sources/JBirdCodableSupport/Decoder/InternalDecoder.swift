@@ -32,67 +32,61 @@ final class InternalDecoder: Decoder {
     // MARK: - Initializers
 
     init(
-        storage: Storage,
-        value: JSON,
-        codingPath: [any CodingKey],
-        userInfo: [CodingUserInfoKey: Any],
-        parent: InternalDecoder?
+        document: Document,
+        index: Int,
+        parent: InternalDecoder?,
+        key: (any CodingKey)?
     ) {
-        self.storage = storage
-        self.codingPath = codingPath
-        self.userInfo = userInfo
+        self.document = document
+        self.index = index
         self.parent = parent
-        self.storage.push(container: value)
+        self.key = key
+        hint = index &+ 1
     }
 
     // MARK: - API
 
     static func root(
-        for json: JSON,
-        userInfo: [CodingUserInfoKey: Any]
+        for document: Document
     ) -> InternalDecoder {
         .init(
-            storage: Storage(),
-            value: json,
-            codingPath: [],
-            userInfo: userInfo,
-            parent: nil
+            document: document,
+            index: 0,
+            parent: nil,
+            key: nil
         )
     }
 
-    var value: JSON {
-        storage.topContainer
+    let document: Document
+
+    private(set) var index: Int
+
+    var lookup = Lookup.undecided
+
+    var hint: Int
+
+    var slots: UnsafeMutablePointer<UInt32>?
+    var mask = 0
+
+    var mapped: [String: Int]?
+
+    var written: [String: Int]?
+
+    func reuse(
+        for index: Int,
+        key: any CodingKey
+    ) {
+        self.index = index
+        self.key = key
+        hint = index &+ 1
+        if lookup != .undecided {
+            lookup = .undecided
+            slots?.deallocate()
+            slots = nil
+            mapped = nil
+            written = nil
+        }
     }
-
-    final class Storage {
-
-        init(containers: [JSON] = []) {
-            self.containers = containers
-        }
-
-        var topContainer: JSON {
-            guard let container = containers.last else {
-                preconditionFailure("Attempted to read from an empty container stack.")
-            }
-            return container
-        }
-
-        func push(
-            container: JSON
-        ) {
-            containers.append(container)
-        }
-
-        func popContainer() {
-            precondition(!containers.isEmpty, "Attempted to pop from an empty container stack.")
-            containers.removeLast()
-        }
-
-        private var containers: [JSON] = []
-
-    }
-
-    let storage: Storage
 
     @inline(__always)
     func decode<T>(
@@ -111,55 +105,56 @@ final class InternalDecoder: Decoder {
 
     // MARK: - Decoder
 
-    var codingPath: [any CodingKey]
+    var codingPath: [any CodingKey] {
+        var depth = 0
+        var decoder = self
+        while let parent = decoder.parent {
+            depth += 1
+            decoder = parent
+        }
+        guard depth > 0 else {
+            return []
+        }
+        var path = [any CodingKey]()
+        path.reserveCapacity(depth)
+        decoder = self
+        while let parent = decoder.parent,
+              let key = decoder.key {
+            path.append(key)
+            decoder = parent
+        }
+        path.reverse()
+        return path
+    }
 
-    var userInfo: [CodingUserInfoKey: Any]
+    var userInfo: [CodingUserInfoKey: Any] {
+        document.userInfo
+    }
 
     func container<Key>(
         keyedBy type: Key.Type
     ) throws -> KeyedDecodingContainer<Key> where Key: CodingKey {
-        do {
-            let container = try ObjectDecoder<Key>(
-                decoder: self,
-                object: value.objectValue
-            )
-            return KeyedDecodingContainer(container)
-        } catch {
-            let context = DecodingError.Context(
-                codingPath: codingPath,
-                debugDescription: "Expected \(JSON.Object.self) but found \(value.backingTypeDescription)",
-                underlyingError: error
-            )
-            throw DecodingError.typeMismatch(
-                JSON.Object.self,
-                context
-            )
+        guard document.nodes[index].kind == Document.Node.object else {
+            throw objectMismatch()
         }
+        if lookup == .undecided {
+            decideLookup()
+        }
+        return KeyedDecodingContainer(ObjectDecoder<Key>(decoder: self))
     }
 
     func unkeyedContainer() throws -> any UnkeyedDecodingContainer {
-        do {
-            return try ArrayDecoder(
-                decoder: self,
-                array: value.arrayValue
-            )
-        } catch {
-            let context = DecodingError.Context(
-                codingPath: codingPath,
-                debugDescription: "Expected \(JSON.Array.self) but found \(value.backingTypeDescription)"
-            )
-            throw DecodingError.typeMismatch(
-                JSON.Array.self,
-                context
-            )
+        guard document.nodes[index].kind == Document.Node.array else {
+            throw arrayMismatch()
         }
+        return ArrayDecoder(
+            decoder: self,
+            index: index
+        )
     }
 
     func singleValueContainer() throws -> any SingleValueDecodingContainer {
-        ValueDecoder(
-            decoder: self,
-            value: value
-        )
+        ValueDecoder(decoder: self)
     }
 
     // MARK: - Private
@@ -194,12 +189,45 @@ final class InternalDecoder: Decoder {
         }
     }
 
+    @inline(never)
+    private func objectMismatch() -> any Error {
+        let value = document.value(at: index)
+        do {
+            _ = try value.objectValue
+            preconditionFailure("Attempted to describe an object as a mismatch.")
+        } catch {
+            let context = DecodingError.Context(
+                codingPath: codingPath,
+                debugDescription: "Expected \(JSON.Object.self) but found \(value.backingTypeDescription)",
+                underlyingError: error
+            )
+            return DecodingError.typeMismatch(
+                JSON.Object.self,
+                context
+            )
+        }
+    }
+
+    @inline(never)
+    private func arrayMismatch() -> any Error {
+        let value = document.value(at: index)
+        let context = DecodingError.Context(
+            codingPath: codingPath,
+            debugDescription: "Expected \(JSON.Array.self) but found \(value.backingTypeDescription)"
+        )
+        return DecodingError.typeMismatch(
+            JSON.Array.self,
+            context
+        )
+    }
+
     private let parent: InternalDecoder?
+    private var key: (any CodingKey)?
 
     // MARK: - Deinit
 
     deinit {
-        storage.popContainer()
+        slots?.deallocate()
     }
 
 }

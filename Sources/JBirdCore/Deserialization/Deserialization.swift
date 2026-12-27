@@ -144,6 +144,24 @@ extension JSON {
         }
     #endif
 
+    package static func tape(
+        for buffer: UnsafeRawBufferPointer
+    ) throws -> Tape {
+        if inputSizeLimit != 0,
+           buffer.count > inputSizeLimit {
+            throw DeserializationError.inputSizeLimitExceeded
+        }
+        guard let start = buffer.baseAddress?.assumingMemoryBound(to: UInt8.self) else {
+            throw DeserializationError.invalidJSON
+        }
+        return try Tape.read(
+            start,
+            buffer.count,
+            [.fragmentsAllowed, .allowByteOrderMark],
+            recursionDepthLimit
+        )
+    }
+
     private static func parse(
         _ data: Data,
         _ options: DeserializationOptions
@@ -158,13 +176,13 @@ extension JSON {
             guard let start = buffer.baseAddress?.assumingMemoryBound(to: UInt8.self) else {
                 throw DeserializationError.invalidJSON
             }
-            let parser = Parser(
+            let tape = try Tape.read(
                 start,
                 buffer.count,
                 options,
                 maxDepth
             )
-            return try parser.parse()
+            return try tape.json(options)
         }
         if !options.contains(.fragmentsAllowed) {
             switch json {

@@ -20,6 +20,10 @@ let package = Package(
                 .product(
                     name: "JBirdCore",
                     package: "JBird"
+                ),
+                .product(
+                    name: "JBirdCodableSupport",
+                    package: "JBird"
                 )
             ],
             swiftSettings: [
