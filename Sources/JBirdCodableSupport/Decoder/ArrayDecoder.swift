@@ -256,8 +256,6 @@ final class ArrayDecoder: UnkeyedDecodingContainer {
         let (index, element) = try next(type)
         @inline(__always)
         func nested() throws -> T {
-            // The decoder of the element before this one is used again if nothing kept it, which is one less object to make for each
-            // element.
             var child: InternalDecoder
             if let spare {
                 child = spare
@@ -329,8 +327,6 @@ final class ArrayDecoder: UnkeyedDecodingContainer {
         )
     }
 
-    /// Move to the next element.
-    /// - Returns: The index of the node of the element that was moved past, and its position in the array.
     @inline(__always)
     private func next<T>(
         _ type: T.Type = T.self
@@ -367,10 +363,8 @@ final class ArrayDecoder: UnkeyedDecodingContainer {
     private let document: Document
     private let length: Int
 
-    /// The index of the node of the next element.
     private var position: Int
 
-    /// A decoder of an element that has been decoded, which nothing else has.
     private var spare: InternalDecoder?
 
 }

@@ -56,7 +56,6 @@ final class Document {
 
     let tape: JSON.Tape
 
-    /// The nodes of the tape. The first node is the document's value.
     let nodes: UnsafePointer<Node>
 
     let strategy: JSON.Decoder.DecodingStrategy
@@ -65,11 +64,6 @@ final class Document {
 
     let usesDefaultKeys: Bool
 
-    /// Copy the input, so that the document can be used after the input is gone.
-    ///
-    /// The strings of the tape are in the input, which is only there while the document is being decoded. A decoder or a container that is
-    /// kept for longer than that keeps the document, so the document needs the input for as long.
-    /// - Parameter buffer: The input that the tape was read from.
     func keep(
         _ buffer: UnsafeRawBufferPointer
     ) {

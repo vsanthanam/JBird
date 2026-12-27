@@ -53,7 +53,6 @@ struct TapeDecodingTests {
 
     }
 
-    /// The members of an object, read in an order that is given, with the keys that the object says that it has.
     struct Members: Decodable {
 
         init(from decoder: any Decoder) throws {
@@ -149,7 +148,6 @@ struct TapeDecodingTests {
                 #expect(members.keys.count == (document.contains(#""x""#) ? 2 : 1) + padding)
             }
         }
-        // The Kelvin sign is equal to the letter that it looks like.
         for (document, key, expected) in [
             (#"{"K":1\#(more)}"#, "\u{212A}", 1),
             (#"{"\#u{212A}":1\#(more)}"#, "K", 1),
@@ -204,7 +202,6 @@ struct TapeDecodingTests {
         }
     }
 
-    /// Something that keeps the decoder that it is decoded with.
     final class Keeper: Decodable {
 
         init(from decoder: any Decoder) throws {
@@ -226,7 +223,6 @@ struct TapeDecodingTests {
         func decode() throws -> Keeper {
             var bytes = Array(#"{"name":"a string that is too long to be kept in place","escaped":"line\nbreak","list":["first","second",{"deep":"third"}],"wide":"caf\#u{e9}"}"#.utf8)
             defer {
-                // The bytes are not what they were when the decoder is used.
                 bytes.withUnsafeMutableBufferPointer { buffer in
                     buffer.update(repeating: 0x58)
                 }
@@ -356,7 +352,6 @@ struct TapeDecodingTests {
         #expect(throws: JSON.DeserializationError.invalidUnicode) {
             try decoder.decode(Forgiving.self, from: document(#"{"text":""#, #"","other":"é"}"#))
         }
-        // The document is wrong before anything is decoded, so what is wrong with the document is the error, and not what the type finds.
         #expect(throws: JSON.DeserializationError.invalidUnicode) {
             try decoder.decode(Strict.self, from: document(#"{"number":"one","text":""#, #""}"#))
         }

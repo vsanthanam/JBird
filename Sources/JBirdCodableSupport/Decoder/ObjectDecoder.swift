@@ -559,16 +559,12 @@ struct ObjectDecoder<Key>: KeyedDecodingContainerProtocol where Key: CodingKey {
 
     // MARK: - Private
 
-    /// The decoder of the object, which is the only thing that the container has, so that it is cheap to copy. The container is copied
-    /// every time that something is decoded from it.
     private let decoder: InternalDecoder
 
     private var document: Document {
         decoder.document
     }
 
-    /// Find the value of a member.
-    /// - Returns: The index of the node of the value.
     @inline(__always)
     private func value(
         forKey key: Key
@@ -579,8 +575,6 @@ struct ObjectDecoder<Key>: KeyedDecodingContainerProtocol where Key: CodingKey {
         return index
     }
 
-    /// Find the value of a member that an object does not have to have.
-    /// - Returns: The index of the node of the value, or `nil` if the object does not have the key, or if the value is `null`.
     @inline(__always)
     private func valueIfPresent(
         forKey key: Key

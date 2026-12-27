@@ -59,29 +59,19 @@ final class InternalDecoder: Decoder {
 
     let document: Document
 
-    /// The index of the node of the value that is being decoded.
     private(set) var index: Int
 
-    /// The way that the members of the value are found, if it is an object. It is chosen when the first keyed container is made.
     var lookup = Lookup.undecided
 
-    /// The index of the node of the key that is likely to be asked for next, if the members are looked through.
     var hint: Int
 
-    /// The slots of the table of the members, if they are in a table, and one less than the number of slots.
     var slots: UnsafeMutablePointer<UInt32>?
     var mask = 0
 
-    /// The index of the node of the value of each member, by its key after the key decoding strategy, if the strategy changes keys.
     var mapped: [String: Int]?
 
-    /// The index of the node of the value of each member, by its key as it is written. It is made when keys have to be compared as strings.
     var written: [String: Int]?
 
-    /// Decode another value with this decoder, which nothing else can be using.
-    /// - Parameters:
-    ///   - index: The index of the node of the value.
-    ///   - key: The key of the value in the value that the decoder is inside of.
     func reuse(
         for index: Int,
         key: any CodingKey
@@ -115,7 +105,6 @@ final class InternalDecoder: Decoder {
 
     // MARK: - Decoder
 
-    /// The path to the value. It is put together when it is asked for, which is rare, from the key of each decoder on the way to this one.
     var codingPath: [any CodingKey] {
         var depth = 0
         var decoder = self

@@ -32,7 +32,6 @@ struct TapeTests {
 
     private typealias Node = JSON.Tape.Node
 
-    /// Read a document into a tape, and look at the tape while the document is still there.
     private func withTape<T>(
         of document: String,
         options: JSON.DeserializationOptions = [.fragmentsAllowed],
@@ -183,6 +182,82 @@ struct TapeTests {
         }
     }
 
+    @Test("Escapes are read the same way with any number of bytes between them, and after them")
+    func escapeRuns() throws {
+        for first in 0...20 {
+            for second in [0, 1, 7, 8, 9, 15, 16, 17, 33] {
+                for tail in [0, 1, 3, 7, 8, 15, 16, 17] {
+                    let head = String(repeating: "a", count: first)
+                    let middle = String(repeating: "b", count: second)
+                    let rest = String(repeating: "c", count: tail)
+                    let document = #"[""# + head + #"\u00e9"# + middle + #"\n\uD83D\uDE00\t"# + rest + #""]"#
+                    try withTape(of: document) { tape in
+                        #expect(tape.string(tape.nodes[1]) == head + "\u{e9}" + middle + "\n\u{1F600}\t" + rest)
+                        #expect(tape.nodes[1].isWideText)
+                        #expect(!tape.nodes[1].isUnverifiedText)
+                    }
+                    try withTape(of: String(document.dropFirst().dropLast())) { tape in
+                        #expect(tape.string(tape.nodes[0]) == head + "\u{e9}" + middle + "\n\u{1F600}\t" + rest)
+                    }
+                }
+            }
+        }
+    }
+
+    @Test("The digits of an escape are read the same way together and one at a time", arguments: [
+        (#""\u0041""#, "A", nil),
+        (#""\uabcd""#, "\u{abcd}", nil),
+        (#""\uABCD""#, "\u{abcd}", nil),
+        (#""\u00Ff""#, "\u{ff}", nil),
+        (#""\u00g1""#, "", JSON.DeserializationError.invalidUnicode),
+        (#""\u00/1""#, "", JSON.DeserializationError.invalidUnicode),
+        (#""\u00:1""#, "", JSON.DeserializationError.invalidUnicode),
+        (#""\u00@1""#, "", JSON.DeserializationError.invalidUnicode),
+        (#""\u00`1""#, "", JSON.DeserializationError.invalidUnicode),
+        (#""\u00G1""#, "", JSON.DeserializationError.invalidUnicode),
+        (#""\u00""#, "", JSON.DeserializationError.invalidUnicode),
+        (#""\u00"#, "", JSON.DeserializationError.unexpectedEndOfInput),
+        (#""\u004"#, "", JSON.DeserializationError.unexpectedEndOfInput),
+        (#""\u0041"#, "", JSON.DeserializationError.unexpectedEndOfInput)
+    ] as [(String, String, JSON.DeserializationError?)])
+    func escapeDigits(
+        _ document: String,
+        _ expected: String,
+        _ error: JSON.DeserializationError?
+    ) throws {
+        if let error {
+            #expect(throws: error) {
+                try JSON.value(for: document, options: [.fragmentsAllowed])
+            }
+        } else {
+            #expect(try JSON.value(for: document, options: [.fragmentsAllowed]) == .string(expected))
+        }
+    }
+
+    @Test("Integers of every length are read the same way wherever they are in a document")
+    func integerLengths() throws {
+        var digits = ""
+        for length in 1...19 {
+            digits.append(Character(String(length % 9 + 1)))
+            let value = try #require(Int64(digits))
+            for document in [digits, "[\(digits)]", "[\(digits),\(digits)   ]", "-\(digits)", "[-\(digits), \(digits)]"] {
+                try withTape(of: document) { tape in
+                    let node = tape.nodes[tape.count - 1]
+                    #expect(node.kind == Node.int)
+                    #expect(node.integer.magnitude == value.magnitude)
+                    #expect(tape.nodes[document.hasPrefix("[") ? 1 : 0].integer == (document.contains("-") ? -value : value))
+                }
+            }
+            try withTape(of: "[\(digits).25]") { tape in
+                #expect(tape.nodes[1].kind == (length <= 17 ? Node.decimal : Node.wide))
+                if length <= 17 {
+                    #expect(tape.nodes[1].magnitude == UInt64(value) * 100 + 25)
+                    #expect(tape.nodes[1].exponent == -2)
+                }
+            }
+        }
+    }
+
     @Test("A string is left to be checked only if it is written with bytes that are not ASCII")
     func unverifiedText() throws {
         try withTape(of: #"["plain","\u00e9\ud83d\ude00","é","é\u00e9","a\né",{"\u00e9":1,"é":2}]"#) { tape in
@@ -215,7 +290,6 @@ struct TapeTests {
             #expect(wide == [true, false, true, true])
             try tape.verifyText()
         }
-        // A sequence that is cut short is replaced by a character that is as long as it was, so the length does not tell.
         let cut: [UInt8] = [0x5B, 0x22, 0xF0, 0x90, 0x80, 0x22, 0x2C, 0x22, 0xC3, 0xA9, 0x22, 0x5D]
         try withTape(of: cut) { tape in
             let nodes = tape.nodes
@@ -330,7 +404,6 @@ struct TapeTests {
             document.count,
             to: copy
         )
-        // What the tape was read from is not what it was after this, and then it is gone.
         input.update(
             repeating: 0x58,
             count: document.count
@@ -372,7 +445,6 @@ struct TapeTests {
         }
     }
 
-    /// A generator of numbers that makes the same ones every time.
     private struct Generator: RandomNumberGenerator {
 
         var state: UInt64
@@ -388,7 +460,6 @@ struct TapeTests {
 
     }
 
-    /// A value that is written to a document and is also made without one, to compare what is read from the document with.
     private func value(
         depth: Int,
         keys: [String],
@@ -398,8 +469,6 @@ struct TapeTests {
     ) -> JSON {
         switch depth > 0 ? Int.random(in: 0..<8, using: &generator) : Int.random(in: 2..<8, using: &generator) {
         case 0:
-            // An object with some of the keys, in an order that is mostly the one that they are in, so that many objects have the same
-            // keys in the same order, some have the same keys in another order, and some only start with the same keys.
             var chosen = keys.filter { _ in Int.random(in: 0..<8, using: &generator) > 0 }
             if Int.random(in: 0..<4, using: &generator) == 0 {
                 chosen.shuffle(using: &generator)
@@ -459,7 +528,6 @@ struct TapeTests {
         }
     }
 
-    /// A value without the nulls that are in its objects and arrays.
     private func withoutNulls(
         _ value: JSON
     ) -> JSON {
@@ -498,8 +566,6 @@ struct TapeTests {
         let hasRepeatedKey = Result { try JSON.value(for: data, options: [.requireUniqueKeys]) }
         if case let .success(unique) = hasRepeatedKey {
             #expect(unique == .array(expected))
-            // A null does not replace the value of a key that is written before it when nulls are left out, so this is only what is
-            // expected when no key is repeated.
             #expect(try JSON.value(for: data, options: [.omitNullValues]) == withoutNulls(.array(expected)))
         } else {
             #expect(throws: JSON.DeserializationError.duplicateKey) {
@@ -526,12 +592,10 @@ struct TapeTests {
     @Test("Bytes are UTF-8 exactly when the standard library says that they are")
     func utf8() {
         func expected(_ bytes: [UInt8]) -> Bool {
-            // Bytes that are not UTF-8 are replaced when a string is made from them, so the string does not have the same bytes.
             String(decoding: bytes, as: UTF8.self).utf8.elementsEqual(bytes)
         }
         var mismatches: [[UInt8]] = []
         func check(_ bytes: [UInt8]) {
-            // The bytes are checked at the start of a string and after text of every length that changes how they are read.
             for prefix in [[], Array("abcdefghi".utf8), [0xE3, 0x81, 0x82]] as [[UInt8]] {
                 for suffix in [[], [0x61], Array("abcdefgh".utf8)] as [[UInt8]] {
                     let all = prefix + bytes + suffix

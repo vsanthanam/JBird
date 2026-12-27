@@ -28,25 +28,9 @@ import Foundation
 @available(macOS 14.0, macCatalyst 17.0, iOS 17.0, watchOS 10.0, tvOS 17.0, visionOS 2.0, *)
 extension JSON {
 
-    /// A JSON document as a flat list of nodes, in the order that its values are written.
-    ///
-    /// Every value is one node. A container is followed by its children: an array by its elements, and an object by a key and a value for each
-    /// of its members. A container knows how many children it has and where the node after its last descendant is, so it can be skipped
-    /// without visiting what is inside of it.
-    ///
-    /// Reading a document into a tape checks its syntax, and nothing else. Strings are not copied: a node holds the address of the bytes of
-    /// its string, which are in the input unless the string has escapes. The tape is only usable while the input is.
     @usableFromInline
     package struct Tape: ~Copyable {
 
-        /// Read a document.
-        /// - Parameters:
-        ///   - start: The first byte of the document.
-        ///   - count: The number of bytes in the document.
-        ///   - options: The options to read the document with. Only the options that change what is accepted are used.
-        ///   - maxDepth: How deep containers can be nested, or `0` if there is no limit.
-        /// - Returns: The tape of the document.
-        /// - Throws: The error that describes the first thing that is wrong with the document.
         package static func read(
             _ start: UnsafePointer<UInt8>,
             _ count: Int,
@@ -75,7 +59,6 @@ extension JSON {
             )
         }
 
-        /// One value of a document, or one key of an object.
         @usableFromInline
         package struct Node {
 
@@ -88,27 +71,20 @@ extension JSON {
                 self.payload = payload
             }
 
-            /// The kind of the node in the lowest four bits, a flag in the fifth, and what the kind needs to know in the rest.
             @usableFromInline
             var head: UInt64
 
-            /// The value of a number, the address of the bytes of a string, or the index of the node after the last descendant of a container.
             @usableFromInline
             var payload: UInt64
 
         }
 
-        /// The nodes of the document. The first node is the document's value.
         package let nodes: UnsafeMutablePointer<Node>
 
-        /// The number of nodes.
         package let count: Int
 
-        /// Whether a string of the document was written with bytes that are not ASCII, which the reader does not check to be UTF-8.
         package let hasUnverifiedText: Bool
 
-        /// Check that every string of the document is UTF-8. A string that is already known to be is not checked again.
-        /// - Throws: ``JSON/DeserializationError/invalidUnicode`` if a string is not.
         package borrowing func verifyText() throws {
             guard hasUnverifiedText else {
                 return
@@ -122,11 +98,6 @@ extension JSON {
             }
         }
 
-        /// Point every string that is in the input at a copy of the input, so that the tape can be used after the input is gone.
-        /// - Parameters:
-        ///   - start: The first byte of the input that the tape was read from.
-        ///   - count: The number of bytes in the input.
-        ///   - copy: The first byte of the copy of the input. The tape does not own the copy.
         package borrowing func moveText(
             from start: UnsafePointer<UInt8>,
             _ count: Int,
@@ -142,9 +113,6 @@ extension JSON {
             }
         }
 
-        /// The string of a node.
-        /// - Parameter node: A node that is a string, or a key.
-        /// - Returns: The string. Bytes that are not UTF-8 are replaced, which there are none of if the tape has been verified.
         @inline(__always)
         package borrowing func string(
             _ node: Node
@@ -152,12 +120,6 @@ extension JSON {
             make_text(node)
         }
 
-        /// The string of a node, which is remembered to be UTF-8 if it is.
-        ///
-        /// Making a string checks its bytes, so a string that is made this way is not checked a second time by ``verifyText()``. A string
-        /// that is not UTF-8 is left for ``verifyText()`` to find.
-        /// - Parameter index: The index of a node that is a string, or a key.
-        /// - Returns: The string. Bytes that are not UTF-8 are replaced.
         @inline(__always)
         package borrowing func checkedString(
             at index: Int
@@ -188,10 +150,6 @@ extension JSON {
             }
         }
 
-        /// The value of a node, and of everything inside of it.
-        /// - Parameter index: The index of the node.
-        /// - Returns: The value.
-        /// - Throws: ``JSON/DeserializationError/invalidUnicode`` if a string has not been verified, and is not UTF-8.
         package borrowing func json(
             at index: Int
         ) throws -> JSON {
@@ -203,10 +161,6 @@ extension JSON {
             return try builder.build(from: index)
         }
 
-        /// The value of a document.
-        /// - Parameter options: The options to make the value with.
-        /// - Returns: The value.
-        /// - Throws: An error, if a string is not UTF-8 or a key is repeated, and the options do not allow it.
         borrowing func json(
             _ options: DeserializationOptions
         ) throws -> JSON {
@@ -218,9 +172,6 @@ extension JSON {
             return try builder.build(from: 0)
         }
 
-        /// The number of a node.
-        /// - Parameter node: A node that is a number.
-        /// - Returns: The number.
         @inline(__always)
         package borrowing func number(
             _ node: Node
@@ -251,10 +202,8 @@ extension JSON {
             self.numbers = numbers
         }
 
-        /// The strings that have escapes, without them.
         private let scratch: UnsafeMutablePointer<UInt8>?
 
-        /// The numbers that do not fit in a node.
         private let numbers: ContiguousArray<Number>
 
         deinit {
@@ -284,58 +233,46 @@ extension JSON.Tape.Node {
         2
     }
 
-    /// A number that is an `Int64`, which is the payload.
     @inlinable
     package static var int: UInt64 {
         3
     }
 
-    /// A number that is a `UInt64`, which is the payload, and is not an `Int64`.
     @inlinable
     package static var uint: UInt64 {
         4
     }
 
-    /// A number with a fraction or an exponent. The payload is its digits, and the head has its exponent and its sign.
     @inlinable
     package static var decimal: UInt64 {
         5
     }
 
-    /// A number that does not fit in a node. The payload is its position in the tape's list of them.
     @inlinable
     package static var wide: UInt64 {
         6
     }
 
-    /// A string, or a key. The payload is the address of its bytes, and the head has how many there are.
     @inlinable
     package static var string: UInt64 {
         7
     }
 
-    /// An array. The payload is the index of the node after its last descendant, and the head has how many elements it has.
     @inlinable
     package static var array: UInt64 {
         8
     }
 
-    /// An object. The payload is the index of the node after its last descendant, and the head has how many members it has.
     @inlinable
     package static var object: UInt64 {
         9
     }
 
-    /// On a string: it has bytes that are not ASCII. On a decimal: it is negative. On a container: it is still being read.
     @inlinable
     package static var flag: UInt64 {
         0x10
     }
 
-    /// On a string that has bytes that are not ASCII: they are known to be UTF-8.
-    ///
-    /// The reader knows it of a string that was written in ASCII, where those bytes were written as escapes. Of any other string, it is
-    /// known once the string has been checked.
     @inlinable
     package static var checked: UInt64 {
         0x20
@@ -357,61 +294,51 @@ extension JSON.Tape.Node {
         kind >= Self.array
     }
 
-    /// The number of bytes of a string, elements of an array, or members of an object.
     @inlinable
     package var length: Int {
         Int(truncatingIfNeeded: head >> 8)
     }
 
-    /// The index of the node after the last descendant of a container.
     @inlinable
     package var end: Int {
         Int(truncatingIfNeeded: payload)
     }
 
-    /// The bytes of a string.
     @inlinable
     package var bytes: UnsafePointer<UInt8> {
         UnsafePointer<UInt8>(bitPattern: UInt(truncatingIfNeeded: payload)).unsafelyUnwrapped
     }
 
-    /// Whether the node is a string with bytes that are not ASCII.
     @inlinable
     package var isWideText: Bool {
         head & 0x1F == Self.string | Self.flag
     }
 
-    /// Whether the node is a string with bytes that are not ASCII, which are not known to be UTF-8.
     @inlinable
     package var isUnverifiedText: Bool {
         head & 0x3F == Self.string | Self.flag
     }
 
-    /// The value of a number that is an `Int64`.
     @inlinable
     package var integer: Int64 {
         Int64(bitPattern: payload)
     }
 
-    /// The value of a number that is a `UInt64`, or the digits of a decimal.
     @inlinable
     package var magnitude: UInt64 {
         payload
     }
 
-    /// The exponent of a decimal.
     @inlinable
     package var exponent: Int32 {
         Int32(truncatingIfNeeded: head >> 32)
     }
 
-    /// Whether a decimal is negative.
     @inlinable
     package var isNegative: Bool {
         head & Self.flag != 0
     }
 
-    /// The double that is nearest to a number that fits in a node, or `nil` if the node is not such a number, or if no double is near it.
     package var double: Double? {
         switch kind {
         case Self.int:
@@ -438,10 +365,6 @@ extension JSON.Tape.Node {
 @available(macOS 14.0, macCatalyst 17.0, iOS 17.0, watchOS 10.0, tvOS 17.0, visionOS 2.0, *)
 extension JSON.Tape {
 
-    /// The one pass over a document that makes its tape.
-    ///
-    /// The containers that are open are not kept in a stack. While a container is open, its node holds the index of the container that it is
-    /// inside of, and the number of children that container had when this one was opened.
     fileprivate struct Reader {
 
         init(
@@ -470,9 +393,6 @@ extension JSON.Tape {
             validateUTF8 && seen & .highBits != 0
         }
 
-        /// Read the document.
-        ///
-        /// Everything that changes with each value is kept in a local variable, and not in the reader, so that it does not go through memory.
         mutating func read() throws {
             let end = end
             let maxDepth = maxDepth
@@ -634,7 +554,6 @@ extension JSON.Tape {
                     count &+= 1
                 case .minus,
                      UInt8.digitZero...UInt8.digitNine:
-                    // Numbers that come one after another in an array are read here, without going around for each of them.
                     while true {
                         let number = scan_number(
                             cursor,
@@ -744,10 +663,6 @@ extension JSON.Tape {
             }
         }
 
-        /// The error that reading the document one value at a time would have found before the one that stopped the reader.
-        ///
-        /// The reader does not check that strings are UTF-8, or that keys are not repeated, so those can be wrong in the part of the document
-        /// that it read before it stopped.
         func earlierFailure() -> JSON.DeserializationError? {
             var invalid = Int.max
             if hasUnverifiedText {
@@ -804,14 +719,8 @@ extension JSON.Tape {
         private let capacity: Int
         private var scratchCount = 0
 
-        /// Every byte of every string that has been read, combined, which has a high bit if any of them is not ASCII.
         private var seen: UInt64 = 0
 
-        /// Read a string, or a key.
-        /// - Parameters:
-        ///   - content: The byte after the opening quote.
-        ///   - end: The end of the input.
-        /// - Returns: The node of the string, the position after its closing quote, and every byte of the string combined.
         @inline(__always)
         private mutating func readString(
             _ content: UnsafePointer<UInt8>,
@@ -857,7 +766,6 @@ extension JSON.Tape {
                     bits: bits
                 )
             }
-            // What an escape says is UTF-8, so a string is only left to be checked if it was written with bytes that are not ASCII.
             let flags: UInt64 = if bits & .highBits != 0 {
                 Node.flag
             } else if isEscapedWide {
@@ -875,10 +783,6 @@ extension JSON.Tape {
             )
         }
 
-        /// Read a string that has an escape, or something that a string cannot have, and keep what it says with the tape.
-        ///
-        /// The memory that these strings are kept in is as large as the rest of the input the first time that it is needed. A string is never
-        /// longer than the way that it is written, so the memory is never grown, and the strings in it never move.
         @inline(never)
         private mutating func readEscapedString(
             from content: UnsafePointer<UInt8>,
@@ -896,10 +800,19 @@ extension JSON.Tape {
             var position = firstStop
             while true {
                 let length = position - run
-                (buffer + written).update(
-                    from: run,
-                    count: length
-                )
+                if length > 16 || end - run < 16 {
+                    (buffer + written).update(
+                        from: run,
+                        count: length
+                    )
+                } else if length > 0 {
+                    // A short run is copied with more than it has, which is written over by what comes next. There is room for it: no more
+                    // has been written than has been read, and the memory is as long as what is left to read, and eight bytes more.
+                    UnsafeMutableRawPointer(buffer + written).storeBytes(
+                        of: UnsafeRawPointer(run).loadUnaligned(as: SIMD16<UInt8>.self),
+                        as: SIMD16<UInt8>.self
+                    )
+                }
                 written += length
 
                 guard position < end else {
@@ -970,13 +883,24 @@ extension JSON.Tape {
                         into: buffer + written
                     )
                     if scalar >= 0x80 {
-                        // The string has bytes that are not ASCII, though the way that it is written might not.
                         isEscapedWide = true
                     }
                 default:
                     throw JSON.DeserializationError.invalidEscape
                 }
                 run = position
+                if end - position >= 8 {
+                    let word = UInt64(littleEndian: UnsafeRawPointer(position).loadUnaligned(as: UInt64.self))
+                    let stops = stops(in: word)
+                    if stops != 0 {
+                        let offset = stops.trailingZeroBitCount >> 3
+                        bits |= word & ((1 << UInt64(offset &* 8)) &- 1)
+                        position += offset
+                        continue
+                    }
+                    bits |= word
+                    position += 8
+                }
                 (position, bits) = scan_long_plain(
                     position,
                     end,
@@ -985,8 +909,6 @@ extension JSON.Tape {
             }
         }
 
-        /// Read a number that does not fit in a node, and keep it with the tape.
-        /// - Returns: The position of the number in the tape's list of them.
         @inline(never)
         private mutating func readWideNumber(
             _ start: UnsafePointer<UInt8>,
@@ -1154,6 +1076,20 @@ private func parse_hex(
     _ position: inout UnsafePointer<UInt8>,
     _ end: UnsafePointer<UInt8>
 ) throws -> UInt32 {
+    if end - position >= 4 {
+        let word = load_word(position)
+        var value: UInt32 = 0
+        var isHex = true
+        for index in 0..<4 {
+            let byte = UInt8(truncatingIfNeeded: word >> UInt32(index &* 8))
+            isHex = isHex && (byte &- .digitZero <= 9 || (byte | .lowercaseBit) &- .lowercaseA <= 5)
+            value = (value << 4) | UInt32((byte & 0xF) &+ (byte >> 6) &* 9)
+        }
+        if isHex {
+            position += 4
+            return value
+        }
+    }
     var value: UInt32 = 0
     for _ in 0..<4 {
         guard position < end else {
@@ -1262,11 +1198,32 @@ private func scan_number(
         }
     } else {
         let digits = position
-        (position, mantissa) = scan_digits(
-            position,
-            end,
-            0
-        )
+        if end - position >= 4 {
+            mantissa = UInt64(position.pointee &- .digitZero)
+            position += 1
+            var remaining = 3
+            var digit = position.pointee &- .digitZero
+            while digit <= 9,
+                  remaining > 0 {
+                mantissa = mantissa &* 10 &+ UInt64(digit)
+                position += 1
+                remaining &-= 1
+                digit = remaining > 0 ? position.pointee &- .digitZero : 10
+            }
+            if remaining == 0 {
+                (position, mantissa) = scan_digits(
+                    position,
+                    end,
+                    mantissa
+                )
+            }
+        } else {
+            (position, mantissa) = scan_digits(
+                position,
+                end,
+                0
+            )
+        }
         digitCount = position - digits
     }
 
@@ -1404,10 +1361,8 @@ extension UInt64 {
     fileprivate static let highBits: UInt64 = 0x8080_8080_8080_8080
     fileprivate static let whitespaceMask: UInt64 = 0x1_0000_2600
 
-    /// Added to a byte, the result has a high bit if the byte is past the digits.
     fileprivate static let digitCeiling: UInt64 = 0x4646_4646_4646_4646
 
-    /// Taken from a byte, the result has a high bit if the byte is before the digits.
     fileprivate static let digitFloor: UInt64 = 0x3030_3030_3030_3030
     fileprivate static let digitValues: UInt64 = 0x0F0F_0F0F_0F0F_0F0F
 
@@ -1508,7 +1463,6 @@ func is_utf8(
             continue
         }
         if end - position >= 4 {
-            // The bytes of one character are checked together. The first byte is in the lowest bits.
             let word = UInt32(littleEndian: UnsafeRawPointer(position).loadUnaligned(as: UInt32.self))
             if word & 0x00C0_C0F0 == 0x0080_80E0 {
                 let scalar = ((word & 0x0F) << 12) | ((word >> 2) & 0x0FC0) | ((word >> 16) & 0x3F)

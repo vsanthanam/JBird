@@ -42,26 +42,20 @@ extension InternalDecoder {
 
     enum Lookup: UInt8 {
 
-        /// No keyed container has been made.
         case undecided
 
-        /// The members are looked through.
         case scan
 
-        /// The members are in a table, by the bytes of their keys.
         case table
 
-        /// The members are in a dictionary, by their keys as they are written.
         case dictionary
 
-        /// The members are in a dictionary, by their keys after the key decoding strategy.
         case mapped
 
     }
 
     // MARK: - API
 
-    /// Choose the way that the members of the object are found.
     @inline(never)
     func decideLookup() {
         let nodes = document.nodes
@@ -95,9 +89,6 @@ extension InternalDecoder {
         }
     }
 
-    /// Find the value of a member.
-    /// - Parameter key: The key of the member, after the key decoding strategy.
-    /// - Returns: The index of the node of the value, or `nil` if the object does not have the key.
     @inline(__always)
     func value(
         for key: String
@@ -108,7 +99,6 @@ extension InternalDecoder {
         return keyed(key)
     }
 
-    /// Find the value of a member by its key as it is written, whatever the key decoding strategy is.
     func value(
         forWritten key: String
     ) -> Int? {
@@ -123,7 +113,6 @@ extension InternalDecoder {
         }
     }
 
-    /// The keys of the object, after the key decoding strategy. A key that is written more than once is here once.
     func keys() -> [String] {
         switch lookup {
         case .mapped:
@@ -143,7 +132,6 @@ extension InternalDecoder {
         for _ in 0..<count {
             let node = nodes[position]
             guard !node.isWideText else {
-                // Keys that are not ASCII can be equal and not have the same bytes, and the one that is written first is the one to give.
                 return Array(writtenMembers().keys)
             }
             let key = document.tape.string(node)
@@ -183,8 +171,6 @@ extension InternalDecoder {
         return writtenMembers()[key]
     }
 
-    /// Look through the members for a key, starting from the one that is expected to be asked for.
-    /// - Returns: The index of the node of the value, or that there is none, or that the bytes of the keys cannot say.
     @inline(__always)
     private func scan(
         _ bytes: UnsafeBufferPointer<UInt8>
@@ -224,12 +210,6 @@ extension InternalDecoder {
         return isWide || !is_ascii(bytes) ? .unknown : .missing
     }
 
-    /// Find the last member that has a key, which is the one that counts if the key is written more than once.
-    /// - Parameters:
-    ///   - bytes: The key, which is ASCII.
-    ///   - position: The index of the node of the key after a member that has the key.
-    ///   - end: The index of the node after the last member.
-    ///   - found: The index of the node of the value of the member that has the key.
     @inline(__always)
     private func last(
         _ bytes: UnsafeBufferPointer<UInt8>,
@@ -256,7 +236,6 @@ extension InternalDecoder {
         return found
     }
 
-    /// Find a key in the table.
     @inline(__always)
     private func probe(
         _ bytes: UnsafeBufferPointer<UInt8>
@@ -271,7 +250,6 @@ extension InternalDecoder {
         while true {
             let entry = slots[slot]
             guard entry != 0 else {
-                // Every key in the table is ASCII, but a key that is not can be equal to one of them.
                 return is_ascii(bytes) ? .missing : .unknown
             }
             let position = first &+ Int(entry) &- 1
@@ -284,7 +262,6 @@ extension InternalDecoder {
         }
     }
 
-    /// The index of the node of the value of each member, by its key as it is written. It is made the first time that it is needed.
     @inline(never)
     private func writtenMembers() -> [String: Int] {
         if let written {
@@ -320,8 +297,6 @@ extension InternalDecoder {
         return members
     }
 
-    /// Make the table of the members.
-    /// - Returns: Whether there is a table, which there is not if a key is not ASCII, or if the object has more nodes than a slot can count.
     private func makeTable() -> Bool {
         let nodes = document.nodes
         let object = nodes[index]
@@ -362,7 +337,6 @@ extension InternalDecoder {
                         continue
                     }
                 }
-                // A key that is already in the table is written again, and the member that is written last is the one that counts.
                 slots[slot] = UInt32(truncatingIfNeeded: position &- first &+ 1)
                 break
             }
@@ -413,16 +387,12 @@ private func hash_bytes(
 
 extension Int {
 
-    /// The number of members that an object can have and still be looked through for a key, and not have a table.
     fileprivate static let scannedMemberLimit = 16
 
     fileprivate static let minimumTableCapacity = 64
 
-    /// That an object does not have a key.
     fileprivate static let missing = -1
 
-    /// That the bytes of the keys of an object cannot say whether it has a key, because keys that are not ASCII can be equal as strings
-    /// and not have the same bytes.
     fileprivate static let unknown = -2
 
 }

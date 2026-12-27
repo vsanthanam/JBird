@@ -245,10 +245,6 @@ extension JSON {
             let nonConformingFloatDecodingStrategy: NonConformingFloatDecodingStrategy
         }
 
-        /// Read a document, and decode it.
-        ///
-        /// The document is read into a tape, and decoded from the tape. The tape is only usable while the bytes of the data are, which is
-        /// until this function returns. If a decoder or a container is kept for longer than that, the document copies the bytes.
         private func withDocument<T>(
             of data: Data,
             _ decode: (Document) throws -> T
@@ -271,8 +267,6 @@ extension JSON {
                         document.keep(buffer)
                     }
                 }
-                // A string that is not UTF-8 is an error wherever it is in the document, and whatever else goes wrong. A string that is
-                // decoded is checked as it is made, so only the strings that were not decoded are left to check here.
                 let value = Result {
                     try decode(document)
                 }

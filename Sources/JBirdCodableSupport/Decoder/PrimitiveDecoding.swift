@@ -37,7 +37,6 @@ extension Document {
         nodes[index].kind == Node.null
     }
 
-    /// The value of a node that is a boolean, or `nil` if it is not one.
     @inline(__always)
     func bool(
         at index: Int
@@ -52,7 +51,6 @@ extension Document {
         return nil
     }
 
-    /// The value of a node that is a string, or `nil` if it is not one.
     @inline(__always)
     func string(
         at index: Int
@@ -64,7 +62,6 @@ extension Document {
         return tape.checkedString(at: index)
     }
 
-    /// The value of a node that is an integer that fits in a type, or `nil` if it is not one.
     @inline(__always)
     func integer<T>(
         at index: Int,
@@ -80,8 +77,6 @@ extension Document {
         return nil
     }
 
-    /// The double that is nearest to a node that is a number, or `nil` if it is not a number that is known without looking at how it is
-    /// written.
     @inline(__always)
     func double(
         at index: Int
@@ -89,7 +84,6 @@ extension Document {
         nodes[index].double
     }
 
-    /// The value of a node that is a number that a type can hold, or `nil` if it is not one.
     @inline(__always)
     func number<T>(
         at index: Int,
@@ -102,10 +96,6 @@ extension Document {
         return try? tape.number(node).convert(into: type)
     }
 
-    /// The value of a node, without what is inside of it: an array or an object is empty.
-    ///
-    /// This is what the conversions of `JSON` are given when a value is not what was asked for, so that what they do with it, and the
-    /// error that they throw, is the same as it would be for the value. None of them look inside of a container.
     @inline(never)
     func value(
         at index: Int
@@ -131,7 +121,6 @@ extension Document {
 
     // MARK: - Conversions
 
-    /// Convert a value that is not a boolean or a string to one, which fails, unless a conversion of `JSON` allows it.
     @inline(never)
     func convert<T>(
         _ index: Int,
@@ -154,7 +143,6 @@ extension Document {
         }
     }
 
-    /// Convert a value to a number that it is not known to fit in.
     @inline(never)
     func convertNumber<T>(
         _ index: Int,
@@ -212,12 +200,6 @@ extension Document {
 
     // MARK: - Primitives
 
-    /// Decode a value without a decoder, if it is a type that does not need one.
-    /// - Parameters:
-    ///   - type: The type to decode.
-    ///   - index: The index of the node of the value.
-    ///   - decode: How to decode the value if it is any other type, or if the value is not one that the type can hold.
-    /// - Returns: The decoded value.
     @inline(__always)
     func decodePrimitive<T>(
         _ type: T.Type,
@@ -449,9 +431,6 @@ extension Document {
 
     // MARK: - Private
 
-    /// The elements of an array, if every one of them is a string.
-    /// - Parameter index: The index of the node of the array.
-    /// - Returns: The elements, or `nil` if one of them is not a string.
     @inline(__always)
     private func strings(
         in index: Int
@@ -461,7 +440,6 @@ extension Document {
         return try? [String](unsafeUninitializedCapacity: count) { buffer, initialized in
             let target = buffer.baseAddress.unsafelyUnwrapped
             for position in 0..<count {
-                // An element that is a container is not a string, so every element that is read is one node.
                 guard nodes[first &+ position].kind == Node.string else {
                     initialized = position
                     throw JSON.OperationError.illegalArrayConversion
@@ -472,11 +450,6 @@ extension Document {
         }
     }
 
-    /// The elements of an array, if every one of them is a value that a type can hold.
-    /// - Parameters:
-    ///   - index: The index of the node of the array.
-    ///   - convert: The value of a node as the type, or `nil` if the type cannot hold it.
-    /// - Returns: The elements, or `nil` if the type cannot hold one of them.
     @inline(__always)
     private func primitives<Element>(
         in index: Int,
@@ -487,7 +460,6 @@ extension Document {
         return try? [Element](unsafeUninitializedCapacity: count) { buffer, initialized in
             let target = buffer.baseAddress.unsafelyUnwrapped
             for position in 0..<count {
-                // An element that is a container is never a value that the type can hold, so every element that is passed is one node.
                 guard let element = convert(elements[position]) else {
                     initialized = position
                     throw JSON.OperationError.illegalArrayConversion

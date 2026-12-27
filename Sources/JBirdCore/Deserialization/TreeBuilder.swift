@@ -28,11 +28,6 @@ import Foundation
 @available(macOS 14.0, macCatalyst 17.0, iOS 17.0, watchOS 10.0, tvOS 17.0, visionOS 2.0, *)
 extension JSON {
 
-    /// Makes the value of a document from its tape.
-    ///
-    /// The builder does not call itself for the values inside of a container, so it can build a document that is nested as deep as the tape is.
-    /// It keeps the values that it has built for the containers that are still open in one stack, and moves them into a container when the
-    /// tape reaches its end.
     struct TreeBuilder: ~Copyable {
 
         init(
@@ -62,10 +57,6 @@ extension JSON {
             )
         }
 
-        /// Make the value of a node, and of everything inside of it.
-        /// - Parameter start: The index of the node.
-        /// - Returns: The value.
-        /// - Throws: An error, if a string is not UTF-8 or a key is repeated, and the options do not allow it.
         consuming func build(
             from start: Int
         ) throws -> JSON {
@@ -73,9 +64,7 @@ extension JSON {
             var end = -1
             var isObject = false
 
-            // The place of the container that is open, which the shape of an object inside of it is predicted from.
             var context: UInt32 = 0
-            // The keys that the object that is open is predicted to have, if it has had the predicted ones so far.
             var members: UnsafeMutablePointer<Member>?
             var memberCount = 0
             var keyStart = 0
@@ -164,8 +153,6 @@ extension JSON {
                     if node.length == 0 {
                         push(.object([:]))
                     } else {
-                        // An object is predicted to have the keys of the last object that was in the same place, which is under the same
-                        // key, or in an array in the same place. If it does, its keys are found without being hashed.
                         context = isObject ? keyIDs[keyIDCount &- 1] &+ 1 : context &* .contextMultiplier &+ .contextIncrement
                         let prediction = node.length >= 2 ? predictions[Int(truncatingIfNeeded: context) & (.predictionSlots &- 1)] : nil
                         push(
@@ -231,7 +218,6 @@ extension JSON {
             var prediction: Unmanaged<Shape>?
         }
 
-        /// A key of a shape.
         fileprivate struct Member {
             var bytes: UnsafePointer<UInt8>
             var count: Int
@@ -245,7 +231,6 @@ extension JSON {
             var id: UInt32
         }
 
-        /// The keys of an object in the order that they were written, and an object with those keys to make other objects from.
         private final class Shape {
 
             init(
@@ -263,11 +248,8 @@ extension JSON {
             let ids: [UInt32]
             let template: Object
 
-            /// The keys, in the order that they were written, with where their bytes are in the document.
             let members: UnsafeMutablePointer<Member>
 
-            /// The place among the values, in the order that they were written, of each value of the template, in the order that the
-            /// values of the template are mapped.
             let order: [Int]
 
             deinit {
@@ -375,7 +357,6 @@ extension JSON {
             frameCapacity = capacity
         }
 
-        /// The number that stands for a key in this document. Keys with the same bytes have the same number, and share one string.
         @inline(__always)
         private mutating func intern(
             _ node: Tape.Node
@@ -503,7 +484,6 @@ extension JSON {
             var signature: UInt64 = 0
             if canUseShape {
                 if let predicted = frame.prediction {
-                    // Every key was the one that was predicted, so if there are as many as were predicted, the shape is the predicted one.
                     let object: Object? = predicted._withUnsafeGuaranteedRef { shape in
                         shape.ids.count == count ? make_object(shape.template, shape.order, source) : nil
                     }
@@ -744,8 +724,6 @@ private func make_object(
     _ order: [Int],
     _ values: UnsafeMutablePointer<JSON>
 ) -> JSON.Object {
-    // The keys are already where they belong in the template, so the values are put in a copy of it without hashing a key or looking one
-    // up.
     order.withUnsafeBufferPointer { order in
         var next = 0
         return template.mapValues { _ in
@@ -916,7 +894,6 @@ private func equal_bytes(
         return memcmp(first, second, count) == 0
     }
     if count >= 8 {
-        // The first eight bytes and the last eight bytes are all of the bytes, some of them twice.
         let tail = count &- 8
         return first.loadUnaligned(as: UInt64.self) == second.loadUnaligned(as: UInt64.self)
             && first.loadUnaligned(fromByteOffset: tail, as: UInt64.self) == second.loadUnaligned(fromByteOffset: tail, as: UInt64.self)
